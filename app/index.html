@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612232158 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612232337 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -31,7 +31,18 @@ header h1{font-size:17px;margin:0}
 #progressWrap{display:none;width:100%;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
 #progressBar{height:100%;width:0;background:var(--accent);transition:width .15s}
 /* セットリストは全体の左に縦いっぱい、右エリアとスクロール独立 */
-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,380px) minmax(0,1fr);gap:10px;padding:10px;max-width:1500px;width:100%;margin:0 auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,380px) minmax(0,1fr);grid-template-rows:minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"setlist player" "settings player";gap:10px;padding:10px;max-width:1500px;width:100%;margin:0 auto}
+#setlistPanel{grid-area:setlist}
+#playerPanel{grid-area:player}
+#settingsPanel{grid-area:settings}
+#settingsPanel h2{margin-bottom:2px}
+.switchRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.switchRow button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.linkBtn{background:none;border:none;color:var(--accent);text-decoration:underline;padding:2px 0;cursor:pointer}
+#bottomBar{display:none}
+body.ios #dropZone{border:none;padding:4px 0;text-align:left}
+body.ios #dropZone .dragText{display:none}
+body.ios #addBtn{width:100%;padding:10px;font-size:16px}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .panel h2{font-size:15px;margin:0}
 button{font:inherit;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:4px 10px;cursor:pointer}
@@ -155,35 +166,42 @@ body:not(.paid) .proLocked{opacity:.55}
   main{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}
 }
 @media (max-width:600px){
-  body{height:100dvh;overflow:hidden;padding-bottom:118px}
+  body{height:100dvh;overflow:hidden;padding-bottom:var(--bottomBarH,210px)}
   header{padding:4px 8px}
   header h1{font-size:15px}
   #status{min-width:0;flex-basis:100%;font-size:12px}
   #areaTabs{display:flex;flex:none;gap:4px;padding:5px 8px;background:var(--surface);border-bottom:1px solid var(--border);z-index:20}
-  #areaTabs button{flex:1;padding:8px 1px;font-weight:600;font-size:13px;white-space:nowrap}
+  #areaTabs button{flex:1;padding:8px 1px;font-weight:600;font-size:14px;white-space:nowrap}
   #areaTabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-  main{grid-template-columns:1fr;padding:6px;gap:6px}
-  .panel{overflow-y:auto;padding:8px}
-  body[data-tab="setlist"] #playerPanel,body[data-tab="setlist"] #settingsArea{display:none}
-  body[data-tab="player"] #setlistPanel,body[data-tab="player"] #sectionBox{display:none}
-  body[data-tab="section"] #setlistPanel,body[data-tab="section"] #adjustBox,body[data-tab="section"] #nowTitle,body[data-tab="section"] #videoEl{display:none!important}
-  body[data-tab="settings"] #playerPanel{display:none}
-  body[data-tab="settings"] #setlistPanel>*{display:none}
-  body[data-tab="settings"] #setlistPanel>#settingsArea{display:block}
-  #transportBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:5px 8px calc(5px + env(safe-area-inset-bottom))}
-  #transportBar .transport{margin:0;flex-wrap:nowrap;gap:4px}
-  #transportBar .transport button{padding:8px 5px;white-space:nowrap;font-size:13px}
-  #transportBar #playBtn{min-width:64px;font-size:15px}
-  #transportBar #undoBtn,#transportBar #redoBtn{font-size:12px}
-  kbd{display:none!important}
+  main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);grid-template-areas:"only";padding:6px;gap:6px}
+  .panel{overflow-y:auto;padding:8px;grid-area:only}
+  body[data-tab="setlist"] #playerPanel,body[data-tab="setlist"] #settingsPanel{display:none}
+  body[data-tab="section"] #setlistPanel,body[data-tab="section"] #settingsPanel{display:none}
+  body[data-tab="settings"] #setlistPanel,body[data-tab="settings"] #playerPanel{display:none}
+  /* 波形と基本コントロールは下部固定・全タブ常時表示 */
+  #bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 8px calc(4px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
+  #adjustToggleRow{display:flex;gap:6px;align-items:center}
+  #bottomNowTitle{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #adjustToggleBtn{padding:5px 14px;font-weight:600}
+  #adjustToggleBtn[aria-expanded="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+  #bottomBar #adjustBox{display:none;margin:4px 0}
+  #bottomBar.adjust-open #adjustBox{display:block}
+  #bottomBar #waveSticky{position:static;padding:2px 0 0;background:transparent}
+  #bottomBar canvas#wave{height:62px}
+  #bottomBar .transport{margin:2px 0 0;flex-wrap:nowrap;gap:4px}
+  #bottomBar .transport button{padding:7px 4px;white-space:nowrap;font-size:13px;flex:1}
+  #bottomBar #playBtn{min-width:58px;font-size:15px}
+  #bottomBar #undoBtn,#bottomBar #redoBtn{font-size:11px;flex:.7}
   #loopBar{margin-top:4px;padding:3px 6px}
+  .waveMetaRow{margin-top:2px!important}
+  .waveMetaRow .small{display:none}
+  .waveMetaRow button{padding:2px 9px}
+  kbd{display:none!important}
   footer{display:none}
-  canvas#wave{height:92px}
   .sectionSplit{grid-template-columns:1fr}
   .sectionListCol,#markerPanel{max-height:none;overflow:visible}
   #markerPanel{position:static}
   .sectionHead{position:static}
-  #waveSticky{position:static;padding-top:2px}
 }
 @media (min-width:601px) and (max-width:860px){
   main{grid-template-columns:minmax(230px,280px) minmax(0,1fr)}
@@ -203,7 +221,6 @@ body:not(.paid) .proLocked{opacity:.55}
 
 <nav id="areaTabs" aria-label="エリア切り替え">
   <button type="button" data-tab-btn="setlist" aria-selected="true">セットリスト</button>
-  <button type="button" data-tab-btn="player" aria-selected="false">プレイヤー</button>
   <button type="button" data-tab-btn="section" aria-selected="false">セクション</button>
   <button type="button" data-tab-btn="settings" aria-selected="false">設定</button>
 </nav>
@@ -214,11 +231,25 @@ body:not(.paid) .proLocked{opacity:.55}
     <button type="button" id="newSetlistBtn" title="空のセットリストを作る（保存済みの曲設定は残ります）">新規</button></div>
     <div id="saveDest">保存先: ブラウザ内（自動保存）</div>
     <div class="notice" id="iosNotice"></div>
-    <div class="row" style="margin-top:6px">
-      <button type="button" id="setlistLoopBtn" aria-pressed="false" title="ループ再生の切り替え（なし／リスト全部／1曲）">↻ ループ: なし</button>
-      <span class="small" id="setlistLoopNote">曲が終わったら次の曲へ進み、最後で止まります</span>
+    <div class="switchRow">
+      <button type="button" id="autoPlayBtn" aria-pressed="true" title="曲が終わったら次の曲へ自動で進む">次の曲へ自動再生: ON</button>
+      <button type="button" id="setlistLoopBtn" aria-pressed="false" title="ループ再生の切り替え（なし／全曲／1曲）">↻ ループ: なし</button>
+      <span class="small" id="setlistLoopNote"></span>
     </div>
-    <div id="settingsArea">
+    
+    
+    
+    
+    <ol id="trackList"></ol>
+    <ul id="missingList"></ul>
+    <div id="dropZone">
+      <div class="big dragText">ここへファイルをドラッグ</div>
+      <div><span class="dragText">音声・動画ファイル（複数可） </span><button type="button" class="primary" id="addBtn">＋曲を追加</button></div>
+      <input type="file" id="fileInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+    </div>
+    <div id="savedNote" class="small" style="margin-top:6px"></div>
+    <p id="restoreWrap" style="display:none;margin:6px 0 0"><button type="button" class="primary" id="restoreBtn">前回の音源を再読み込み</button></p>
+    <div class="row" style="margin-top:6px"><button type="button" id="reportLinkBtn" class="linkBtn">試用レポートを送る</button></div>
     <details class="fold" id="manageDetails">
       <summary>セットリスト管理</summary>
       <div class="row" style="margin-top:6px">
@@ -239,79 +270,6 @@ body:not(.paid) .proLocked{opacity:.55}
       <ul id="prevSettingsList"></ul>
       <p class="small">別のフォルダで作った同名曲の設定候補です。最新のものを既定で読み込み、ここから選び直せます。元のフォルダの設定ファイルは変更しません。</p>
     </details>
-    <details class="fold" id="licenseBox">
-      <summary>Pro・ライセンス</summary>
-      <p class="small" id="licenseStatus"></p>
-      <div class="row">
-        <button type="button" id="trialBtn">Proを1週間試す</button>
-        <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
-      </div>
-      <div class="row">
-        <input type="text" id="licenseKeyInput" placeholder="ライセンスキー" aria-label="ライセンスキー" autocomplete="off" spellcheck="false">
-        <button type="button" id="activateLicenseBtn" class="primary">この端末で有効化</button>
-      </div>
-      <div class="row">
-        <input type="text" id="extensionKeyInput" placeholder="Pro ＋30日特典キー" aria-label="Pro ＋30日特典キー" autocomplete="off" spellcheck="false">
-        <button type="button" id="applyExtensionBtn">特典を適用</button>
-      </div>
-      <p class="small">Pro ＋30日特典キーは、現在のPro終了日の後ろに30日を追加します。最大2つのブラウザで使えます。延長終了日はブラウザごとに管理され、端末間で同期されません。入力日やトライアルの状態によって、ブラウザ間で終了日が異なる場合があります。ブラウザのデータ消去などで延長情報が失われた場合は、個別に対応します。</p>
-      <div class="row">
-        <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
-        <button type="button" id="deactivateLicenseBtn" style="display:none">この端末の有効化を解除</button>
-      </div>
-      <div class="row" id="devPlanRow" style="display:none">
-        <label class="small">開発用表示
-          <select id="devPlanSel" aria-label="開発用の通常・Pro切替">
-            <option value="paid">Pro</option>
-            <option value="free">通常</option>
-          </select>
-        </label>
-        <span class="small">ローカルで開いたときだけ表示されます</span>
-      </div>
-      <p class="small">Proでない場合は1セットリスト15曲まで、セクションは1曲2つまでです。セクション推定はProで使えます。トライアル終了後も、作ったセットリストやセクションは消えません。</p>
-    </details>
-    <details class="fold" id="reportBox">
-      <summary>試用レポート</summary>
-      <p class="small">使ってみた感想や気になった点を送ってください。「問題なく使えた」「この環境では音が出なかった」など短い報告でも歓迎です。本文は空でも送れます。ベータ版数・ブラウザ情報・画面サイズ・Pro／トライアルの状態・曲数／セクション数・直近の表示・音声の状態が自動で付きます。曲名やセットリスト名は含まれません。内容を確認し、数日以内を目安に返信します。</p>
-      <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望（空でも可）" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
-      <div class="row">
-        <input type="email" id="reportEmail" placeholder="メールアドレス（任意）" aria-label="メールアドレス" autocomplete="email" style="flex:1;min-width:180px">
-      </div>
-      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantExtension"> Pro ＋30日特典を希望する</label>
-      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantFixNotice"> 修正完了の連絡を希望する</label>
-      <p class="small">特典または修正完了の連絡を希望する場合は、メールアドレスが必要です。</p>
-      <div class="row">
-        <button type="button" id="sendReportBtn" class="primary">レポートを送る</button>
-        <span class="small" id="reportStatus" role="status"></span>
-      </div>
-      <iframe name="reportFrame" id="reportFrame" title="レポート送信" style="display:none"></iframe>
-      <form id="reportForm" method="POST" target="reportFrame" style="display:none">
-        <input type="hidden" name="entry.1725507261" id="reportFieldBody">
-        <input type="hidden" name="entry.1763990193" id="reportFieldContact">
-        <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
-      </form>
-    </details>
-    <details class="fold" id="libraryBox">
-      <summary>ライブラリ（iPhone・iPad用）<span class="proBadge">Pro</span></summary>
-      <p class="small">資料フォルダへ直接保存できない環境向けです。音源と「夜愁設定.json」をまとめて選ぶか、ZIPを選ぶと、このブラウザの中にコピーして保存します。次回はライブラリから開けます。Macへ戻すときはZIPで書き出してください。</p>
-      <div class="row">
-        <button type="button" id="libraryImportBtn" class="proLocked" data-pro="ライブラリへの取り込み">音源・設定・ZIPを取り込む<span class="proBadge">Pro</span></button>
-        <button type="button" id="libraryExportBtn" class="proLocked" data-pro="ZIPでの書き出し">今のセットリストをZIPで書き出す<span class="proBadge">Pro</span></button>
-        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.zip" hidden>
-      </div>
-      <ul id="libraryList"></ul>
-      <p class="small" id="libraryNote"></p>
-    </details>
-    </div>
-    <div id="dropZone">
-      <div class="big">ここへファイルをドラッグ</div>
-      <div>音声・動画ファイル（複数可） <button type="button" class="primary" id="addBtn">＋曲を追加</button></div>
-      <input type="file" id="fileInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv" hidden>
-    </div>
-    <div id="savedNote" class="small" style="margin-top:6px"></div>
-    <p id="restoreWrap" style="display:none;margin:6px 0 0"><button type="button" class="primary" id="restoreBtn">前回の音源を再読み込み</button></p>
-    <ol id="trackList"></ol>
-    <ul id="missingList"></ul>
   </section>
 
   <section class="panel" id="playerPanel" aria-label="プレイヤー">
@@ -354,7 +312,7 @@ body:not(.paid) .proLocked{opacity:.55}
       <canvas id="wave" aria-label="波形。クリックでその位置へ移動"></canvas>
       <button type="button" id="waveMarkerDeleteBtn" title="選択中のセクションを削除（undoで戻せます）">削除</button>
     </div>
-    <div class="row" style="margin-top:4px">
+    <div class="row waveMetaRow" style="margin-top:4px">
       <span id="timeLabel">0:00 / 0:00</span>
       <span class="spacer"></span>
       <span class="small">波形ズーム</span>
@@ -431,7 +389,76 @@ body:not(.paid) .proLocked{opacity:.55}
     </div>
 
   </section>
+  <section class="panel" id="settingsPanel" aria-label="設定">
+    <h2>設定</h2>
+    <details class="fold" id="licenseBox">
+      <summary>Pro・ライセンス</summary>
+      <p class="small" id="licenseStatus"></p>
+      <div class="row">
+        <button type="button" id="trialBtn">Proを1週間試す</button>
+        <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
+      </div>
+      <div class="row">
+        <input type="text" id="licenseKeyInput" placeholder="ライセンスキー" aria-label="ライセンスキー" autocomplete="off" spellcheck="false">
+        <button type="button" id="activateLicenseBtn" class="primary">この端末で有効化</button>
+      </div>
+      <div class="row">
+        <input type="text" id="extensionKeyInput" placeholder="Pro ＋30日特典キー" aria-label="Pro ＋30日特典キー" autocomplete="off" spellcheck="false">
+        <button type="button" id="applyExtensionBtn">特典を適用</button>
+      </div>
+      <p class="small">Pro ＋30日特典キーは、現在のPro終了日の後ろに30日を追加します。最大2つのブラウザで使えます。延長終了日はブラウザごとに管理され、端末間で同期されません。入力日やトライアルの状態によって、ブラウザ間で終了日が異なる場合があります。ブラウザのデータ消去などで延長情報が失われた場合は、個別に対応します。</p>
+      <div class="row">
+        <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
+        <button type="button" id="deactivateLicenseBtn" style="display:none">この端末の有効化を解除</button>
+      </div>
+      <div class="row" id="devPlanRow" style="display:none">
+        <label class="small">開発用表示
+          <select id="devPlanSel" aria-label="開発用の通常・Pro切替">
+            <option value="paid">Pro</option>
+            <option value="free">通常</option>
+          </select>
+        </label>
+        <span class="small">ローカルで開いたときだけ表示されます</span>
+      </div>
+      <p class="small">Proでない場合は1セットリスト15曲まで、セクションは1曲2つまでです。セクション推定はProで使えます。トライアル終了後も、作ったセットリストやセクションは消えません。</p>
+    </details>
+    <details class="fold" id="reportBox">
+      <summary>試用レポート</summary>
+      <p class="small">使ってみた感想や気になった点を送ってください。「問題なく使えた」「この環境では音が出なかった」など短い報告でも歓迎です。本文は空でも送れます。ベータ版数・ブラウザ情報・画面サイズ・Pro／トライアルの状態・曲数／セクション数・直近の表示・音声の状態が自動で付きます。曲名やセットリスト名は含まれません。内容を確認し、数日以内を目安に返信します。</p>
+      <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望（空でも可）" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
+      <div class="row">
+        <input type="email" id="reportEmail" placeholder="メールアドレス（任意）" aria-label="メールアドレス" autocomplete="email" style="flex:1;min-width:180px">
+      </div>
+      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantExtension"> Pro ＋30日特典を希望する</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantFixNotice"> 修正完了の連絡を希望する</label>
+      <p class="small">特典または修正完了の連絡を希望する場合は、メールアドレスが必要です。</p>
+      <div class="row">
+        <button type="button" id="sendReportBtn" class="primary">レポートを送る</button>
+        <span class="small" id="reportStatus" role="status"></span>
+      </div>
+      <iframe name="reportFrame" id="reportFrame" title="レポート送信" style="display:none"></iframe>
+      <form id="reportForm" method="POST" target="reportFrame" style="display:none">
+        <input type="hidden" name="entry.1725507261" id="reportFieldBody">
+        <input type="hidden" name="entry.1763990193" id="reportFieldContact">
+        <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
+      </form>
+    </details>
+    <details class="fold" id="libraryBox">
+      <summary>ライブラリ（iPhone・iPad用）<span class="proBadge">Pro</span></summary>
+      <p class="small">資料フォルダへ直接保存できない環境向けです。音源と「夜愁設定.json」をまとめて選ぶか、ZIPを選ぶと、このブラウザの中にコピーして保存します。次回はライブラリから開けます。Macへ戻すときはZIPで書き出してください。</p>
+      <div class="row">
+        <button type="button" id="libraryImportBtn" class="proLocked" data-pro="ライブラリへの取り込み">音源・設定・ZIPを取り込む<span class="proBadge">Pro</span></button>
+        <button type="button" id="libraryExportBtn" class="proLocked" data-pro="ZIPでの書き出し">今のセットリストをZIPで書き出す<span class="proBadge">Pro</span></button>
+        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.zip" hidden>
+      </div>
+      <ul id="libraryList"></ul>
+      <p class="small" id="libraryNote"></p>
+    </details>
+  </section>
 </main>
+<div id="bottomBar">
+  <div id="adjustToggleRow"><span id="bottomNowTitle"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox">調整</button></div>
+</div>
 <footer>ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。movは中身により読めない場合があります。</footer>
 
 <!-- 埋め込みライブラリ（単一HTML・file://動作のため）: bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0) -->
@@ -1126,12 +1153,22 @@ let storageOK=true;
 try{ localStorage.setItem(STORE_KEY+"-probe","1"); localStorage.removeItem(STORE_KEY+"-probe"); }
 catch(e){ storageOK=false; }
 let saved={setlistName:"",order:[],tracks:{}};
-let setlistLoopMode="off"; // "off"=連続再生して最後で止まる / "list"=リスト全部ループ / "one"=1曲ループ
+let setlistLoopMode="off"; // ループ: "off"=なし / "list"=全曲 / "one"=1曲
+let autoPlayNext=true; // 次の曲へ自動再生（曲終わりに次曲へ進むか）。OFF時はループ設定を保持したまま無効
+let sectionLoopSuppressed=false;
+let playbackUIReady=false; // 自動再生で進んだ曲ではセクションループを適用しない（設定は保持）
+function applyPlaybackSettings(data){
+  if(!data) return;
+  if(["off","list","one"].includes(data.setlistLoopMode)) setlistLoopMode=data.setlistLoopMode;
+  if(typeof data.autoPlayNext==="boolean") autoPlayNext=data.autoPlayNext;
+  else if(data.continuous===false) autoPlayNext=false; // 旧 continuous=false は自動再生OFFへ移行
+  else autoPlayNext=true;
+  if(playbackUIReady) updatePlaybackSwitches();
+}
 if(storageOK){
   try{ const raw=localStorage.getItem(STORE_KEY); if(raw) saved=Object.assign(saved,JSON.parse(raw)); }catch(e){}
 }
-if(["off","list","one"].includes(saved.setlistLoopMode)) setlistLoopMode=saved.setlistLoopMode;
-// 旧 continuous=false（曲終わりで止まる）は新方式に無いため "off" として扱う
+applyPlaybackSettings(saved);
 
 /* ---------- Pro・ライセンス・トライアル ---------- */
 // Polarの商品登録後に organizationId / benefitId / checkoutUrl を入れる。
@@ -1556,7 +1593,8 @@ function persist(){
   saved.setlistName=$("setlistName").value;
   saved.pitchEngine="bungee";
   saved.setlistLoopMode=setlistLoopMode;
-  saved.continuous=setlistLoopMode!=="one"; // 旧版互換の近似
+  saved.autoPlayNext=autoPlayNext;
+  saved.continuous=autoPlayNext; // 旧版互換の近似
   if(storageOK){
     try{ localStorage.setItem(STORE_KEY,JSON.stringify(saved)); }catch(e){ storageOK=false; showEngineNotice(); }
   }
@@ -1579,7 +1617,7 @@ function scheduleFolderSave(){
   folderSaveTimer=setTimeout(async()=>{
     try{
       const data={app:"yoshu",version:3,exportedAt:new Date().toISOString(),
-        setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,continuous:setlistLoopMode!=="one"};
+        setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,autoPlayNext,continuous:autoPlayNext};
       const res=await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
       if(!res.ok) throw new Error("HTTP "+res.status);
     }catch(e){ console.warn("folder save failed",e); setStatus("夜愁フォルダへ自動保存できませんでした。設定はブラウザにも保存されています。"); }
@@ -1596,6 +1634,7 @@ async function loadFolderSettings(){
     const quit=document.getElementById("quitBtn"); if(quit) quit.style.display="";
     if(data.settings&&typeof data.settings.tracks==="object"){
       saved={setlistName:data.settings.setlistName||"",order:Array.isArray(data.settings.order)?data.settings.order:[],tracks:data.settings.tracks||{}};
+      applyPlaybackSettings(data.settings);
       const nameEl=document.getElementById("setlistName"); if(nameEl) nameEl.value=saved.setlistName||"";
       return true;
     }
@@ -1820,7 +1859,7 @@ function updateRestoreButton(){
 let settingsDirHandle=null, settingsDirTimer=null, settingsDirReady=false;
 function settingsJsonText(){
   return JSON.stringify({app:"yoshu",version:3,exportedAt:new Date().toISOString(),
-    setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,continuous:setlistLoopMode!=="one"},null,2)+"\n";
+    setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,autoPlayNext,continuous:autoPlayNext},null,2)+"\n";
 }
 async function writeSettingsToDir(){
   if(!settingsDirHandle||!settingsDirReady) return false;
@@ -1844,7 +1883,7 @@ async function readSettingsFromDir(){
     const file=await fh.getFile();
     const data=JSON.parse(await file.text());
     if(!data||typeof data.tracks!=="object") return false;
-    if(["off","list","one"].includes(data.setlistLoopMode)){ setlistLoopMode=data.setlistLoopMode; updateSetlistLoopButton(); }
+    applyPlaybackSettings(data);
     captureSettingsSnapshot(data.setlistName||"",settingsDirHandle?settingsDirHandle.name:"",data.tracks,data.exportedAt);
     saved.tracks=Object.assign({},saved.tracks,data.tracks);
     if(Array.isArray(data.order)&&data.order.length) saved.order=data.order;
@@ -2400,7 +2439,7 @@ function loopRange(t){ // エンジンに渡すのは単一セクションのと
 function applyEngineParams(){
   const t=selected(); if(!t||!engine) return;
   engine.setParams(pitchSemitones(t),t.settings.speed);
-  const lr=loopRange(t);
+  const lr=sectionLoopSuppressed?null:loopRange(t); // 自動再生で進んだ曲はセクションループ無効（設定は保持）
   engine.setLoop(lr?lr.start:null,lr?lr.end:null);
 }
 function loopTargetIds(t){ // 複数選択（チェック）があればそれ、なければ選択中の1つ
@@ -2420,6 +2459,7 @@ function sectionAtPosition(t,pos){ // 位置を含むセクション（重なり
   return cur||ms[0];
 }
 function switchLoopToPosition(t,pos,fromSeek=true){ // ループ中に範囲外へ移動したら、その位置のセクションへループを切り替える
+  if(sectionLoopSuppressed) return false;
   const segs=loopSegments(t); if(!segs.length) return false;
   const inside=segs.filter(sg=>pos>=sg.start-0.001&&pos<sg.end-0.001)
     .sort((a,b)=>(a.end-a.start)-(b.end-b.start));
@@ -2450,11 +2490,15 @@ function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まる�
   const pad=Math.max(1,(b-a)*0.05);
   zoomWave(a-pad,b+pad);
 }
-async function selectTrack(id,autoplay){
+async function selectTrack(id,autoplay,opts={}){
   const t=tracks.find(x=>x.id===id); if(!t) return;
   const prev=selected();
   if(prev && engine){ prev.settings.position=currentPos; }
-  selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; currentPos=t.settings.position||0;
+  // 自動再生で進んだ曲は曲頭から開始し、セクションループは適用しない（設定は保持）。
+  // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
+  sectionLoopSuppressed=!!opts.fromAutoplay;
+  selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null;
+  currentPos=opts.fromAutoplay?0:(t.settings.position||0);
   renderTrackList(); refreshPlayer();
   if(t.error){ setStatus(t.name+" は読み取れませんでした。他の曲を選んでください。"); return; }
   await ensureEngine();
@@ -2469,6 +2513,7 @@ async function selectTrack(id,autoplay){
 function refreshPlayer(){
   const t=selected();
   $("nowTitle").textContent=t?t.name:"曲が選ばれていません";
+  const bn=$("bottomNowTitle"); if(bn) bn.textContent=t?t.name:"曲が選ばれていません";
   const v=$("videoEl");
   if(t&&t.isVideo&&t.url){ v.style.display="block"; if(v.src!==t.url)v.src=t.url; }
   else{ v.style.display="none"; v.removeAttribute("src"); v.load(); }
@@ -2556,7 +2601,7 @@ setInterval(()=>{ if(engine&&engine.playing) syncVideo(false); },400);
 let lastEnginePos=0, loopJumping=false, loopCurrentId=null; // 複数ループで今再生中のセクション（重なりでも取り違えない）
 function onEnginePosition(pos){
   const t0=selected();
-  if(t0&&engine&&engine.playing&&!loopJumping){
+  if(t0&&engine&&engine.playing&&!loopJumping&&!sectionLoopSuppressed){
     const segs=loopSegments(t0);
     if(segs.length>=2){
       let idx=segs.findIndex(sg=>sg.id===loopCurrentId);
@@ -2585,17 +2630,19 @@ function onEnginePosition(pos){
 }
 function onEngineEnded(){
   const t=selected();
-  if(t){
+  if(t&&!sectionLoopSuppressed){
     const segs=loopSegments(t);
     if(segs.length>=2){ loopCurrentId=segs[0].id; seekTo(segs[0].start,true); play(); return; }
+    if(segs.length===1){ seekTo(segs[0].start,true); play(); return; }
   }
   if(t){ t.settings.position=0; currentPos=0; persist(); }
   updatePlayButton(); drawWave(); updateTimeLabel();
-  if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); seekTo(0,true); play(); return; }
+  if(!autoPlayNext){ setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
+  if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=true; seekTo(0,true); play(); return; }
   const i=tracks.findIndex(x=>x.id===selectedId);
   let nxt=tracks.slice(i+1).find(x=>!x.error);
   if(!nxt&&setlistLoopMode==="list") nxt=tracks.find(x=>!x.error);
-  if(nxt){ setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true); }
+  if(nxt){ setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true}); }
   else setStatus("セットリストの最後まで再生しました。");
 }
 function updateTimeLabel(){
@@ -3018,6 +3065,7 @@ function zoomToSection(m){
 }
 function selectMarker(m){
   const t=selected(); if(!t||!m) return;
+  sectionLoopSuppressed=false; // 手動でセクションを選んだら通常のセクション練習に戻る
   selectedMarkerId=m.id; selectionAnchorId=m.id;
   checkedMarkerIds.clear(); saveChecked(t); // 単一選択に戻す
   const ids=loopIdsOf(t);
@@ -3369,6 +3417,15 @@ function currentSectionMarker(t){
 }
 function toggleSectionLoop(){ // ループはON/OFFのみ。対象は選択中セクション（複数選択時は順番に）
   const t=selected(); if(!t) return;
+  if(sectionLoopSuppressed&&loopIdsOf(t).length){
+    // 自動再生で無効化されていた設定を有効に戻す（設定は消さない）
+    sectionLoopSuppressed=false;
+    const segs=loopSegments(t); loopCurrentId=segs.length?segs[0].id:null;
+    persist(); applyEngineParams(); renderMarkers(); drawWave();
+    setStatus("セクションループを有効にしました（"+segs.map(sg=>sg.name).join(" → ")+"）。");
+    return;
+  }
+  sectionLoopSuppressed=false;
   if(loopIdsOf(t).length){
     pushUndo("セクションループ切替");
     setLoopIds(t,[],false); loopCurrentId=null;
@@ -3395,13 +3452,16 @@ function updateSectionLoopButton(){
   const t=selected();
   const segs=t?loopSegments(t):[];
   const btn=$("sectionLoopBtn");
+  const active=segs.length&&!sectionLoopSuppressed;
   if(btn){
-    btn.setAttribute("aria-pressed",segs.length?"true":"false");
-    btn.innerHTML=(segs.length?"ループ ON":"ループ OFF")+"<kbd>L</kbd>";
+    btn.setAttribute("aria-pressed",active?"true":"false");
+    btn.innerHTML=(active?"ループ ON":"ループ OFF")+"<kbd>L</kbd>";
   }
   const ls=$("loopStatus");
-  if(ls) ls.textContent=segs.length>=2?"ループ中: "+segs.map(sg=>sg.name).join(" → ")+"（"+segs.length+"セクション）"
-    :(segs.length===1?"ループ中: "+segs[0].name:"ループなし");
+  if(ls) ls.textContent=sectionLoopSuppressed&&segs.length
+    ?"セクションループ設定あり（自動再生中は無効）"
+    :(segs.length>=2?"ループ中: "+segs.map(sg=>sg.name).join(" → ")+"（"+segs.length+"セクション）"
+    :(segs.length===1?"ループ中: "+segs[0].name:"ループなし"));
 }
 function zoomToLoopSegments(){
   const t=selected(), segs=loopSegments(t);
@@ -3529,7 +3589,7 @@ function downloadJson(data,filename){
 function exportSettings(){
   persist();
   const data={app:"yoshu",version:3,exportedAt:new Date().toISOString(),
-    setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,continuous:setlistLoopMode!=="one"};
+    setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,autoPlayNext,continuous:autoPlayNext};
   downloadJson(data,(saved.setlistName||"setlist")+"-設定.json");
   setStatus("設定を書き出しました。音源ファイルそのものは含まれていません。");
 }
@@ -3548,7 +3608,7 @@ async function importSettings(file){
     if(Array.isArray(data.order)) saved.order=data.order;
     if(data.setlistName){ saved.setlistName=data.setlistName; $("setlistName").value=data.setlistName; }
     // 旧設定の pitchEngine は無視する（Bungee固定）
-    if(["off","list","one"].includes(data.setlistLoopMode)){ setlistLoopMode=data.setlistLoopMode; updateSetlistLoopButton(); }
+    applyPlaybackSettings(data);
     captureSettingsSnapshot(data.setlistName||"","設定ファイル",data.tracks,data.exportedAt);
     // 音源込みなら、まず音源を復元する
     let restoredFiles=0;
@@ -3592,21 +3652,50 @@ async function importSettings(file){
 }
 
 
-/* ---------- エリアタブ（iPhone）・再生まわりの配置 ---------- */
+/* ---------- エリアタブ（iPhone）・下部固定バー・再生まわりの配置 ---------- */
 let areaTab="setlist";
 function setAreaTab(name){
+  if(name==="player") name="section"; // 旧プレイヤータブは廃止（互換）
   areaTab=name;
   document.body.dataset.tab=name;
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
     b.setAttribute("aria-selected",b.dataset.tabBtn===name?"true":"false"));
-  drawWave();
+  updateBottomBarHeight(); drawWave();
 }
-let transportHome=null;
-function relocateTransport(){
-  const bar=$("transportBar"); if(!bar) return;
-  if(!transportHome) transportHome=bar.parentNode;
-  if(window.innerWidth<=600){ if(bar.parentNode!==document.body) document.body.appendChild(bar); }
-  else if(bar.parentNode!==transportHome) transportHome.appendChild(bar);
+let adjustHome=null, waveHome=null; // {parent,next}
+function relocateBottomBar(){
+  const bar=$("bottomBar"), adj=$("adjustBox"), wave=$("waveSticky");
+  if(!bar||!adj||!wave) return;
+  if(!adjustHome) adjustHome={parent:adj.parentNode,next:adj.nextSibling};
+  if(!waveHome) waveHome={parent:wave.parentNode,next:wave.nextSibling};
+  if(window.innerWidth<=600){
+    if(adj.parentNode!==bar) bar.appendChild(adj);
+    if(wave.parentNode!==bar) bar.appendChild(wave);
+  }else{
+    bar.classList.remove("adjust-open");
+    const tg=$("adjustToggleBtn"); if(tg) tg.setAttribute("aria-expanded","false");
+    if(adj.parentNode!==adjustHome.parent) adjustHome.parent.insertBefore(adj,adjustHome.next);
+    if(wave.parentNode!==waveHome.parent) waveHome.parent.insertBefore(wave,waveHome.next);
+  }
+  updateBottomBarHeight(); drawWave();
+}
+function updateBottomBarHeight(){
+  const bar=$("bottomBar"); if(!bar) return;
+  requestAnimationFrame(()=>{
+    if(window.innerWidth<=600) document.documentElement.style.setProperty("--bottomBarH",bar.offsetHeight+"px");
+    else document.documentElement.style.removeProperty("--bottomBarH");
+  });
+}
+function toggleAdjust(){
+  const bar=$("bottomBar"); if(!bar) return;
+  const open=bar.classList.toggle("adjust-open");
+  const tg=$("adjustToggleBtn"); if(tg) tg.setAttribute("aria-expanded",open?"true":"false");
+  updateBottomBarHeight(); drawWave();
+}
+function openReportBox(){
+  const box=$("reportBox");
+  if(window.innerWidth<=600) setAreaTab("settings");
+  if(box){ box.open=true; box.scrollIntoView({block:"nearest",behavior:"smooth"}); }
 }
 function stepTrack(dir){
   if(!tracks.length) return;
@@ -3615,26 +3704,40 @@ function stepTrack(dir){
   if(tracks[j]&&tracks[j].id!==selectedId) selectTrack(tracks[j].id,!!(engine&&engine.playing));
 }
 
-/* ---------- セットリストのループ再生切り替え ---------- */
-const SETLIST_LOOP_LABELS={off:"↻ ループ: なし",list:"↻ ループ: リスト全部",one:"↻1 ループ: 1曲"};
-const SETLIST_LOOP_NOTES={off:"曲が終わったら次の曲へ進み、最後で止まります",
-  list:"最後の曲のあと、最初の曲へ戻って繰り返します",one:"今の曲を繰り返します"};
-function updateSetlistLoopButton(){
-  const btn=$("setlistLoopBtn"); if(!btn) return;
-  btn.textContent=SETLIST_LOOP_LABELS[setlistLoopMode];
-  btn.setAttribute("aria-pressed",setlistLoopMode!=="off"?"true":"false");
-  const note=$("setlistLoopNote"); if(note) note.textContent=SETLIST_LOOP_NOTES[setlistLoopMode];
+/* ---------- 次の曲へ自動再生・セットリストのループ切り替え ---------- */
+const SETLIST_LOOP_LABELS={off:"↻ ループ: なし",list:"↻ ループ: 全曲",one:"↻1 ループ: 1曲"};
+function playbackNote(){
+  if(!autoPlayNext) return "曲が終わったら止まります（ループ設定は保持され、自動再生をONに戻すと復帰します）";
+  if(setlistLoopMode==="list") return "次の曲へ進み、最後の曲のあと最初の曲へ戻って繰り返します";
+  if(setlistLoopMode==="one") return "今の曲を繰り返します";
+  return "次の曲へ進み、最後で止まります";
+}
+function updatePlaybackSwitches(){
+  const ab=$("autoPlayBtn");
+  if(ab){ ab.textContent="次の曲へ自動再生: "+(autoPlayNext?"ON":"OFF");
+    ab.setAttribute("aria-pressed",autoPlayNext?"true":"false"); }
+  const btn=$("setlistLoopBtn");
+  if(btn){ btn.textContent=SETLIST_LOOP_LABELS[setlistLoopMode];
+    btn.setAttribute("aria-pressed",setlistLoopMode!=="off"?"true":"false"); }
+  const note=$("setlistLoopNote"); if(note) note.textContent=playbackNote();
+}
+function updateSetlistLoopButton(){ updatePlaybackSwitches(); } // 旧名互換
+function toggleAutoPlay(){
+  autoPlayNext=!autoPlayNext;
+  updatePlaybackSwitches(); persist();
+  setStatus("次の曲へ自動再生: "+(autoPlayNext?"ON":"OFF")+"（"+playbackNote()+"）");
 }
 function cycleSetlistLoopMode(){
   setlistLoopMode=setlistLoopMode==="off"?"list":setlistLoopMode==="list"?"one":"off";
   // セットリスト側を操作したらセクションループは解除する
+  sectionLoopSuppressed=false;
   const t=selected();
   if(t&&loopIdsOf(t).length){
     setLoopIds(t,[],false); loopCurrentId=null;
     applyEngineParams(); renderMarkers(); drawWave();
   }
-  updateSetlistLoopButton(); persist();
-  setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode].replace(/^↻1?\s*/,"")+"（"+SETLIST_LOOP_NOTES[setlistLoopMode]+"）");
+  updatePlaybackSwitches(); persist();
+  setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode].replace(/^↻1?\s*/,"")+"（"+playbackNote()+"）");
 }
 
 /* ---------- クリック再生（Pro） ---------- */
@@ -4013,7 +4116,7 @@ async function openLibrarySetlist(id){
     const meta=JSON.parse(await (await (await dir.getFileHandle("meta.json")).getFile()).text());
     const data=meta.settings||{};
     saved={setlistName:data.setlistName||meta.name||"",order:Array.isArray(data.order)?data.order:[],tracks:data.tracks||{}};
-    if(["off","list","one"].includes(data.setlistLoopMode)){ setlistLoopMode=data.setlistLoopMode; updateSetlistLoopButton(); }
+    applyPlaybackSettings(data);
     $("setlistName").value=saved.setlistName;
     normalizeAllSaved();
     clearTracksForReplace();
@@ -4084,11 +4187,26 @@ async function exportLibraryZip(){
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   setStatus("ZIPで書き出しました。Macでは展開して「設定を読み込む」でフォルダを指定してください。");
 }
+let iosOverride=null; // テスト用上書き
+function isIOSDevice(){
+  if(iosOverride!==null) return iosOverride;
+  const ua=navigator.userAgent||"";
+  return /iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+}
+function applyPlatformUI(){
+  const ios=isIOSDevice();
+  document.body.classList.toggle("ios",ios);
+  const lib=$("libraryBox"); if(lib) lib.style.display=ios?"":"none"; // ライブラリはiOS専用
+  showIosNoticeIfNeeded();
+}
 function showIosNoticeIfNeeded(){
   const el=$("iosNotice"); if(!el) return;
-  if(!window.showDirectoryPicker){
+  if(isIOSDevice()){
     el.style.display="block";
-    el.textContent="この環境（iPhone・iPadなど）では、資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。音源ごと残すには、設定の「ライブラリ（iPhone・iPad用）」へ取り込んでください（Pro）。";
+    el.textContent="iPhone・iPadでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。音源ごと残すには、設定の「ライブラリ（iPhone・iPad用）」へ取り込んでください（Pro）。";
+  }else if(!window.showDirectoryPicker){
+    el.style.display="block";
+    el.textContent="このブラウザでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。";
   }else el.style.display="none";
 }
 
@@ -4404,12 +4522,16 @@ function init(){
     const t=selected(); if(t) t.settings.position=currentPos;
     persist();
   });
-  updateSetlistLoopButton();
+  playbackUIReady=true; updatePlaybackSwitches();
+  $("autoPlayBtn").addEventListener("click",toggleAutoPlay);
   $("setlistLoopBtn").addEventListener("click",cycleSetlistLoopMode);
+  $("reportLinkBtn").addEventListener("click",openReportBox);
+  $("adjustToggleBtn").addEventListener("click",toggleAdjust);
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
     b.addEventListener("click",()=>setAreaTab(b.dataset.tabBtn)));
-  relocateTransport();
-  window.addEventListener("resize",relocateTransport);
+  applyPlatformUI();
+  relocateBottomBar();
+  window.addEventListener("resize",relocateBottomBar);
   $("prevTrackBtn").addEventListener("click",()=>stepTrack(-1));
   $("nextTrackBtn").addEventListener("click",()=>stepTrack(1));
   $("pitchInput").addEventListener("change",(e)=>setPitch(parseFloat(e.target.value)||0));
@@ -4427,7 +4549,6 @@ function init(){
   document.querySelectorAll("[data-pro]").forEach(el=>{
     el.addEventListener("click",()=>{ if(!hasPaidAccess()) requirePaid(el.dataset.pro); });
   });
-  showIosNoticeIfNeeded();
   loadRecentAndSnapshots();
   listLibraryEntries().then(renderLibraryList);
   normalizeAllSaved();
@@ -4487,6 +4608,10 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   setLicenseStateForTest(state){ licenseState=Object.assign(licenseState,state||{}); saveLicenseState(); renderLicense(); },
   setSettingsDirForTest(handle,ready){ settingsDirHandle=handle; settingsDirReady=!!ready; updateSaveDest(); },
   get setlistLoopMode(){return setlistLoopMode;},cycleSetlistLoopMode,setAreaTab,
+  get autoPlayNext(){return autoPlayNext;},toggleAutoPlay,
+  get sectionLoopSuppressed(){return sectionLoopSuppressed;},
+  isIOSDevice,applyPlatformUI,setIOSForTest(v){ iosOverride=v===null?null:!!v; applyPlatformUI(); },
+  toggleAdjust,openReportBox,relocateBottomBar,
   get areaTab(){return areaTab;},toggleClick,setBeatOffsetHere,
   get clickCount(){return clickState.count;},get clickScheduled(){return clickState.scheduled.size;},
   prevSettingsCandidates,renderPrevSettingsList,captureSettingsSnapshot,
