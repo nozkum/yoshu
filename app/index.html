@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v1.0 / dev 2612231234 -->
+<!-- 夜愁 Yoshu v1.0 / dev 2612231257 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -76,7 +76,9 @@ video#videoEl{width:100%;max-height:42vh;background:#000;border-radius:8px;displ
 .ctrlBox h3{margin:0 0 4px;font-size:13px}
 #bpmInput{width:76px;font-weight:700;font-variant-numeric:tabular-nums}
 .stepper{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.stepper button{white-space:nowrap;padding:3px 6px}
+/* 曲の調整ボタンはセクション調整（.adjGrid）と同じ大きさに統一 */
+#adjustBox button{white-space:nowrap;padding:2px 6px;font-size:12px}
+#adjustBox button kbd{font-size:10px;padding:0 3px;margin-left:3px}
 .stepper .val{min-width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .stepper .centVal{min-width:58px}
 #speedRange{flex:1;min-width:80px}
@@ -90,6 +92,8 @@ canvas#wave{width:100%;height:118px;display:block;background:var(--surface2);bor
 #loopBar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0 0;padding:4px 7px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)}
 #loopBar .loopLabel{font-weight:700}
 #waveMarkerDeleteBtn{position:absolute;top:16px;transform:translateX(-50%);z-index:5;padding:1px 9px;font-size:13px;background:var(--surface);color:var(--danger);border-color:var(--danger);display:none;white-space:nowrap}
+/* セクション見出し・追加ボタンは波形の下に固定表示（スクロールしても残す） */
+.sectionHead{position:sticky;top:var(--sectionStickyTop,238px);z-index:12;background:var(--surface);padding:2px 0 6px;border-bottom:1px solid var(--border)}
 /* セクション: 左半分が一覧、右半分が編集欄（固定） */
 .sectionSplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin-top:6px}
 /* セクション一覧と編集欄はスクロール独立 */
@@ -107,7 +111,9 @@ canvas#wave{width:100%;height:118px;display:block;background:var(--surface2);bor
 #markerList input[type="checkbox"]{width:17px;height:17px;flex:none;cursor:pointer}
 #markerList .markerCheck{display:none}
 #markerList.bulk-on .markerCheck{display:inline-block}
-#markerPanel{border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface2);min-width:0;overflow-y:auto;overscroll-behavior:contain;max-height:56vh}
+/* 右の調整エリアも固定表示。一覧をスクロールしても見える位置に残す */
+#markerPanel{position:sticky;top:var(--markerPanelTop,316px);border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface2);min-width:0;overflow-y:auto;max-height:calc(100dvh - var(--markerPanelTop,316px) - 70px)}
+#markerList .markerTime{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 #markerPanel .row{margin:4px 0}
 #markerPanel input[type="text"]{padding:3px 7px}
 .timeInput{width:78px;font-variant-numeric:tabular-nums}
@@ -125,7 +131,7 @@ details.fold{border:1px solid var(--border);border-radius:8px;padding:5px 9px;ma
 details.fold>summary{cursor:pointer;font-weight:600}
 .markerDetail{border-top:1px solid var(--border);margin-top:6px;padding-top:5px}
 .markerDetail .row{margin:4px 0}
-@media (max-width:1060px){.sectionSplit{grid-template-columns:1fr}.sectionListCol,#markerPanel{max-height:none;overflow:visible}}
+@media (max-width:1060px){.sectionSplit{grid-template-columns:1fr}.sectionListCol,#markerPanel{max-height:none;overflow:visible}#markerPanel{position:static}}
 @media (max-width:860px){
   body{height:auto;overflow:visible}
   main{grid-template-columns:1fr}
@@ -156,11 +162,11 @@ details.fold>summary{cursor:pointer;font-weight:600}
       <div class="row" style="margin-top:6px">
         <button type="button" id="settingsDirBtn">保存先フォルダ</button>
         <button type="button" id="exportBtn">設定を書き出す</button>
-        <button type="button" id="importBtn">設定を読み込む</button>
+        <button type="button" id="importBtn" title="夜愁設定.jsonを含むフォルダを指定してください。同じ階層の音源も読み込みます">設定を読み込む</button>
         <button type="button" id="quitBtn" style="display:none">アプリを終了</button>
         <input type="file" id="importInput" accept=".json,application/json" hidden>
       </div>
-      <p class="small">設定は自動保存されます。音源ファイルはコピーせず、そのまま参照します。共有するときは、資料フォルダごと圧縮してください。フォルダごと渡せば、音源も自動で見つかります。</p>
+      <p class="small">設定は自動保存されます。音源ファイルはコピーせず、そのまま参照します。共有するときは、資料フォルダごと圧縮してください。読み込むときは「設定を読み込む」で夜愁設定.jsonを含むフォルダを指定してください。同じ階層の音源も自動で見つかります。</p>
       <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="continuousPlay" checked> セットリスト順に連続再生する</label>
     </details>
     <details class="fold" id="licenseBox">
@@ -270,6 +276,7 @@ details.fold>summary{cursor:pointer;font-weight:600}
     </div>
     </div>
     <div class="ctrlBox" style="margin-top:8px">
+      <div class="sectionHead" id="sectionHead">
       <h3>セクション</h3>
       <div class="row">
         <button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<kbd>M</kbd></button>
@@ -282,6 +289,7 @@ details.fold>summary{cursor:pointer;font-weight:600}
         <label title="すべて選択／解除"><input type="checkbox" id="markerCheckAll"> すべて選択／解除</label>
         <button type="button" id="markerBulkDeleteBtn" disabled>チェックしたセクションを削除</button>
         <button type="button" id="copyCheckedLenBtn" disabled title="連続したセクションの合計時間をコピー">連続セクションの合計時間をコピー</button>
+      </div>
       </div>
       <div class="sectionSplit">
       <div class="sectionListCol">
@@ -2109,6 +2117,47 @@ async function chooseSettingsDir(){
     setStatus("資料フォルダを選べませんでした。この開き方ではフォルダへ直接書き込めない可能性があります。");
   }
 }
+async function importSettingsFolder(droppedHandle){
+  // json単体指定では同じ階層の音源に触れない（ブラウザの許可はファイル単位）。
+  // 夜愁設定.jsonを含むフォルダを指定してもらい、設定と音源をまとめて読む。
+  if(!droppedHandle&&!window.showDirectoryPicker){ $("importInput").click(); return; }
+  if(!droppedHandle) setStatus("夜愁設定.jsonを含むフォルダを指定してください。同じ階層の音源も読み込みます。");
+  try{
+    const handle=droppedHandle||await window.showDirectoryPicker({mode:"readwrite"});
+    await idbPutRecord("__settings_directory__",{kind:"directory",name:handle.name,handle});
+    if(await activateSettingsDir(handle,true)){
+      const loaded=await readSettingsFromDir();
+      const r=await restoreSavedFiles(true);
+      if(!loaded&&handle.values){
+        // 設定jsonが無いフォルダは、中の音声・動画をそのまま追加する
+        const found=[];
+        const scan=async(dir,prefix,depth)=>{
+          if(depth>3) return;
+          for await(const h of dir.values()){
+            if(!h) continue;
+            if(h.kind==="directory"){ await scan(h,prefix+h.name+"/",depth+1); continue; }
+            if(h.kind==="file"&&/\.(mp3|m4a|aac|wav|aiff|aif|flac|ogg|mp4|mov|m4v|webm|mkv)$/i.test(h.name)){
+              try{ found.push({file:await h.getFile(),handle:h,relPath:prefix+h.name}); }catch(e){}
+            }
+          }
+        };
+        try{ await scan(handle,"",0); }catch(e){ console.warn("folder scan failed",e); }
+        found.sort((a,b)=>a.relPath.localeCompare(b.relPath,"ja"));
+        if(found.length) await addEntries(found);
+      }
+      persist(); updateSavedNote();
+      const missing=(saved.order||[]).filter(k=>saved.tracks[k]&&!tracks.some(x=>x.key===k)).length;
+      setStatus((loaded?"フォルダの「夜愁設定.json」を読み込みました。"
+                      :"このフォルダに「夜愁設定.json」がありません。自動保存先として設定しました。")+
+        (r.restored?"音源"+r.restored+"曲を読み込みました。":"")+
+        (missing?"未読込の曲が"+missing+"曲あります。":""));
+    }else setStatus("フォルダへの許可が得られませんでした。");
+  }catch(e){
+    if(e&&e.name==="AbortError") return;
+    console.warn("settings folder import failed",e);
+    setStatus("フォルダを指定できませんでした。");
+  }
+}
 async function restoreSettingsDir(){
   try{
     const rec=await idbGetRecord("__settings_directory__");
@@ -3562,6 +3611,15 @@ function newSetlist(){
   persist(); renderTrackList(); refreshPlayer(); updateSavedNote();
   setStatus("新しいセットリストを作りました。曲を追加してください。");
 }
+function updateStickyOffsets(){
+  // 固定表示の位置を波形エリアとセクション見出しの高さに合わせる
+  const wave=$("waveSticky"), head=$("sectionHead");
+  if(!wave||!head) return;
+  const narrow=window.innerWidth<=860;
+  const sectionTop=narrow?0:Math.max(0,wave.offsetHeight-10);
+  document.documentElement.style.setProperty("--sectionStickyTop",sectionTop+"px");
+  document.documentElement.style.setProperty("--markerPanelTop",(sectionTop+head.offsetHeight+6)+"px");
+}
 function renderMarkers(){
   const t=selected(), ul=$("markerList");
   ensureCheckedSync(t);
@@ -3575,8 +3633,8 @@ function renderMarkers(){
     const li=document.createElement("li");
     if(loopIdsOf(t).includes(m.id)) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
-    li.title="クリックで選択。再生位置が移動し、波形もその範囲に拡大します。";
-    li.addEventListener("click",()=>selectMarker(m));
+    li.title="クリックで選択して、そのセクションの開始位置から再生します。波形もその範囲に拡大します。";
+    li.addEventListener("click",()=>{ selectMarker(m); play(); });
     const check=document.createElement("input"); check.type="checkbox"; check.className="markerCheck";
     check.checked=checkedMarkerIds.has(m.id);
     check.title="一括削除・複数セクションループの対象にする";
@@ -3601,16 +3659,15 @@ function renderMarkers(){
       m.name=v; m.renamed=true;
       persist(); renderMarkers(); drawWave();
     });
-    const label=document.createElement("span");
+    const label=document.createElement("span"); label.className="markerTime";
     label.textContent=fmtTimeInput(m.time)+"〜"+fmtTimeInput(markerEnd(t,m))
       +"（長さ "+fmtTimeInput(markerLen(t,m))+"）"+(loopIdsOf(t).includes(m.id)?"　（ループ中）":"");
-    const jump=document.createElement("button"); jump.type="button"; jump.textContent="▶ ここから再生";
-    jump.addEventListener("click",(e)=>{ e.stopPropagation(); selectMarker(m); play(); });
-    li.append(check,dot,num,nameInp,label,jump);
+    li.append(check,dot,num,nameInp,label);
     ul.appendChild(li);
   });
   updateMarkerCheckUI();
   renderMarkerPanel();
+  updateStickyOffsets();
 }
 function addManualMarker(){
   const t=selected(); if(!t) return;
@@ -3992,10 +4049,20 @@ function init(){
       catch(err){ return Promise.resolve(null); }
     });
     const handles=await Promise.all(handlePromises);
+    const dirHandles=[];
+    const fileEntries=[];
     handles.forEach((handle,i)=>{
+      if(handle&&handle.kind==="directory"){ dirHandles.push(handle); return; }
       if(handle&&handle.kind==="file") entries[i].handle=handle;
+      fileEntries.push(entries[i]);
     });
-    if(entries.length) await addEntries(entries);
+    // フォルダのドロップは、夜愁設定.jsonと音源をまとめて読み込む
+    for(const dir of dirHandles) await importSettingsFolder(dir);
+    // 設定json単体のドロップは設定として読む
+    const jsonEntries=fileEntries.filter(en=>/\.json$/i.test(en.file.name));
+    const audioEntries=fileEntries.filter(en=>!/\.json$/i.test(en.file.name));
+    for(const en of jsonEntries) await importSettings(en.file);
+    if(audioEntries.length) await addEntries(audioEntries);
   });
   document.addEventListener("dragover",(e)=>e.preventDefault());
   document.addEventListener("drop",(e)=>e.preventDefault());
@@ -4134,7 +4201,7 @@ function init(){
   }
   $("settingsDirBtn").addEventListener("click",chooseSettingsDir);
   $("exportBtn").addEventListener("click",exportSettings);
-  $("importBtn").addEventListener("click",()=>$("importInput").click());
+  $("importBtn").addEventListener("click",importSettingsFolder);
   $("quitBtn").addEventListener("click",async()=>{
     persist();
     try{ await fetch("/api/quit",{method:"POST"}); }catch(e){}
@@ -4211,9 +4278,8 @@ function init(){
   });
   wave.addEventListener("pointerup",endWaveDrag);
   wave.addEventListener("pointercancel",endWaveDrag);
-  function updateHeaderH(){ /* 波形は右エリア内で固定するのでヘッダー高さは不要 */ }
-  window.addEventListener("resize",()=>{ updateHeaderH(); drawWave(); });
-  updateHeaderH();
+  window.addEventListener("resize",()=>{ updateStickyOffsets(); drawWave(); });
+  updateStickyOffsets();
   document.addEventListener("keydown",(e)=>{
     const el=e.target, tag=(el&&el.tagName)||"";
     const inputType=(el&&el.type)||"";
