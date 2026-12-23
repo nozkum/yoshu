@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v1.0 / dev 2612231257 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612231326 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -105,12 +105,13 @@ canvas#wave{width:100%;height:118px;display:block;background:var(--surface2);bor
 .dot{width:11px;height:11px;border-radius:50%;flex:none}
 #markerList button{padding:2px 8px;font-size:13px}
 #markerList li.selected{border-color:var(--accent);background:var(--sel)}
+#markerList li.checked{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);background:var(--sel)}
+#markerList li.checked.selected{outline:2px solid var(--accent);outline-offset:-2px}
 #markerBulkRow{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 #markerBulkRow.bulk-on{display:flex}
 #markerBulkRow label{display:flex;gap:5px;align-items:center;cursor:pointer}
 #markerList input[type="checkbox"]{width:17px;height:17px;flex:none;cursor:pointer}
-#markerList .markerCheck{display:none}
-#markerList.bulk-on .markerCheck{display:inline-block}
+#markerList .markerCheck{display:inline-block}
 /* 右の調整エリアも固定表示。一覧をスクロールしても見える位置に残す */
 #markerPanel{position:sticky;top:var(--markerPanelTop,316px);border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface2);min-width:0;overflow-y:auto;max-height:calc(100dvh - var(--markerPanelTop,316px) - 70px)}
 #markerList .markerTime{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -145,7 +146,7 @@ details.fold>summary{cursor:pointer;font-weight:600}
 <header>
   <h1>夜愁 Yoshu</h1>
   <span class="badge">ライブ資料予習プレイヤー</span>
-  <span class="badge" id="yoshu-version">v1.0</span>
+  <span class="badge" id="yoshu-version">ベータ0.9</span>
   <span class="badge" id="planBadge" style="display:none"></span>
   <div id="status" role="status" aria-live="polite">音声・動画ファイルを追加してください（アップロードなし）。</div>
   <div id="progressWrap"><div id="progressBar"></div></div>
@@ -242,6 +243,7 @@ details.fold>summary{cursor:pointer;font-weight:600}
         <button type="button" id="bpmBtn" disabled>BPMを推定</button>
         <button type="button" id="bpmHalf" disabled title="倍のBPMを半分にする">÷2</button>
         <button type="button" id="bpmDouble" disabled title="半分のBPMを2倍にする">×2</button>
+        <span class="small" id="bpmProNote" style="display:none">BPM関連はProで使えます</span>
       </div>
     </div>
     <video id="videoEl" muted playsinline></video>
@@ -267,11 +269,7 @@ details.fold>summary{cursor:pointer;font-weight:600}
       <button type="button" id="redoBtn" disabled title="undoを取り消す">redo<kbd>⌘⇧Z</kbd></button>
     </div>
     <div id="loopBar" role="group" aria-label="ループ">
-      <span class="loopLabel">ループ</span>
-      <button type="button" id="sectionLoopBtn" disabled aria-pressed="false" title="今聴いている位置を含むセクションを繰り返す">再生位置のセクション<kbd>L</kbd></button>
-      <button type="button" id="markerLoopBtn" disabled aria-pressed="false" title="左の一覧で選択中のセクションを繰り返す">選択中のセクション</button>
-      <button type="button" id="markerCheckedLoopBtn" disabled aria-pressed="false" title="チェックしたセクションだけを順番に繰り返す（一括操作でチェック）">チェックしたセクション</button>
-      <button type="button" id="loopClearBtn" disabled>解除</button>
+      <button type="button" id="sectionLoopBtn" disabled aria-pressed="false" title="選択中のセクションを繰り返す（複数選択時は順番に繰り返す）">ループ OFF<kbd>L</kbd></button>
       <span class="small" id="loopStatus"></span>
     </div>
     </div>
@@ -308,8 +306,6 @@ details.fold>summary{cursor:pointer;font-weight:600}
           <span id="adjEnd"></span>
           <span class="small">開始・終了は個別に調整できます。セクションは重ねられます。</span></div>
         <div class="row">
-          <button type="button" id="playMarkerStartBtn" style="flex:1">開始を試聴（2秒前から）</button>
-          <button type="button" id="playMarkerEndBtn" style="flex:1">終了を試聴（5秒前から）</button>
           <button type="button" id="markerDeleteBtn">削除</button></div>
         <div class="markerDetail">
           <div class="row">
@@ -1570,6 +1566,7 @@ function renderLicense(){
   devRow.style.display=IS_LOCAL_DEV?"":"none";
   if(IS_LOCAL_DEV) $("devPlanSel").value=licenseState.devPlan==="free"?"free":"paid";
   if(typeof updateControls==="function") updateControls();
+  if(typeof renderMarkerPanel==="function") renderMarkerPanel();
 }
 function openLicenseBox(){
   const box=$("licenseBox");
@@ -2174,7 +2171,7 @@ let selectedId=null;
 let nextId=1, nextMarkerId=1;
 let audioCtx=null, engine=null, engineKind=null; // "worklet" | "fallback"
 let analyzing=false, adding=false;
-let selectedMarkerId=null, stopAtPos=null;
+let selectedMarkerId=null, selectionAnchorId=null;
 const selected=()=>tracks.find(t=>t.id===selectedId)||null;
 
 function setStatus(msg){ $("status").textContent=msg; }
@@ -2866,11 +2863,58 @@ function applyEngineParams(){
   const lr=loopRange(t);
   engine.setLoop(lr?lr.start:null,lr?lr.end:null);
 }
+function loopTargetIds(t){ // 複数選択（チェック）があればそれ、なければ選択中の1つ
+  if(!t) return [];
+  const ms=sortedMarkers(t);
+  const checked=ms.filter(m=>checkedMarkerIds.has(m.id)).map(m=>m.id);
+  if(checked.length) return checked;
+  return selectedMarkerId&&ms.some(m=>m.id===selectedMarkerId)?[selectedMarkerId]:[];
+}
+function sectionAtPosition(t,pos){ // 位置を含むセクション（重なりは最短）。無ければ直前、無ければ先頭
+  const ms=sortedMarkers(t); if(!ms.length) return null;
+  const inside=ms.filter(m=>pos>=m.time-0.001&&pos<markerEnd(t,m)-0.001)
+    .sort((a,b)=>markerLen(t,a)-markerLen(t,b));
+  if(inside.length) return inside[0];
+  let cur=null;
+  for(const m of ms){ if(m.time<=pos+0.001) cur=m; }
+  return cur||ms[0];
+}
+function switchLoopToPosition(t,pos,fromSeek=true){ // ループ中に範囲外へ移動したら、その位置のセクションへループを切り替える
+  const segs=loopSegments(t); if(!segs.length) return false;
+  const inside=segs.filter(sg=>pos>=sg.start-0.001&&pos<sg.end-0.001)
+    .sort((a,b)=>(a.end-a.start)-(b.end-b.start));
+  if(inside.length){ if(fromSeek&&segs.length>=2) loopCurrentId=inside[0].id; return false; }
+  const m=sectionAtPosition(t,pos); if(!m) return false;
+  selectedMarkerId=m.id; selectionAnchorId=m.id;
+  checkedMarkerIds.clear(); saveChecked(t);
+  setLoopIds(t,[m.id],false); loopCurrentId=m.id;
+  applyEngineParams(); renderMarkers(); persist();
+  setStatus("ループを「"+m.name+"」に切り替えました。");
+  return true;
+}
+function followSelectionLoop(){ // ループ中は選択（複数選択含む）の変更に追随する
+  const t=selected(); if(!t||!loopIdsOf(t).length) return;
+  const ids=loopTargetIds(t); if(!ids.length) return;
+  if(JSON.stringify(loopIdsOf(t))!==JSON.stringify(ids)){
+    setLoopIds(t,ids,checkedMarkerIds.size>0);
+    if(!ids.includes(loopCurrentId)) loopCurrentId=ids[0];
+    applyEngineParams();
+    if(ids.length>=2) zoomToLoopSegments();
+    setStatus("ループ範囲を選択した"+ids.length+"セクションに変更しました。");
+  }
+  persist();
+}
+function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まるようにする
+  const t=selected(); if(!t||!ms.length||!t.duration) return;
+  const a=Math.min(...ms.map(m=>m.time)), b=Math.max(...ms.map(m=>markerEnd(t,m)));
+  const pad=Math.max(1,(b-a)*0.05);
+  zoomWave(a-pad,b+pad);
+}
 async function selectTrack(id,autoplay){
   const t=tracks.find(x=>x.id===id); if(!t) return;
   const prev=selected();
   if(prev && engine){ prev.settings.position=currentPos; }
-  selectedId=id; selectedMarkerId=null; stopAtPos=null; waveView=null; loopCurrentId=null; currentPos=t.settings.position||0;
+  selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; currentPos=t.settings.position||0;
   renderTrackList(); refreshPlayer();
   if(t.error){ setStatus(t.name+" は読み取れませんでした。他の曲を選んでください。"); return; }
   await ensureEngine();
@@ -2892,7 +2936,8 @@ function refreshPlayer(){
 }
 function updateControls(){
   const t=selected(), usable=!!(t&&!t.error&&!t.loading);
-  for(const id of ["backBtn","playBtn","fwdBtn","sectionLoopBtn","markerLoopBtn","pitchDown","pitchUp","pitchResetBtn","speedDown","speedUp","speedResetBtn","speedRange","analyzeBtn","addMarkerBtn","bpmBtn"])
+  $("bpmProNote").style.display=hasPaidAccess()?"none":"";
+  for(const id of ["backBtn","playBtn","fwdBtn","sectionLoopBtn","pitchDown","pitchUp","pitchResetBtn","speedDown","speedUp","speedResetBtn","speedRange","analyzeBtn","addMarkerBtn"])
     $(id).disabled=!usable||(id==="analyzeBtn"&&analyzing);
   document.querySelectorAll("[data-cent]").forEach(b=>b.disabled=!usable);
   if(t){
@@ -2902,10 +2947,13 @@ function updateControls(){
     if(document.activeElement!==$("speedRange")) $("speedRange").value=Math.round(t.settings.speed*100);
     $("pitchResetBtn").disabled=!usable||(t.settings.pitch===0&&!t.settings.pitchCents);
     $("speedResetBtn").disabled=!usable||t.settings.speed===1;
-    $("bpmHalf").disabled=!usable||!t.settings.bpm;
-    $("bpmDouble").disabled=!usable||!t.settings.bpm;
-    const bi=$("bpmInput"); bi.disabled=!usable;
-    if(document.activeElement!==bi) bi.value=t.settings.bpm||"";
+    const paid=hasPaidAccess(); // BPM関連は全てPro（保存済みBPMは消さない）
+    $("bpmBtn").disabled=!usable||!paid;
+    $("bpmHalf").disabled=!usable||!paid||!t.settings.bpm;
+    $("bpmDouble").disabled=!usable||!paid||!t.settings.bpm;
+    const bi=$("bpmInput"); bi.disabled=!usable||!paid;
+    if(document.activeElement!==bi) bi.value=paid?(t.settings.bpm||""):"";
+    $("bpmProNote").style.display=paid?"none":"";
   }
   updatePlayButton();
 }
@@ -2916,6 +2964,7 @@ async function play(){
   const t=selected(); if(!t||t.error) return;
   await ensureEngine();
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
+  switchLoopToPosition(t,currentPos,false); // ループ範囲外から再生したら、その位置のセクションへ切り替え
   applyEngineParams();
   engine.play();
   syncVideo(true);
@@ -2930,18 +2979,8 @@ function pause(){
 function togglePlay(){ if(engine&&engine.playing) pause(); else play(); }
 function seekTo(sec,keepLoopState){
   const t=selected(); if(!t) return;
-  stopAtPos=null;
   currentPos=clamp(sec,0,Math.max(0,t.duration-0.01));
-  if(!keepLoopState){
-    const segs=loopSegments(t);
-    if(segs.length>=2){
-      const inside=segs.filter(sg=>currentPos>=sg.start-0.001&&currentPos<sg.end-0.001)
-        .sort((a,b)=>(a.end-a.start)-(b.end-b.start));
-      loopCurrentId=inside.length?inside[0].id:null;
-    }else if(segs.length===1&&(currentPos<segs[0].start-0.001||currentPos>=segs[0].end-0.001)){
-      setStatus("ループ中なので「"+segs[0].name+"」に戻ります。外を聴くときはループを解除してください。");
-    }
-  }
+  if(!keepLoopState) switchLoopToPosition(t,currentPos);
   lastEnginePos=currentPos;
   if(engine) engine.seek(currentPos);
   t.settings.position=currentPos; persist();
@@ -2981,7 +3020,6 @@ function onEnginePosition(pos){
   }
   lastEnginePos=pos;
   currentPos=pos;
-  if(stopAtPos!==null&&pos>=stopAtPos){ stopAtPos=null; pause(); setStatus("確認位置の少し先で停止しました。続きは再生ボタンで再開できます。"); }
   const t=selected();
   if(t){
     const now=Date.now();
@@ -3423,17 +3461,17 @@ function zoomToSection(m){
 }
 function selectMarker(m){
   const t=selected(); if(!t||!m) return;
-  selectedMarkerId=m.id;
-  // 単一ループ中は、選んだセクションへループセクションを切り替える（チェックセクションループは維持）
+  selectedMarkerId=m.id; selectionAnchorId=m.id;
+  checkedMarkerIds.clear(); saveChecked(t); // 単一選択に戻す
   const ids=loopIdsOf(t);
-  if(ids.length===1&&!t.settings.loopChecked&&ids[0]!==m.id){
-    setLoopIds(t,[m.id],false);
-    persist(); applyEngineParams();
-    setStatus("ループセクションを「"+m.name+"」へ切り替えました。");
+  if(ids.length&&!(ids.length===1&&ids[0]===m.id)){
+    setLoopIds(t,[m.id],false); loopCurrentId=m.id; // ループ中は選んだセクションへ切り替え
+    setStatus("ループを「"+m.name+"」に切り替えました。");
   }
-  seekTo(m.time);      // 再生位置もセクション先頭へ
+  applyEngineParams();
+  seekTo(m.time,true); // 再生位置もセクション先頭へ（ループ切替済み）
   zoomToSection(m);    // セクションを中心に拡大表示
-  renderMarkers();
+  persist(); renderMarkers();
 }
 function setMarkerTime(m,time,announce=true){
   // 開始の変更。終了とは独立で、他のセクションと重なってよい
@@ -3470,8 +3508,6 @@ function renderMarkerPanel(){
   $("editMarkerEnd").disabled=false;
   $("adjStart").innerHTML=adjGridHtml("start");
   $("adjEnd").innerHTML=adjGridHtml("end");
-  const lids=loopIdsOf(t);
-  $("markerLoopBtn").setAttribute("aria-pressed",lids.length===1&&lids[0]===m.id?"true":"false");
   $("copyLenBtn").innerHTML="";
   $("copyLenBtn").append("「"+m.name+"」の長さをコピー");
   { const k=document.createElement("kbd"); k.textContent="⌘⇧C"; $("copyLenBtn").appendChild(k); }
@@ -3483,8 +3519,11 @@ function renderMarkerPanel(){
   $("copiedLenInfo").textContent=copiedLength?"":"先に別のセクションで「長さをコピー」してください";
   const ts=$("timeSigSel"); if(document.activeElement!==ts) ts.value=t.settings.timeSig||"4/4";
   const bi2=$("barsInput"); if(document.activeElement!==bi2) bi2.value=t.settings.bars||8;
-  $("barsApplyBtn").disabled=!t.settings.bpm;
-  $("barsInfo").textContent=!t.settings.bpm?"BPMを推定または指定すると、小節数で終了を設定できます"
+  ts.disabled=!hasPaidAccess(); bi2.disabled=!hasPaidAccess();
+  const paid=hasPaidAccess();
+  $("barsApplyBtn").disabled=paid&&!t.settings.bpm;
+  $("barsInfo").textContent=!paid?"長さコピー／適用と小節数で終了を設定はProで使えます"
+    :!t.settings.bpm?"BPMを推定または指定すると、小節数で終了を設定できます"
     :t.settings.bpm+" BPM・"+(t.settings.timeSig||"4/4")+" で計算します";
 }
 const checkedMarkerIds=new Set();
@@ -3509,14 +3548,6 @@ function updateMarkerCheckUI(){
   if(ca){ ca.checked=ms.length>0&&n===ms.length; ca.indeterminate=n>0&&n<ms.length; ca.disabled=!ms.length; }
   const b=$("markerBulkDeleteBtn");
   if(b){ b.disabled=n===0; b.textContent=n?"チェックした"+n+"件のセクションを削除":"チェックしたセクションを削除"; }
-  const segs=loopSegments(t), checkedLoop=!!(t&&t.settings.loopChecked&&segs.length);
-  const lb=$("markerCheckedLoopBtn");
-  if(lb){
-    lb.disabled=n===0&&!checkedLoop;
-    lb.setAttribute("aria-pressed",checkedLoop?"true":"false");
-    lb.textContent=checkedLoop?("チェックした"+segs.length+"セクション（ループ中）")
-      :(n?"チェックした"+n+"セクション":"チェックしたセクション");
-  }
   const mg=$("mergeCheckedBtn"); if(mg) mg.disabled=n<2;
   const cc=$("copyCheckedLenBtn");
   if(cc){
@@ -3537,6 +3568,7 @@ function checkedConsecutiveRun(){
   return {markers,sec};
 }
 function copyCheckedLength(){
+  if(!requirePaid("セクション長さのコピー／適用")) return;
   const run=checkedConsecutiveRun();
   if(!run){ setStatus("連続したセクションを2つ以上選択してください。"); return; }
   copiedLength={sec:run.sec,name:run.markers[0].name+"〜"+run.markers[run.markers.length-1].name+"（"+run.markers.length+"セクション）"};
@@ -3633,8 +3665,35 @@ function renderMarkers(){
     const li=document.createElement("li");
     if(loopIdsOf(t).includes(m.id)) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
-    li.title="クリックで選択して、そのセクションの開始位置から再生します。波形もその範囲に拡大します。";
-    li.addEventListener("click",()=>{ selectMarker(m); play(); });
+    if(checkedMarkerIds.has(m.id)) li.classList.add("checked");
+    li.title="クリックで選択して、そのセクションの開始位置から再生します。Shift+クリックで範囲選択、⌘+クリックで個別追加できます。";
+    li.addEventListener("click",(e)=>{
+      if(e.shiftKey){ // 選択中（アンカー）からクリック先まで範囲選択
+        const anchorId=selectionAnchorId??selectedMarkerId;
+        const ai=ms.findIndex(x=>x.id===anchorId);
+        const [a,b]=ai<0?[i,i]:[Math.min(ai,i),Math.max(ai,i)];
+        checkedMarkerIds.clear();
+        ms.slice(a,b+1).forEach(x=>checkedMarkerIds.add(x.id));
+        selectedMarkerId=m.id;
+        saveChecked(t); followSelectionLoop();
+        zoomToMarkers(ms.slice(a,b+1));
+        persist(); renderMarkers(); drawWave();
+        setStatus((b-a+1)+"セクションを選択しました。");
+      }else if(e.metaKey||e.ctrlKey){ // 離れたセクションの個別追加／解除
+        if(checkedMarkerIds.has(m.id)) checkedMarkerIds.delete(m.id);
+        else{
+          if(!checkedMarkerIds.size&&selectedMarkerId&&selectedMarkerId!==m.id)
+            checkedMarkerIds.add(selectedMarkerId);
+          checkedMarkerIds.add(m.id);
+        }
+        selectedMarkerId=m.id; selectionAnchorId=m.id;
+        saveChecked(t); followSelectionLoop();
+        const sel=ms.filter(x=>checkedMarkerIds.has(x.id));
+        if(sel.length>=2) zoomToMarkers(sel);
+        persist(); renderMarkers(); drawWave();
+        setStatus(sel.length?sel.length+"セクションを選択しました。":"複数選択を解除しました。");
+      }else{ selectMarker(m); play(); }
+    });
     const check=document.createElement("input"); check.type="checkbox"; check.className="markerCheck";
     check.checked=checkedMarkerIds.has(m.id);
     check.title="一括削除・複数セクションループの対象にする";
@@ -3642,8 +3701,9 @@ function renderMarkers(){
     check.addEventListener("click",(e)=>e.stopPropagation());
     check.addEventListener("change",()=>{
       if(check.checked) checkedMarkerIds.add(m.id); else checkedMarkerIds.delete(m.id);
+      li.classList.toggle("checked",check.checked);
       saveChecked(t); persist();
-      followCheckedLoop();
+      followSelectionLoop();
       updateMarkerCheckUI();
     });
     const dot=document.createElement("span"); dot.className="dot"; dot.style.background=markerColor(m.name);
@@ -3696,17 +3756,6 @@ function addManualMarker(){
   persist(); renderMarkers(); renderTrackList(); drawWave();
   setStatus(fmtTime(currentPos)+" にセクション「"+name+"」を追加しました。名前は一覧で、時刻は右の編集欄で調整できます。");
 }
-function playMarkerPoint(which){
-  const t=selected(), m=selectedMarker(); if(!t||!m) return;
-  const end=markerEnd(t,m);
-  // SongSplitterの確認再生と同じ考え方: ポイントの少し前から再生し、少し先で止める
-  zoomWave((which==="start"?m.time:end)-10,(which==="start"?m.time:end)+10);
-  const from=which==="start"?Math.max(0,m.time-2):Math.max(0,end-5);
-  stopAtPos=which==="start"?Math.min(t.duration,m.time+5):Math.min(t.duration,end+2);
-  seekTo(from); stopAtPos=which==="start"?Math.min(t.duration,m.time+5):Math.min(t.duration,end+2);
-  play();
-  setStatus("セクション「"+m.name+"」の"+(which==="start"?"開始":"終了")+" "+fmtTimeInput(which==="start"?m.time:end)+" の確認再生（"+fmtTimeInput(from)+" から）");
-}
 
 /* ---------- セクション操作のundo/redo ---------- */
 let undoStack=[], redoStack=[];
@@ -3756,40 +3805,38 @@ function currentSectionMarker(t){
   for(const m of ms){ if(m.time<=currentPos+0.001) cur=m; }
   return cur;
 }
-function toggleSectionLoop(){
+function toggleSectionLoop(){ // ループはON/OFFのみ。対象は選択中セクション（複数選択時は順番に）
   const t=selected(); if(!t) return;
-  const m=currentSectionMarker(t);
-  if(!m){ setStatus("セクションがありません。セクション推定するか、Mキーでセクションを追加してください。"); return; }
-  pushUndo("セクションループ切替");
-  const ids=loopIdsOf(t);
-  if(ids.length===1&&ids[0]===m.id&&!t.settings.loopChecked){
-    setLoopIds(t,[],false); setStatus("セクションループを解除しました。");
+  if(loopIdsOf(t).length){
+    pushUndo("セクションループ切替");
+    setLoopIds(t,[],false); loopCurrentId=null;
+    setStatus("セクションループを解除しました。");
   }else{
-    setLoopIds(t,[m.id],false); selectedMarkerId=m.id;
-    setStatus(ids.length>=2?"複数セクションループから「"+m.name+"」だけのループに切り替えました。"
-      :"「"+m.name+"」のセクションをループします。");
+    const ids=loopTargetIds(t);
+    if(!ids.length){ setStatus("セクションがありません。セクション推定するか、Mキーでセクションを追加してください。"); return; }
+    pushUndo("セクションループ切替");
+    setLoopIds(t,ids,checkedMarkerIds.size>0);
+    const segs=loopSegments(t);
+    loopCurrentId=segs.length?segs[0].id:null;
+    setStatus(segs.length>=2
+      ? "選択した"+segs.length+"セクションを順番にループします（"+segs.map(sg=>sg.name).join(" → ")+"）。"
+      : "「"+segs[0].name+"」のセクションをループします。");
+    applyEngineParams();
+    if(segs.length>=2) seekTo(segs[0].start,true); // 複数ループは先頭セクションから
+    else if(segs.length&&!segs.some(sg=>currentPos>=sg.start-0.001&&currentPos<sg.end-0.001))
+      seekTo(segs[0].start,true);
+    if(segs.length>=2) zoomToLoopSegments();
   }
   persist(); applyEngineParams(); renderMarkers(); drawWave();
 }
 function updateSectionLoopButton(){
-  const t=selected(), m=t?currentSectionMarker(t):null;
+  const t=selected();
   const segs=t?loopSegments(t):[];
-  const single=segs.length===1&&!t.settings.loopChecked;
   const btn=$("sectionLoopBtn");
   if(btn){
-    const on=single&&m&&segs[0].id===m.id;
-    btn.setAttribute("aria-pressed",on?"true":"false");
-    btn.innerHTML=(on?"再生位置のセクション（ループ中）":"再生位置のセクション")+"<kbd>L</kbd>";
+    btn.setAttribute("aria-pressed",segs.length?"true":"false");
+    btn.innerHTML=(segs.length?"ループ ON":"ループ OFF")+"<kbd>L</kbd>";
   }
-  const mb=$("markerLoopBtn"), selM=selectedMarker();
-  if(mb){
-    const on=single&&selM&&segs[0].id===selM.id;
-    mb.disabled=!(t&&selM&&!t.error);
-    mb.setAttribute("aria-pressed",on?"true":"false");
-    mb.textContent=selM?("選択中のセクション「"+selM.name+"」"+(on?"（ループ中）":"")):"選択中のセクション";
-  }
-  const cb=$("loopClearBtn");
-  if(cb) cb.disabled=!segs.length;
   const ls=$("loopStatus");
   if(ls) ls.textContent=segs.length>=2?"ループ中: "+segs.map(sg=>sg.name).join(" → ")+"（"+segs.length+"セクション）"
     :(segs.length===1?"ループ中: "+segs[0].name:"ループなし");
@@ -3808,38 +3855,10 @@ function clearLoop(){
   persist(); applyEngineParams(); renderMarkers(); drawWave();
   setStatus("ループを解除しました。");
 }
-function followCheckedLoop(){ // チェックセクションループ中は、チェック変更に追随する
-  const t=selected(); if(!t||!t.settings.loopChecked) return;
-  const ids=sortedMarkers(t).filter(m=>checkedMarkerIds.has(m.id)).map(m=>m.id);
-  setLoopIds(t,ids,ids.length>0);
-  persist(); applyEngineParams(); renderMarkers(); drawWave();
-  if(ids.length>=2) zoomToLoopSegments();
-  if(ids.length) setStatus("ループ範囲を選択した"+ids.length+"セクションに変更しました。");
-  else setStatus("選択が解除されたため、ループを停止しました。");
-}
-function toggleCheckedLoop(){
-  const t=selected(); if(!t) return;
-  const ids=sortedMarkers(t).filter(m=>checkedMarkerIds.has(m.id)).map(m=>m.id);
-  const cur=loopIdsOf(t);
-  if(t.settings.loopChecked&&cur.length&&(!ids.length||JSON.stringify(cur)===JSON.stringify(ids))){
-    pushUndo("チェックセクションループ切替");
-    setLoopIds(t,[],false); loopCurrentId=null;
-    setStatus("選択セクションのループを解除しました。");
-  }else{
-    if(!ids.length){ setStatus("ループするセクションを選択してください（一括操作から選べます）。"); return; }
-    pushUndo("チェックセクションループ切替");
-    setLoopIds(t,ids,true);
-    const segs=loopSegments(t);
-    loopCurrentId=segs.length?segs[0].id:null;
-    seekTo(segs[0].start,true);
-    setStatus("選択した"+segs.length+"セクションを順番にループします（"+segs.map(sg=>sg.name).join(" → ")+"）。選択に合わせて範囲も変わります。");
-  }
-  persist(); applyEngineParams(); renderMarkers(); drawWave();
-  if(loopSegments(t).length>=2) zoomToLoopSegments();
-}
 /* ---------- セクションの長さコピペ・小節数指定 ---------- */
 let copiedLength=null; // {sec,name}
 function copySectionLength(){
+  if(!requirePaid("セクション長さのコピー／適用")) return;
   const t=selected(), m=selectedMarker(); if(!t||!m) return;
   copiedLength={sec:markerLen(t,m),name:m.name};
   renderMarkerPanel();
@@ -3855,10 +3874,12 @@ function setSectionLength(sec,how){
     +" undoで戻せます。");
 }
 function pasteSectionLength(){
+  if(!requirePaid("セクション長さのコピー／適用")) return;
   if(!copiedLength){ setStatus("先に別のセクションで「長さをコピー」してください。"); return; }
   setSectionLength(copiedLength.sec,"「"+copiedLength.name+"」の長さを適用");
 }
 function applyBarsLength(){
+  if(!requirePaid("小節数で終了を設定すること")) return;
   const t=selected(), m=selectedMarker(); if(!t||!m) return;
   if(!t.settings.bpm){ setStatus("先にBPMを推定するか、手動で指定してください。"); return; }
   const bars=clamp(Math.round(parseFloat($("barsInput").value)||0),1,64);
@@ -3902,6 +3923,7 @@ async function estimateBpm(buffer){
   return Math.round(bpm*10)/10;
 }
 async function detectBpm(){
+  if(!requirePaid("BPM関連")) return;
   const t=selected(); if(!t||!t.buffer) return;
   setStatus("BPMを推定中… "+t.name);
   const bpm=await estimateBpm(t.buffer);
@@ -3910,6 +3932,7 @@ async function detectBpm(){
   else setStatus("BPMを推定できませんでした。");
 }
 function adjustBpm(factor){
+  if(!requirePaid("BPM関連")) return;
   const t=selected(); if(!t||!t.settings.bpm) return;
   t.settings.bpm=Math.round(t.settings.bpm*factor*10)/10;
   persist(); updateControls(); renderTrackList();
@@ -4123,22 +4146,6 @@ function init(){
   $("markerNowBtn").addEventListener("click",()=>{
     const m=selectedMarker(); if(m) setMarkerTime(m,currentPos);
   });
-  $("playMarkerStartBtn").addEventListener("click",()=>playMarkerPoint("start"));
-  $("playMarkerEndBtn").addEventListener("click",()=>playMarkerPoint("end"));
-  $("markerLoopBtn").addEventListener("click",()=>{
-    const t=selected(), m=selectedMarker(); if(!t||!m) return;
-    pushUndo("セクションループ切替");
-    const ids=loopIdsOf(t);
-    if(ids.length===1&&ids[0]===m.id&&!t.settings.loopChecked){
-      setLoopIds(t,[],false); setStatus("セクションループを解除しました。");
-    }else{
-      setLoopIds(t,[m.id],false);
-      setStatus("「"+m.name+"」のセクションをループします。");
-    }
-    persist(); applyEngineParams(); renderMarkers(); drawWave();
-  });
-  $("markerCheckedLoopBtn").addEventListener("click",toggleCheckedLoop);
-  $("loopClearBtn").addEventListener("click",clearLoop);
   $("copyCheckedLenBtn").addEventListener("click",copyCheckedLength);
   $("waveMarkerDeleteBtn").addEventListener("click",(e)=>{
     e.stopPropagation();
@@ -4158,6 +4165,7 @@ function init(){
     $("barsInput").value=t.settings.bars; persist();
   });
   $("bpmInput").addEventListener("change",()=>{
+    if(!requirePaid("BPM関連")){ updateControls(); return; }
     const t=selected(); if(!t) return;
     const v=parseFloat($("bpmInput").value);
     if(!isFinite(v)||v<=0){ setStatus("BPMは数字で入れてください（例: 120）。"); updateControls(); return; }
@@ -4171,7 +4179,7 @@ function init(){
       if(e.target.checked) checkedMarkerIds.add(m.id); else checkedMarkerIds.delete(m.id);
     });
     saveChecked(t); persist();
-    followCheckedLoop();
+    followSelectionLoop();
     renderMarkers();
   });
   $("markerBulkDeleteBtn").addEventListener("click",deleteCheckedMarkers);
