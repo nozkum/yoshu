@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜愁 Yoshu — ライブ資料予習プレイヤー</title>
+<meta name="description" content="夜愁 Yoshu は、ライブの資料音源を曲ごとにピッチ・速度・セクションを保存して予習できるWebプレイヤーです。">
+<style>
+  :root{color-scheme:dark;--bg:#101014;--panel:#1a1a21;--text:#f2f2f5;--muted:#a7a7b3;--accent:#4da3ff;--line:#2c2c36}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.8}
+  main{max-width:760px;margin:0 auto;padding:56px 20px 72px}
+  .kicker{color:var(--accent);font-size:14px;letter-spacing:.08em}
+  h1{font-size:44px;line-height:1.2;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:18px;margin:0 0 28px}
+  .wave{display:flex;align-items:center;gap:3px;height:84px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;margin:0 0 36px;overflow:hidden}
+  .wave i{flex:1;background:#5b7ea6;border-radius:2px;min-width:2px}
+  .wave i.hot{background:#e05545}
+  h2{font-size:22px;margin:40px 0 10px}
+  p,li{color:#dcdce2}
+  ul{padding-left:1.3em}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .price{font-size:26px;font-weight:700}
+  .note{color:var(--muted);font-size:14px}
+  a{color:var(--accent)}
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+  @media(max-width:560px){h1{font-size:34px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">ライブ資料予習プレイヤー</div>
+  <h1>夜愁 Yoshu</h1>
+  <p class="sub">本番前夜、資料を聴きながら少し愁う人のための予習プレイヤー。</p>
+
+  <div class="wave" aria-hidden="true" id="wave"></div>
+
+  <p>夜愁 Yoshu は、ライブのセットリストごとに資料音源・動画を並べ、曲ごとにピッチ（半音＋cent微調整）、再生速度、再生位置、セクション（区間）を保存して、前回の続きから練習できるWebプレイヤーです。音源はアップロードされません。あなたの端末の中だけで再生されます。</p>
+
+  <h2>できること</h2>
+  <ul>
+    <li>セットリストで曲を並べ、曲ごとにピッチ・速度・位置を保存</li>
+    <li>譜面のキーに合わせてピッチを変更（テンポはそのまま）</li>
+    <li>セクション推定で曲の区切りを自動で見つけ、区間ループで繰り返し練習</li>
+    <li>セクションの開始・終了は独立に調整でき、重ねて置くことも可能</li>
+    <li>設定は音源と同じフォルダに保存され、フォルダごと移しても使えます</li>
+  </ul>
+
+  <h2>無料版と有料版</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>無料版</h3>
+      <div class="price">¥0</div>
+      <p>1セットリスト15曲まで、セクションは1曲2つまで。有料版を1週間試すこともできます。</p>
+    </div>
+    <div class="card">
+      <h3>有料版</h3>
+      <div class="price">¥1,500 <span class="note">/ $10</span></div>
+      <p>買い切り、5台まで有効化でき、期限はありません。曲数・セクション数の制限が外れ、セクション推定が使えます。</p>
+    </div>
+  </div>
+  <p class="note">有料版の販売は準備中です。公開したらこのページでお知らせします。</p>
+
+  <h2>English</h2>
+  <p>Yoshu is a web player for rehearsing live setlists. Load your reference audio or video files, and save per-song pitch (semitones + cents), playback speed, position, and sections. Section estimation finds song structure automatically, and section looping lets you practice a passage repeatedly. Your files never leave your device. The free version covers up to 15 songs per setlist and 2 sections per song, with a one-week trial of the paid version. The paid version is a one-time purchase of $10 (¥1,500 in Japan), activates on up to 5 devices, and never expires. Sales are coming soon.</p>
+
+  <footer>
+    <p>作者：熊谷望（Nozomu Kumagai）／ <a href="https://nkum.jimdofree.com/">個人サイト</a> ・ <a href="https://note.com/nozomukumagai">note</a> ・ <a href="https://x.com/nozkum">X</a></p>
+  </footer>
+</main>
+<script>
+  const wave=document.getElementById('wave');
+  const heights=[22,38,55,42,68,80,60,45,72,88,64,50,38,58,76,92,70,52,40,62,84,66,48,34,56,74,90,68,54,42,60,78,58,44,70,86,62,46,36,52,72,82,64,50,40,58,76,66,48,38,56,70,60,44,34,50,68,80,62,46];
+  heights.forEach((h,i)=>{const bar=document.createElement('i');bar.style.height=h+'%';if(i%9===0)bar.className='hot';wave.appendChild(bar);});
+</script>
+</body>
+</html>
