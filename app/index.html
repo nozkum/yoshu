@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612231326 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612232039 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -182,6 +182,11 @@ details.fold>summary{cursor:pointer;font-weight:600}
         <button type="button" id="activateLicenseBtn" class="primary">この端末で有効化</button>
       </div>
       <div class="row">
+        <input type="text" id="extensionKeyInput" placeholder="Pro ＋30日特典キー" aria-label="Pro ＋30日特典キー" autocomplete="off" spellcheck="false">
+        <button type="button" id="applyExtensionBtn">特典を適用</button>
+      </div>
+      <p class="small">Pro ＋30日特典キーは、現在のPro終了日の後ろに30日を追加します。最大2つのブラウザで使えます。延長終了日はブラウザごとに管理され、端末間で同期されません。入力日やトライアルの状態によって、ブラウザ間で終了日が異なる場合があります。ブラウザのデータ消去などで延長情報が失われた場合は、個別に対応します。</p>
+      <div class="row">
         <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
         <button type="button" id="deactivateLicenseBtn" style="display:none">この端末の有効化を解除</button>
       </div>
@@ -195,6 +200,27 @@ details.fold>summary{cursor:pointer;font-weight:600}
         <span class="small">ローカルで開いたときだけ表示されます</span>
       </div>
       <p class="small">Proでない場合は1セットリスト15曲まで、セクションは1曲2つまでです。セクション推定はProで使えます。トライアル終了後も、作ったセットリストやセクションは消えません。</p>
+    </details>
+    <details class="fold" id="reportBox">
+      <summary>試用レポート</summary>
+      <p class="small">使ってみた感想や気になった点を送ってください。「問題なく使えた」「この環境では音が出なかった」など短い報告でも歓迎です。本文は空でも送れます。ベータ版数・ブラウザ情報・画面サイズ・Pro／トライアルの状態・曲数／セクション数・直近の表示・音声の状態が自動で付きます。曲名やセットリスト名は含まれません。内容を確認し、数日以内を目安に返信します。</p>
+      <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望（空でも可）" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
+      <div class="row">
+        <input type="email" id="reportEmail" placeholder="メールアドレス（任意）" aria-label="メールアドレス" autocomplete="email" style="flex:1;min-width:180px">
+      </div>
+      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantExtension"> Pro ＋30日特典を希望する</label>
+      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantFixNotice"> 修正完了の連絡を希望する</label>
+      <p class="small">特典または修正完了の連絡を希望する場合は、メールアドレスが必要です。</p>
+      <div class="row">
+        <button type="button" id="sendReportBtn" class="primary">レポートを送る</button>
+        <span class="small" id="reportStatus" role="status"></span>
+      </div>
+      <iframe name="reportFrame" id="reportFrame" title="レポート送信" style="display:none"></iframe>
+      <form id="reportForm" method="POST" target="reportFrame" style="display:none">
+        <input type="hidden" name="entry.1725507261" id="reportFieldBody">
+        <input type="hidden" name="entry.1763990193" id="reportFieldContact">
+        <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
+      </form>
     </details>
     <div id="dropZone">
       <div class="big">ここへファイルをドラッグ</div>
@@ -1490,7 +1516,8 @@ const LICENSE_CONFIG={
   organizationId:"40ffca37-b386-4d23-a400-c68b5f48b6ca",
   benefitIds:["98352c82-b3c4-4c15-b565-7e91e610d765", // Pro（期限なし）
               "5ad0513b-0f03-4a27-8d6c-026ae9dfe0c9"], // 招待30日
-  checkoutUrl:"https://buy.polar.sh/polar_cl_Q1tI5ijio4dnaqnn8TyZkwSaBXbUY4N0UyNGe3RU4Or"
+  checkoutUrl:"https://buy.polar.sh/polar_cl_Q1tI5ijio4dnaqnn8TyZkwSaBXbUY4N0UyNGe3RU4Or",
+  extensionBenefitId:"7b9f2b4e-591e-4d5f-98b3-4a89ba052233" // Pro ＋30日特典（YOSHUEXT、期限60日、使用回数上限2回）
 };
 const LICENSE_STORE_KEY="yoshu-license-v1";
 const FREE_TRACK_LIMIT=15;
@@ -1498,8 +1525,10 @@ const FREE_SECTION_LIMIT=2;
 const TRIAL_MS=7*24*60*60*1000;
 const LICENSE_OFFLINE_GRACE_MS=30*24*60*60*1000;
 const LICENSE_REVALIDATE_MS=24*60*60*1000;
+const EXTENSION_MS=30*24*60*60*1000;
+const EXTENSION_MAX_GRANTED_MS=60*24*60*60*1000; // 積み上げ上限60日
 const IS_LOCAL_DEV=location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-let licenseState={key:"",activationId:"",benefitId:"",lastValidatedAt:0,invalid:false,trialStartedAt:0,trialEndsAt:0,devPlan:"paid"};
+let licenseState={key:"",activationId:"",benefitId:"",lastValidatedAt:0,invalid:false,trialStartedAt:0,trialEndsAt:0,devPlan:"paid",keyExpiresAt:0,extensionEndsAt:0,extensionGrantedMs:0,usedExtensionKeyHashes:[]};
 try{
   const raw=localStorage.getItem(LICENSE_STORE_KEY);
   if(raw) licenseState=Object.assign(licenseState,JSON.parse(raw));
@@ -1515,14 +1544,35 @@ function licenseActive(now=Date.now()){
   return !!(licenseState.key&&licenseState.activationId&&!licenseState.invalid&&
     licenseState.lastValidatedAt&&now-licenseState.lastValidatedAt<=LICENSE_OFFLINE_GRACE_MS);
 }
+function extensionActive(now=Date.now()){
+  return !!(licenseState.extensionEndsAt&&now<licenseState.extensionEndsAt);
+}
+function perpetualProActive(now=Date.now()){
+  return licenseActive(now)&&!licenseState.keyExpiresAt;
+}
+function proEndsAt(now=Date.now()){
+  // 現在のPro終了日（最も遅いもの）。期限なしProはInfinity、Proでなければ0
+  if(perpetualProActive(now)) return Infinity;
+  let end=0;
+  if(licenseActive(now)&&licenseState.keyExpiresAt) end=Math.max(end,licenseState.keyExpiresAt);
+  if(trialActive(now)) end=Math.max(end,licenseState.trialEndsAt);
+  if(extensionActive(now)) end=Math.max(end,licenseState.extensionEndsAt);
+  return end;
+}
+function computeExtensionEnd(now=Date.now()){
+  const base=Math.max(now,proEndsAt(now)===Infinity?now:proEndsAt(now));
+  return base+EXTENSION_MS;
+}
 function hasPaidAccess(now=Date.now()){
-  if(licenseActive(now)||trialActive(now)) return true;
+  if(licenseActive(now)||trialActive(now)||extensionActive(now)) return true;
   return IS_LOCAL_DEV&&licenseState.devPlan!=="free";
 }
 function planLabel(now=Date.now()){
-  if(licenseActive(now)) return "Pro";
-  if(trialActive(now)){
-    const days=Math.max(1,Math.ceil((licenseState.trialEndsAt-now)/(24*60*60*1000)));
+  if(perpetualProActive(now)) return "Pro";
+  const end=proEndsAt(now);
+  if(end>now){
+    const days=Math.max(1,Math.ceil((end-now)/(24*60*60*1000)));
+    if(extensionActive(now)||(licenseActive(now)&&licenseState.keyExpiresAt)) return "Pro残り"+days+"日";
     return "トライアル残り"+days+"日";
   }
   if(IS_LOCAL_DEV&&licenseState.devPlan!=="free") return "Pro（開発用）";
@@ -1538,10 +1588,13 @@ function renderLicense(){
   badge.textContent=planLabel();
   badge.style.display=badge.textContent?"":"none";
   const now=Date.now();
-  if(licenseActive(now)){
+  if(perpetualProActive(now)){
     const checked=licenseState.lastValidatedAt?new Date(licenseState.lastValidatedAt).toLocaleString("ja-JP"):"";
     status.textContent="Proです。キー "+maskLicenseKey(licenseState.key)+" をこの端末で有効化しています。"+
       (checked?"最終確認: "+checked+"。":"")+"オフラインでも最終確認から30日間使えます。";
+  }else if(proEndsAt(now)>now){
+    status.textContent="Proです。終了: "+new Date(proEndsAt(now)).toLocaleString("ja-JP")+
+      "（このブラウザでの終了日です）。終了後もデータは消えません。";
   }else if(trialActive(now)){
     status.textContent="Proトライアル中です。終了: "+
       new Date(licenseState.trialEndsAt).toLocaleString("ja-JP")+"。終了後もデータは消えません。";
@@ -1555,7 +1608,7 @@ function renderLicense(){
     status.textContent="Proを1週間試すか、購入したライセンスキーを入力してください。";
   }
   const trialBtn=$("trialBtn");
-  trialBtn.disabled=trialUsed()||licenseActive(now);
+  trialBtn.disabled=trialUsed()||perpetualProActive(now);
   trialBtn.textContent=trialActive(now)?"トライアル中":(trialUsed()?"トライアル終了":"Proを1週間試す");
   const purchaseBtn=$("purchaseBtn");
   purchaseBtn.disabled=!LICENSE_CONFIG.checkoutUrl;
@@ -1579,7 +1632,7 @@ function requirePaid(feature){
   return false;
 }
 function startTrial(){
-  if(licenseActive()){ setStatus("すでにProです。"); return false; }
+  if(perpetualProActive()){ setStatus("すでにProです。"); return false; }
   if(trialUsed()){ setStatus("1週間トライアルは終了しています。"); openLicenseBox(); return false; }
   const now=Date.now();
   licenseState.trialStartedAt=now;
@@ -1652,6 +1705,7 @@ async function activateLicense(){
     }
     const validated=await validateLicenseKey(key,activationId);
     licenseState.benefitId=validated.benefitId;
+    licenseState.keyExpiresAt=validated.result&&validated.result.expires_at?Date.parse(validated.result.expires_at)||0:0;
     if(oldKey&&oldActivationId&&(oldKey!==key||oldActivationId!==activationId)){
       try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
         key:oldKey,organization_id:LICENSE_CONFIG.organizationId,activation_id:oldActivationId}); }catch(e){}
@@ -1681,6 +1735,7 @@ async function revalidateLicense(showStatus=true){
   try{
     const validated=await validateLicenseKey(licenseState.key,licenseState.activationId,licenseState.benefitId);
     licenseState.benefitId=validated.benefitId;
+    licenseState.keyExpiresAt=validated.result&&validated.result.expires_at?Date.parse(validated.result.expires_at)||0:0;
     licenseState.lastValidatedAt=Date.now();
     licenseState.invalid=false;
     saveLicenseState(); renderLicense();
@@ -1712,13 +1767,13 @@ async function deactivateLicense(){
       organization_id:LICENSE_CONFIG.organizationId,
       activation_id:licenseState.activationId
     });
-    licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false;
+    licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false; licenseState.keyExpiresAt=0;
     saveLicenseState(); renderLicense();
     setStatus("この端末の有効化を解除しました。");
     return true;
   }catch(e){
     if(e&&e.status===404){
-      licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false;
+      licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false; licenseState.keyExpiresAt=0;
       saveLicenseState(); renderLicense();
       setStatus("この端末の有効化はすでに解除されていました。");
       return true;
@@ -1728,6 +1783,123 @@ async function deactivateLicense(){
   }finally{
     btn.disabled=false; renderLicense();
   }
+}
+async function hashExtensionKey(key){
+  try{
+    if(crypto&&crypto.subtle&&crypto.subtle.digest){
+      const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+      return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+  }catch(e){}
+  let h1=0x811c9dc5,h2=0x01000193; // 代替（保存用。キーそのものは保存しない）
+  for(let i=0;i<key.length;i++){ h1=Math.imul(h1^key.charCodeAt(i),0x01000193)>>>0; h2=Math.imul(h2+key.charCodeAt(i),31)>>>0; }
+  return "fnv-"+h1.toString(16)+"-"+h2.toString(16);
+}
+async function applyExtensionKey(){
+  const input=$("extensionKeyInput");
+  const key=(input.value||"").trim();
+  if(!key){ setStatus("Pro ＋30日特典キーを入力してください。"); input.focus(); return false; }
+  if(!LICENSE_CONFIG.organizationId||!LICENSE_CONFIG.extensionBenefitId){
+    setStatus("Pro ＋30日特典は準備中です。キーは、入力期限（発行から60日）まで保管してください。");
+    return false;
+  }
+  if(perpetualProActive()){
+    setStatus("すでに期限なしのProです。＋30日特典による延長は不要です。キーは使わずに保管してください。");
+    return false;
+  }
+  if((licenseState.extensionGrantedMs||0)>=EXTENSION_MAX_GRANTED_MS){
+    setStatus("延長の積み上げ上限（60日）に達しています。このキーは今は使えません。");
+    return false;
+  }
+  const hash=await hashExtensionKey(key);
+  if((licenseState.usedExtensionKeyHashes||[]).includes(hash)){
+    setStatus("この特典キーは、このブラウザではすでに使われています。");
+    return false;
+  }
+  const btn=$("applyExtensionBtn");
+  btn.disabled=true; setStatus("Pro ＋30日特典キーを確認しています…");
+  try{
+    const result=await polarRequest("/v1/customer-portal/license-keys/validate",{
+      key,organization_id:LICENSE_CONFIG.organizationId,
+      benefit_id:LICENSE_CONFIG.extensionBenefitId,increment_usage:1
+    });
+    if(result&&result.expires_at&&Date.parse(result.expires_at)<=Date.now())
+      throw Object.assign(new Error("expired"),{status:404});
+    const now=Date.now();
+    licenseState.extensionEndsAt=computeExtensionEnd(now);
+    licenseState.extensionGrantedMs=(licenseState.extensionGrantedMs||0)+EXTENSION_MS;
+    licenseState.usedExtensionKeyHashes=[...(licenseState.usedExtensionKeyHashes||[]),hash];
+    saveLicenseState(); input.value=""; renderLicense();
+    setStatus("Pro ＋30日特典を適用しました。このブラウザでのPro終了日は "+
+      new Date(licenseState.extensionEndsAt).toLocaleString("ja-JP")+" です。");
+    return true;
+  }catch(e){
+    if(e&&(e.status===404||e.status===403))
+      setStatus("特典キーを確認できませんでした。入力内容、入力期限（発行から60日）、使用回数の上限（2つのブラウザまで）を確認してください。");
+    else setStatus("特典キーを確認できませんでした: "+(e&&e.message?e.message:e));
+    return false;
+  }finally{
+    btn.disabled=false; renderLicense();
+  }
+}
+/* ---------- 試用レポート ---------- */
+const REPORT_CONFIG={
+  action:"https://docs.google.com/forms/d/e/1FAIpQLSd-UmeAVcmd_c2RU5-5m0HxfzEyXu-clprZBqqxLeIDMC2Vag/formResponse"
+};
+let reportSending=false;
+function buildReportPayload(){
+  const body=($("reportBody").value||"").trim();
+  const email=($("reportEmail").value||"").trim();
+  const wantExtension=$("reportWantExtension").checked;
+  const wantFixNotice=$("reportWantFixNotice").checked;
+  const sectionCount=tracks.reduce((n,t)=>n+((t.settings&&t.settings.markers)?t.settings.markers.length:0),0);
+  const info=[
+    "夜愁 Yoshu ベータ0.9",
+    "ブラウザ: "+navigator.userAgent,
+    "画面: "+window.innerWidth+"x"+window.innerHeight+" / screen "+screen.width+"x"+screen.height,
+    "状態: "+(planLabel()||"通常")+"（Pro終了: "+(proEndsAt()===Infinity?"期限なし":proEndsAt()?new Date(proEndsAt()).toISOString():"なし")+"）",
+    "曲数: "+tracks.length+" / セクション数: "+sectionCount,
+    "処理方式: "+pitchEngineKind,
+    "AudioContext: "+(audioCtx?audioCtx.state:"未生成"),
+    "直近ステータス: "+(($("status")&&$("status").textContent)||"")
+  ].join("\n");
+  return {
+    body:"［夜愁］"+(body?"\n"+body:""),
+    contact:(email||"連絡先なし")+" / Pro＋30日特典希望: "+(wantExtension?"あり":"なし")+
+      " / 修正完了連絡希望: "+(wantFixNotice?"あり":"なし"),
+    info,email,wantExtension,wantFixNotice
+  };
+}
+function sendReport(){
+  if(reportSending) return false;
+  const payload=buildReportPayload();
+  const statusEl=$("reportStatus");
+  if((payload.wantExtension||payload.wantFixNotice)&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){
+    statusEl.textContent="特典または修正完了の連絡を希望する場合は、メールアドレスを入力してください。";
+    $("reportEmail").focus();
+    return false;
+  }
+  const form=$("reportForm");
+  form.action=REPORT_CONFIG.action;
+  $("reportFieldBody").value=payload.body;
+  $("reportFieldContact").value=payload.contact;
+  $("reportFieldInfo").value=payload.info;
+  reportSending=true;
+  const btn=$("sendReportBtn");
+  btn.disabled=true; statusEl.textContent="送信しています…";
+  let done=false;
+  const finish=(ok)=>{
+    if(done) return; done=true; reportSending=false; btn.disabled=false;
+    statusEl.textContent=ok?"レポートを送りました。ありがとうございます。内容を確認し、数日以内を目安に返信します。"
+      :"送信できたか確認できませんでした。通信状態を確認して、もう一度お試しください。";
+    if(ok){ $("reportBody").value=""; }
+  };
+  const frame=$("reportFrame");
+  const onLoad=()=>{ frame.removeEventListener("load",onLoad); finish(true); };
+  frame.addEventListener("load",onLoad);
+  setTimeout(()=>finish(false),10000);
+  form.submit();
+  return true;
 }
 function trackKey(name,size){ return name+"|"+size; }
 function persist(){
@@ -2563,9 +2735,47 @@ class MultiEngine{ // 3方式を保持し、再生中でも切り替えて聴き
     return true;
   }
 }
+function setAudioSessionPlayback(){
+  // iOS 17+：マナーモードでも再生音が出るセッションにする
+  try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
+}
+let audioUnlocked=false;
+function unlockAudioSync(){
+  // ユーザー操作の同期処理の中で呼ぶこと。awaitを挟むとiOSではジェスチャ連鎖が切れて
+  // AudioContextがsuspendedのままになり、位置だけ進んで音が出ないことがある。
+  setAudioSessionPlayback();
+  try{
+    if(!audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return null;
+      audioCtx=new AC();
+      audioCtx.addEventListener("statechange",()=>{
+        if(audioCtx.state==="interrupted"||audioCtx.state==="suspended"){
+          if(engine&&engine.playing) audioCtx.resume().catch(()=>{});
+        }
+      });
+    }
+    if(audioCtx.state!=="running") audioCtx.resume().catch(()=>{});
+    if(!audioUnlocked){
+      const src=audioCtx.createBufferSource();
+      src.buffer=audioCtx.createBuffer(1,1,audioCtx.sampleRate);
+      src.connect(audioCtx.destination);
+      src.start(0);
+      audioUnlocked=true;
+    }
+  }catch(e){ console.warn("audio unlock failed",e); }
+  return audioCtx;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&audioCtx&&engine&&engine.playing&&audioCtx.state!=="running"){
+    setAudioSessionPlayback();
+    audioCtx.resume().catch(()=>{});
+  }
+});
 async function ensureEngine(){
   if(engine) return engine;
-  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   let pv=null;
   if(audioCtx.audioWorklet){
     try{
@@ -2684,7 +2894,7 @@ async function addEntries(entryList,opts={}){
     if(opts.restored) setStatus(okCount+"曲を復元しました。曲を選んで「再生」を押してください。");
     else setStatus(okCount+"曲を追加しました。曲を選んで「再生」を押してください。設定は自動保存されます。"+
       (skippedByFreeLimit?"Proでない場合は1セットリスト"+FREE_TRACK_LIMIT+"曲までのため、"+skippedByFreeLimit+"曲は追加しませんでした。":"")+
-      (noRef?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「音源込みで書き出す」を使ってください。":"音源はコピーせず、元のファイルを参照します。"));
+      (noRef?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「設定を読み込む」で資料フォルダを指定してください。":"音源はコピーせず、元のファイルを参照します。"));
   }finally{
     adding=false; $("addBtn").disabled=false; setProgress(null);
   }
@@ -2961,6 +3171,7 @@ function updatePlayButton(){
   $("playBtn").innerHTML=((engine&&engine.playing)?"停止":"再生")+"<kbd>Space</kbd>";
 }
 async function play(){
+  unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
   const t=selected(); if(!t||t.error) return;
   await ensureEngine();
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
@@ -2969,6 +3180,13 @@ async function play(){
   engine.play();
   syncVideo(true);
   updatePlayButton();
+  setTimeout(()=>{
+    if(engine&&engine.playing&&audioCtx&&audioCtx.state!=="running"){
+      setAudioSessionPlayback();
+      audioCtx.resume().catch(()=>{});
+      setStatus("音声が開始できていません（状態: "+audioCtx.state+"）。もう一度「再生」を押してください。iPadではマナーモードや音量も確認してください。");
+    }
+  },400);
 }
 function pause(){
   if(engine) engine.pause();
@@ -3185,7 +3403,7 @@ function waveSeekEvent(e){
   const [va,vb]=waveRangeOf(t);
   seekTo(va+clamp((e.clientX-rect.left)/rect.width,0,1)*(vb-va));
 }
-/* ---------- 自動判定（自前解析） ---------- */
+/* ---------- セクション推定（自前解析） ---------- */
 function fft(re,im){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){
@@ -4090,6 +4308,8 @@ function init(){
   document.addEventListener("dragover",(e)=>e.preventDefault());
   document.addEventListener("drop",(e)=>e.preventDefault());
   $("playBtn").addEventListener("click",togglePlay);
+  document.addEventListener("pointerdown",()=>unlockAudioSync(),{passive:true});
+  document.addEventListener("keydown",()=>unlockAudioSync());
   $("backBtn").addEventListener("click",()=>seekTo(currentPos-5));
   $("fwdBtn").addEventListener("click",()=>seekTo(currentPos+5));
   $("pitchDown").addEventListener("click",()=>{ const t=selected(); if(t)setPitch(t.settings.pitch-1); });
@@ -4194,6 +4414,8 @@ function init(){
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
   $("activateLicenseBtn").addEventListener("click",activateLicense);
+  $("applyExtensionBtn").addEventListener("click",applyExtensionKey);
+  $("sendReportBtn").addEventListener("click",sendReport);
   $("licenseKeyInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") activateLicense(); });
   $("validateLicenseBtn").addEventListener("click",()=>revalidateLicense(true));
   $("deactivateLicenseBtn").addEventListener("click",deactivateLicense);
@@ -4396,7 +4618,9 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   checkedConsecutiveRun,copyCheckedLength,splitSelectedMarker,mergeCheckedMarkers,newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
   entriesFromSettingsDir,renderMissingTracks,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
-  startTrial,activateLicense,revalidateLicense,deactivateLicense,renderLicense,
+  startTrial,activateLicense,revalidateLicense,deactivateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
+  get audioCtxState(){return audioCtx?audioCtx.state:"none";},
+  setReportConfigForTest(cfg){ Object.assign(REPORT_CONFIG,cfg||{}); },
   setDevPlanForTest(plan){ licenseState.devPlan=plan==="free"?"free":"paid"; saveLicenseState(); renderLicense(); },
   setLicenseConfigForTest(cfg){ Object.assign(LICENSE_CONFIG,cfg||{}); renderLicense(); },
   setLicenseStateForTest(state){ licenseState=Object.assign(licenseState,state||{}); saveLicenseState(); renderLicense(); },
