@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612232337 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612240229 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -207,6 +207,93 @@ body:not(.paid) .proLocked{opacity:.55}
   main{grid-template-columns:minmax(230px,280px) minmax(0,1fr)}
   canvas#wave{height:96px}
 }
+
+/* --- 2026-12-24 修正リスト: 横はみ出し防止・下部固定統一・圧縮 --- */
+html,body{overflow-x:hidden;max-width:100%}
+body{padding-bottom:var(--bottomBarH,190px)}
+main{min-width:0}
+.panel{min-width:0}
+.row,.switchRow,.adjRow{min-width:0}
+#setlistName{min-width:0}
+#licenseKeyInput{min-width:0}
+#reportEmail{min-width:0!important}
+#status{min-width:0}
+#trackList li{min-width:0}
+#trackList .tname{min-width:0;overflow-wrap:anywhere}
+#bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 10px calc(4px + env(safe-area-inset-bottom));max-height:78dvh;overflow-y:auto;overflow-x:hidden}
+body[data-tab="settings"] #bottomBar{display:none}
+body.settings-open #bottomBar{display:none}
+#adjustToggleRow{display:flex;gap:6px;align-items:center;max-width:1500px;margin:0 auto}
+#bottomNowTitle{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adjustSummary{color:var(--muted);font-size:13px;white-space:nowrap}
+#adjustToggleBtn{padding:4px 12px;font-weight:600;white-space:nowrap}
+#bottomBar #adjustBox{display:none;margin:4px auto;max-width:760px}
+#bottomBar.adjust-open #adjustBox{display:block}
+#adjustBox .adjRow{justify-content:center;flex-wrap:nowrap;gap:4px}
+#adjustBox .adjRow>*{flex:none}
+#speedRange{flex:1 1 60px;min-width:40px}
+#bottomBar #waveSticky{position:static;padding:2px 0 0;background:transparent;max-width:1500px;margin:0 auto}
+#bottomBar canvas#wave{height:72px}
+#videoWrap{display:none;max-width:1500px;margin:2px auto 0;text-align:center}
+#videoWrap.show{display:block}
+video#videoEl{width:auto;max-width:420px;max-height:24vh;margin:0 auto}
+#videoBtns{display:flex;gap:6px;justify-content:center;margin-top:3px}
+#videoBtns button{padding:2px 10px;font-size:13px}
+.waveMetaRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin-top:2px}
+.waveMetaRow .zoomCtl{display:flex;gap:0;align-items:center;justify-content:center}
+.waveMetaRow .zoomCtl button{border-radius:0;padding:3px 12px}
+.waveMetaRow .zoomCtl button:first-child{border-radius:7px 0 0 7px}
+.waveMetaRow .zoomCtl button:last-child{border-radius:0 7px 7px 0}
+.waveMetaRow .undoCtl{display:flex;gap:0;justify-content:flex-end}
+.waveMetaRow .undoCtl button{border-radius:0;padding:3px 10px;font-size:13px}
+.waveMetaRow .undoCtl button:first-child{border-radius:7px 0 0 7px}
+.waveMetaRow .undoCtl button:last-child{border-radius:0 7px 7px 0}
+.transport{justify-content:center;flex-wrap:nowrap;gap:0;margin:4px 0 2px}
+.transport button{padding:7px 0;flex:0 1 92px;font-size:17px;border-radius:0;white-space:nowrap}
+.transport button:first-child{border-radius:9px 0 0 9px}
+.transport button:last-child{border-radius:0 9px 9px 0}
+#playBtn{min-width:0;flex:0 1 110px;font-size:19px}
+#loopBar{display:inline-flex;margin:4px 0 0}
+#markerList li{flex-wrap:nowrap;min-width:0}
+#markerList .markerNameInput{flex:1 1 60px;min-width:40px;width:auto}
+#markerList .markerTime{white-space:nowrap;margin-left:auto}
+#markerPanel .editRow{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;margin:4px 0}
+#markerPanel .editRow .timeInput{width:64px;flex:none}
+.adjGrid{display:inline-grid;grid-template-columns:repeat(6,36px);gap:0;vertical-align:middle}
+.adjGrid button{border-radius:0;padding:3px 0}
+.adjGrid button:first-child{border-radius:7px 0 0 7px}
+.adjGrid button:last-child{border-radius:0 7px 7px 0}
+@media (max-width:1180px){.adjGrid{grid-template-columns:repeat(6,34px)}}
+#settingsPanel h2{display:none}
+@media (max-width:600px){
+  body{padding-bottom:var(--bottomBarH,190px)}
+  #bottomBar{padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+  #bottomBar canvas#wave{height:58px}
+  video#videoEl{width:100%;max-width:none;max-height:32vh}
+  .iphone-hide{display:none!important}
+  #markerHint{display:none}
+  .sectionHead h3{display:none}
+  #adjustBox .adjRow{gap:3px}
+  #pitchInput,#centInput{width:46px}
+  .adjGrid{grid-template-columns:repeat(6,32px)}
+  #markerPanel .editRow{gap:3px}
+  #markerPanel .editRow .timeInput{width:56px;padding:3px 4px}
+  #markerPanel .editRow button{padding:3px 5px;font-size:13px}
+  .switchRow button{flex:1 1 auto;white-space:normal}
+  header .badge{white-space:nowrap}
+}
+
+.sectionHead{position:static}
+#markerPanel{position:static;max-height:none}
+.sectionListCol{max-height:none;overflow:visible}
+@media (max-width:600px){
+  #markerList .markerNameInput{flex:0 1 64px}
+  #markerList .markerTime{font-size:11px}
+  #markerList li{gap:4px;padding:3px 5px}
+}
+#settingsPanel{width:100%}
+main{align-items:stretch}
+@media (max-width:600px){#setlistPanel,#playerPanel,#settingsPanel{grid-area:only;width:100%}}
 </style>
 </head>
 <body data-tab="setlist">
@@ -269,6 +356,17 @@ body:not(.paid) .proLocked{opacity:.55}
       </div>
       <ul id="prevSettingsList"></ul>
       <p class="small">別のフォルダで作った同名曲の設定候補です。最新のものを既定で読み込み、ここから選び直せます。元のフォルダの設定ファイルは変更しません。</p>
+    <details class="fold" id="libraryBox">
+      <summary>ライブラリ（音源込み保存・iPhone・iPad用）<span class="proBadge">Pro</span></summary>
+      <p class="small">資料フォルダへ直接保存できない環境向けです。音源と「夜愁設定.json」をまとめて選ぶか、ZIPを選ぶと、このブラウザの中にコピーして保存します。次回はライブラリから開けます。Macへ戻すときはZIPで書き出してください。</p>
+      <div class="row">
+        <button type="button" id="libraryImportBtn" class="proLocked" data-pro="ライブラリへの取り込み">音源込みで取り込む<span class="proBadge">Pro</span></button>
+        <button type="button" id="libraryExportBtn" class="proLocked" data-pro="ZIPでの書き出し">音源込みZIPを書き出す<span class="proBadge">Pro</span></button>
+        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.zip" hidden>
+      </div>
+      <ul id="libraryList"></ul>
+      <p class="small" id="libraryNote"></p>
+    </details>
     </details>
   </section>
 
@@ -276,17 +374,19 @@ body:not(.paid) .proLocked{opacity:.55}
     <div class="notice" id="engineNotice"></div>
     <h2 id="nowTitle">曲が選ばれていません</h2>
     <div class="ctrlBox" id="adjustBox" aria-label="曲ごとの設定">
-      <div class="adjRow stepper" aria-label="ピッチ">
+      <div class="adjRow stepper" aria-label="ピッチ（半音）">
         <button type="button" id="pitchDown" disabled>−1半音<kbd>[</kbd></button>
         <input type="number" id="pitchInput" min="-12" max="12" step="1" value="0" aria-label="ピッチ（半音、タイプ入力）" disabled><span class="small">半音</span>
         <button type="button" id="pitchUp" disabled>+1半音<kbd>]</kbd></button>
+        <button type="button" id="pitchResetBtn" disabled title="ピッチを±0半音・±0 centに戻す">リセット</button>
+      </div>
+      <div class="adjRow stepper" aria-label="ピッチ微調整（cent）">
         <button type="button" data-cent="-10" disabled>−10</button>
         <button type="button" data-cent="-1" disabled>−1</button>
         <input type="number" id="centInput" min="-99" max="99" step="1" value="0" aria-label="ピッチ微調整（cent、タイプ入力）" disabled>
         <button type="button" data-cent="1" disabled>+1</button>
         <button type="button" data-cent="10" disabled>+10</button>
         <span class="small">cent</span>
-        <button type="button" id="pitchResetBtn" disabled title="ピッチを±0半音・±0 centに戻す">リセット</button>
       </div>
       <div class="adjRow stepper" aria-label="再生速度">
         <button type="button" id="speedDown" disabled>−5%<kbd>-</kbd></button>
@@ -295,7 +395,7 @@ body:not(.paid) .proLocked{opacity:.55}
         <input type="range" id="speedRange" min="50" max="150" step="5" value="100" disabled aria-label="再生速度（5%単位）">
         <button type="button" id="speedResetBtn" disabled title="再生速度を100%に戻す">リセット</button>
       </div>
-      <div class="adjRow" aria-label="テンポ">
+      <div class="adjRow" aria-label="テンポ" style="display:none" aria-hidden="true">
         <input type="number" id="bpmInput" class="proLocked" data-pro="BPM関連" min="20" max="300" step="0.1" placeholder="BPM" aria-label="BPM（表示・指定兼用）" disabled>
         <span class="small">BPM</span>
         <button type="button" id="bpmBtn" class="proLocked" data-pro="BPM関連" disabled>BPMを推定<span class="proBadge">Pro</span></button>
@@ -306,52 +406,47 @@ body:not(.paid) .proLocked{opacity:.55}
         <button type="button" id="beatBtn" class="proLocked" data-pro="クリック再生" title="今の再生位置を1拍目に合わせる">ここを1拍目に<span class="proBadge">Pro</span></button>
       </div>
     </div>
-    <video id="videoEl" muted playsinline></video>
+    <div id="videoWrap"><video id="videoEl" muted playsinline></video>
+    <div id="videoBtns"><button type="button" id="videoHideBtn">映像を消す</button><button type="button" id="videoFullBtn">全画面</button></div></div>
     <div id="waveSticky">
     <div id="waveWrap">
-      <canvas id="wave" aria-label="波形。クリックでその位置へ移動"></canvas>
+      <canvas id="wave" aria-label="波形。選ぶとその位置へ移動"></canvas>
       <button type="button" id="waveMarkerDeleteBtn" title="選択中のセクションを削除（undoで戻せます）">削除</button>
     </div>
-    <div class="row waveMetaRow" style="margin-top:4px">
+    <div class="waveMetaRow">
       <span id="timeLabel">0:00 / 0:00</span>
-      <span class="spacer"></span>
-      <span class="small">波形ズーム</span>
-      <button type="button" id="waveZoomOut" title="波形を縮小">−</button>
-      <button type="button" id="waveZoomIn" title="波形を拡大">＋</button>
-      <button type="button" id="waveZoomAll">全体</button>
-      <span class="small" id="waveRange">全体</span>
+      <span class="zoomCtl" role="group" aria-label="波形ズーム"><button type="button" id="waveZoomOut" title="波形を縮小" aria-label="波形を縮小">−</button><button type="button" id="waveZoomIn" title="波形を拡大" aria-label="波形を拡大">＋</button><button type="button" id="waveZoomAll" aria-label="波形を全体表示">All</button><span class="small" id="waveRange" style="margin-left:6px">全体</span></span>
+      <span class="undoCtl"><button type="button" id="undoBtn" disabled title="undo（⌘Z）" aria-label="undo">undo</button><button type="button" id="redoBtn" disabled title="redo（⌘⇧Z）" aria-label="redo">redo</button></span>
     </div>
     <div id="transportBar">
-    <div class="transport">
-      <button type="button" id="prevTrackBtn" title="前の曲">前の曲</button>
-      <button type="button" id="backBtn" disabled>−5秒<kbd>←</kbd></button>
-      <button type="button" id="playBtn" class="primary" disabled>再生<kbd>Space</kbd></button>
-      <button type="button" id="fwdBtn" disabled>+5秒<kbd>→</kbd></button>
-      <button type="button" id="nextTrackBtn" title="次の曲">次の曲</button>
-      <button type="button" id="undoBtn" disabled>undo<kbd>⌘Z</kbd></button>
-      <button type="button" id="redoBtn" disabled title="undoを取り消す">redo<kbd>⌘⇧Z</kbd></button>
-    </div>
-    <div id="loopBar" role="group" aria-label="ループ">
-      <button type="button" id="sectionLoopBtn" disabled aria-pressed="false" title="選択中のセクションを繰り返す（複数選択時は順番に繰り返す）">ループ OFF<kbd>L</kbd></button>
-      <span class="small" id="loopStatus"></span>
+    <div class="transport" role="group" aria-label="メインコントロール">
+      <button type="button" id="prevTrackBtn" title="前の曲" aria-label="前の曲">|&lt;</button>
+      <button type="button" id="backBtn" disabled title="5秒戻す" aria-label="5秒戻す">&lt;&lt;</button>
+      <button type="button" id="playBtn" class="primary" disabled title="再生／停止" aria-label="再生">▶</button>
+      <button type="button" id="fwdBtn" disabled title="5秒進める" aria-label="5秒進める">&gt;&gt;</button>
+      <button type="button" id="nextTrackBtn" title="次の曲" aria-label="次の曲">&gt;|</button>
     </div>
     </div>
     </div>
     <div class="ctrlBox" id="sectionBox" style="margin-top:8px">
       <div class="sectionHead" id="sectionHead">
       <h3>セクション</h3>
+    <div id="loopBar" role="group" aria-label="ループ">
+      <button type="button" id="sectionLoopBtn" disabled aria-pressed="false" title="選択中のセクションを繰り返す（複数選択時は順番に繰り返す）">ループ OFF<kbd>L</kbd></button>
+      <span class="small" id="loopStatus"></span>
+    </div>
       <div class="row">
         <button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<kbd>M</kbd></button>
         <button type="button" id="analyzeBtn" class="proLocked" data-pro="セクション推定" disabled>セクション推定<span class="proBadge">Pro</span></button>
         <button type="button" id="bulkToggleBtn" aria-pressed="false" title="一括操作を表示">一括操作</button>
-        <button type="button" id="splitMarkerBtn" disabled title="再生位置で2つに分割">再生位置で分割</button>
+        <button type="button" id="splitMarkerBtn" class="iphone-hide" disabled title="再生位置で2つに分割">再生位置で分割</button>
         <button type="button" id="mergeCheckedBtn" disabled title="チェックした範囲を覆うセクションを作成します。元のセクションは残ります。">チェックした範囲でセクションを作成</button>
-        <span class="small" id="markerHint">波形の開始・終了線はドラッグで移動できます。右クリックで削除できます。セクションは重ねて配置できます。</span>
+        <span class="small" id="markerHint">波形の開始・終了線はドラッグで移動できます。</span>
       </div>
       <div id="markerBulkRow">
         <label title="すべて選択／解除"><input type="checkbox" id="markerCheckAll"> すべて選択／解除</label>
         <button type="button" id="markerBulkDeleteBtn" disabled>チェックしたセクションを削除</button>
-        <button type="button" id="copyCheckedLenBtn" class="proLocked" data-pro="セクション長さのコピー／適用" disabled title="連続したセクションの合計時間をコピー">連続セクションの合計時間をコピー<span class="proBadge">Pro</span></button>
+        <button type="button" id="copyCheckedLenBtn" class="proLocked iphone-hide" data-pro="セクション長さのコピー／適用" disabled title="連続したセクションの合計時間をコピー">連続セクションの合計時間をコピー<span class="proBadge">Pro</span></button>
       </div>
       </div>
       <div class="sectionSplit">
@@ -361,17 +456,17 @@ body:not(.paid) .proLocked{opacity:.55}
       </div>
       <div id="markerPanel" style="display:none">
         <div class="row"><span class="small" id="editMarkerDur"></span></div>
-        <div class="row"><span>開始</span>
+        <div class="editRow"><span>開始</span>
           <input type="text" class="timeInput" id="editMarkerStart" aria-label="開始時刻">
           <span id="adjStart"></span>
           <button type="button" id="markerNowBtn" title="今の位置を開始に設定">Now</button></div>
-        <div class="row"><span>終了</span>
+        <div class="editRow"><span>終了</span>
           <input type="text" class="timeInput" id="editMarkerEnd" aria-label="終了時刻">
           <span id="adjEnd"></span>
-          <span class="small">開始・終了は個別に調整できます。セクションは重ねられます。</span></div>
+          <button type="button" id="markerEndNowBtn" title="今の位置を終了に設定">Now</button></div>
         <div class="row">
           <button type="button" id="markerDeleteBtn">削除</button></div>
-        <div class="markerDetail">
+        <div class="markerDetail iphone-hide">
           <div class="row">
             <button type="button" id="copyLenBtn" class="proLocked" data-pro="セクション長さのコピー／適用" title="選択中セクションの長さをコピー">長さをコピー<span class="proBadge">Pro</span><kbd>⌘⇧C</kbd></button>
             <button type="button" id="pasteLenBtn" class="proLocked" data-pro="セクション長さのコピー／適用" title="コピーした長さに、選択中セクションの終了位置を合わせる" disabled>長さを適用<span class="proBadge">Pro</span><kbd>⌘⇧V</kbd></button>
@@ -390,7 +485,6 @@ body:not(.paid) .proLocked{opacity:.55}
 
   </section>
   <section class="panel" id="settingsPanel" aria-label="設定">
-    <h2>設定</h2>
     <details class="fold" id="licenseBox">
       <summary>Pro・ライセンス</summary>
       <p class="small" id="licenseStatus"></p>
@@ -399,14 +493,9 @@ body:not(.paid) .proLocked{opacity:.55}
         <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
       </div>
       <div class="row">
-        <input type="text" id="licenseKeyInput" placeholder="ライセンスキー" aria-label="ライセンスキー" autocomplete="off" spellcheck="false">
-        <button type="button" id="activateLicenseBtn" class="primary">この端末で有効化</button>
+        <input type="text" id="licenseKeyInput" placeholder="キー" aria-label="キー" autocomplete="off" spellcheck="false">
+        <button type="button" id="activateLicenseBtn" class="primary">有効化</button>
       </div>
-      <div class="row">
-        <input type="text" id="extensionKeyInput" placeholder="Pro ＋30日特典キー" aria-label="Pro ＋30日特典キー" autocomplete="off" spellcheck="false">
-        <button type="button" id="applyExtensionBtn">特典を適用</button>
-      </div>
-      <p class="small">Pro ＋30日特典キーは、現在のPro終了日の後ろに30日を追加します。最大2つのブラウザで使えます。延長終了日はブラウザごとに管理され、端末間で同期されません。入力日やトライアルの状態によって、ブラウザ間で終了日が異なる場合があります。ブラウザのデータ消去などで延長情報が失われた場合は、個別に対応します。</p>
       <div class="row">
         <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
         <button type="button" id="deactivateLicenseBtn" style="display:none">この端末の有効化を解除</button>
@@ -420,18 +509,15 @@ body:not(.paid) .proLocked{opacity:.55}
         </label>
         <span class="small">ローカルで開いたときだけ表示されます</span>
       </div>
-      <p class="small">Proでない場合は1セットリスト15曲まで、セクションは1曲2つまでです。セクション推定はProで使えます。トライアル終了後も、作ったセットリストやセクションは消えません。</p>
     </details>
     <details class="fold" id="reportBox">
       <summary>試用レポート</summary>
-      <p class="small">使ってみた感想や気になった点を送ってください。「問題なく使えた」「この環境では音が出なかった」など短い報告でも歓迎です。本文は空でも送れます。ベータ版数・ブラウザ情報・画面サイズ・Pro／トライアルの状態・曲数／セクション数・直近の表示・音声の状態が自動で付きます。曲名やセットリスト名は含まれません。内容を確認し、数日以内を目安に返信します。</p>
-      <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望（空でも可）" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
+      <p class="small">試用レポートお願いします。便利だったこと、分かりにくかった操作、動かなかったことなど。</p>
+      <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
       <div class="row">
-        <input type="email" id="reportEmail" placeholder="メールアドレス（任意）" aria-label="メールアドレス" autocomplete="email" style="flex:1;min-width:180px">
+        <input type="email" id="reportEmail" placeholder="メールアドレス（返信希望時のみ）" aria-label="メールアドレス" autocomplete="email" style="flex:1;min-width:180px">
       </div>
-      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantExtension"> Pro ＋30日特典を希望する</label>
-      <label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="reportWantFixNotice"> 修正完了の連絡を希望する</label>
-      <p class="small">特典または修正完了の連絡を希望する場合は、メールアドレスが必要です。</p>
+      <p class="small">メールアドレスなしでも送れます。すべての報告に個別返信するとは限りません。</p>
       <div class="row">
         <button type="button" id="sendReportBtn" class="primary">レポートを送る</button>
         <span class="small" id="reportStatus" role="status"></span>
@@ -443,21 +529,14 @@ body:not(.paid) .proLocked{opacity:.55}
         <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
       </form>
     </details>
-    <details class="fold" id="libraryBox">
-      <summary>ライブラリ（iPhone・iPad用）<span class="proBadge">Pro</span></summary>
-      <p class="small">資料フォルダへ直接保存できない環境向けです。音源と「夜愁設定.json」をまとめて選ぶか、ZIPを選ぶと、このブラウザの中にコピーして保存します。次回はライブラリから開けます。Macへ戻すときはZIPで書き出してください。</p>
-      <div class="row">
-        <button type="button" id="libraryImportBtn" class="proLocked" data-pro="ライブラリへの取り込み">音源・設定・ZIPを取り込む<span class="proBadge">Pro</span></button>
-        <button type="button" id="libraryExportBtn" class="proLocked" data-pro="ZIPでの書き出し">今のセットリストをZIPで書き出す<span class="proBadge">Pro</span></button>
-        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.zip" hidden>
-      </div>
-      <ul id="libraryList"></ul>
-      <p class="small" id="libraryNote"></p>
+    <details class="fold" id="helpBox">
+      <summary>ボタンの意味</summary>
+      <p class="small">|&lt; 前の曲／&lt;&lt; 5秒戻す／▶ 再生・■ 停止／&gt;&gt; 5秒進める／&gt;| 次の曲。波形の下の −／＋／All は波形ズーム、undo／redo はセクション操作の取り消し・やり直しです。</p>
     </details>
   </section>
 </main>
 <div id="bottomBar">
-  <div id="adjustToggleRow"><span id="bottomNowTitle"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox">調整</button></div>
+  <div id="adjustToggleRow"><span id="bottomNowTitle"></span><span id="adjustSummary"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox" aria-label="ピッチ・速度の調整を開く">ピッチ・速度 ∨</button></div>
 </div>
 <footer>ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。movは中身により読めない場合があります。</footer>
 
@@ -1346,6 +1425,7 @@ async function validateLicenseKey(key,activationId,benefitId){
 async function activateLicense(){
   const input=$("licenseKeyInput");
   const key=(input.value||"").trim();
+  if(/^YOSHUEXT/i.test(key)) return applyExtensionKey(); // 特典キーも同じ入力欄で受ける
   if(!key){ setStatus("ライセンスキーを入力してください。"); input.focus(); return false; }
   if(!licenseConfigReady()){
     setStatus("購入とキー照合の準備中です。Polarの商品登録後に使えるようになります。");
@@ -1463,7 +1543,7 @@ async function hashExtensionKey(key){
   return "fnv-"+h1.toString(16)+"-"+h2.toString(16);
 }
 async function applyExtensionKey(){
-  const input=$("extensionKeyInput");
+  const input=$("extensionKeyInput")||$("licenseKeyInput");
   const key=(input.value||"").trim();
   if(!key){ setStatus("Pro ＋30日特典キーを入力してください。"); input.focus(); return false; }
   if(!LICENSE_CONFIG.organizationId||!LICENSE_CONFIG.extensionBenefitId){
@@ -1483,7 +1563,7 @@ async function applyExtensionKey(){
     setStatus("この特典キーは、このブラウザではすでに使われています。");
     return false;
   }
-  const btn=$("applyExtensionBtn");
+  const btn=$("activateLicenseBtn");
   btn.disabled=true; setStatus("Pro ＋30日特典キーを確認しています…");
   try{
     const result=await polarRequest("/v1/customer-portal/license-keys/validate",{
@@ -1517,8 +1597,6 @@ let reportSending=false;
 function buildReportPayload(){
   const body=($("reportBody").value||"").trim();
   const email=($("reportEmail").value||"").trim();
-  const wantExtension=$("reportWantExtension").checked;
-  const wantFixNotice=$("reportWantFixNotice").checked;
   const sectionCount=tracks.reduce((n,t)=>n+((t.settings&&t.settings.markers)?t.settings.markers.length:0),0);
   const info=[
     "夜愁 Yoshu ベータ0.9",
@@ -1532,17 +1610,16 @@ function buildReportPayload(){
   ].join("\n");
   return {
     body:"［夜愁］"+(body?"\n"+body:""),
-    contact:(email||"連絡先なし")+" / Pro＋30日特典希望: "+(wantExtension?"あり":"なし")+
-      " / 修正完了連絡希望: "+(wantFixNotice?"あり":"なし"),
-    info,email,wantExtension,wantFixNotice
+    contact:email||"連絡先なし",
+    info,email
   };
 }
 function sendReport(){
   if(reportSending) return false;
   const payload=buildReportPayload();
   const statusEl=$("reportStatus");
-  if((payload.wantExtension||payload.wantFixNotice)&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){
-    statusEl.textContent="特典または修正完了の連絡を希望する場合は、メールアドレスを入力してください。";
+  if(payload.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){
+    statusEl.textContent="メールアドレスの形式を確認してください（空でも送れます）。";
     $("reportEmail").focus();
     return false;
   }
@@ -1557,7 +1634,7 @@ function sendReport(){
   let done=false;
   const finish=(ok)=>{
     if(done) return; done=true; reportSending=false; btn.disabled=false;
-    statusEl.textContent=ok?"レポートを送りました。ありがとうございます。内容を確認し、数日以内を目安に返信します。"
+    statusEl.textContent=ok?"レポートを送りました。ありがとうございます。"
       :"送信できたか確認できませんでした。通信状態を確認して、もう一度お試しください。";
     if(ok){ $("reportBody").value=""; }
   };
@@ -2276,7 +2353,7 @@ function renderTrackList(){
   tracks.forEach((t,i)=>{
     const li=document.createElement("li");
     if(t.id===selectedId) li.className="selected";
-    li.title="クリックでこの曲に切り替え。ドラッグで並び替え";
+    li.title=isIOSDevice()?"タップでこの曲に切り替え":"クリックでこの曲に切り替え。ドラッグで並び替え";
     li.draggable=true;
     li.addEventListener("click",()=>{ if(t.id!==selectedId) selectTrack(t.id,false); });
     li.addEventListener("dragstart",(e)=>{
@@ -2510,6 +2587,15 @@ async function selectTrack(id,autoplay,opts={}){
   if(autoplay) play();
   else updatePlayButton();
 }
+let videoHidden=false;
+function updateVideoVisibility(){
+  const t=selected(), wrap=$("videoWrap"); if(!wrap) return;
+  const onSetlist=window.innerWidth>600||areaTab==="setlist";
+  const show=!!(t&&t.isVideo&&t.url&&onSetlist&&!videoHidden);
+  wrap.classList.toggle("show",show);
+  const hb=$("videoHideBtn"); if(hb) hb.textContent=videoHidden?"映像を表示":"映像を消す";
+  updateBottomBarHeight();
+}
 function refreshPlayer(){
   const t=selected();
   $("nowTitle").textContent=t?t.name:"曲が選ばれていません";
@@ -2517,6 +2603,7 @@ function refreshPlayer(){
   const v=$("videoEl");
   if(t&&t.isVideo&&t.url){ v.style.display="block"; if(v.src!==t.url)v.src=t.url; }
   else{ v.style.display="none"; v.removeAttribute("src"); v.load(); }
+  updateVideoVisibility();
   updateControls(); renderMarkers(); drawWave(); updateTimeLabel();
 }
 function updateControls(){
@@ -2545,10 +2632,14 @@ function updateControls(){
     cb.childNodes[0].textContent=t.settings.clickOn?"クリック ON":"クリック OFF";
     $("beatBtn").disabled=!usable;
   }
+  const sum=$("adjustSummary");
+  if(sum) sum.textContent=t?((t.settings.pitch>0?"+":"")+t.settings.pitch+"半音・"+Math.round(t.settings.speed*100)+"%"):"0半音・100%";
   updatePlayButton();
 }
 function updatePlayButton(){
-  $("playBtn").innerHTML=((engine&&engine.playing)?"停止":"再生")+"<kbd>Space</kbd>";
+  const playing=!!(engine&&engine.playing);
+  const b=$("playBtn"); b.textContent=playing?"■":"▶";
+  b.setAttribute("aria-label",playing?"停止":"再生");
 }
 async function play(){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
@@ -3096,7 +3187,7 @@ function setMarkerEnd(m,time,announce=true){
   if(announce) setStatus("セクション「"+m.name+"」の終了: "+fmtTimeInput(m.end));
 }
 function adjGridHtml(which){
-  const vals=[-30,-10,-1,-0.1,0.1,1,10,30]; // 1行配置: 中心から左マイナス・右プラス（狭幅では2段に折り返す）
+  const vals=[-10,-1,-0.1,0.1,1,10]; // 1行配置・隙間0
   return '<span class="adjGrid">'+vals.map(d=>
     '<button type="button" data-adj="'+which+'" data-delta="'+d+'" title="'+Math.abs(d)+'秒'+(d>0?"進める":"戻す")+'">'+(d>0?"+":"")+d+'</button>').join("")+"</span>";
 }
@@ -3276,7 +3367,7 @@ function renderMarkers(){
     if(loopIdsOf(t).includes(m.id)) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
     if(checkedMarkerIds.has(m.id)) li.classList.add("checked");
-    li.title="クリックで選択して、そのセクションの開始位置から再生します。Shift+クリックで範囲選択、⌘+クリックで個別追加できます。";
+    li.title=isIOSDevice()?"タップで選択して、そのセクションの開始位置から再生します。":"クリックで選択して、そのセクションの開始位置から再生します。Shift+クリックで範囲選択、⌘+クリックで個別追加できます。";
     li.addEventListener("click",(e)=>{
       if(e.shiftKey){ // 選択中（アンカー）からクリック先まで範囲選択
         const anchorId=selectionAnchorId??selectedMarkerId;
@@ -3331,7 +3422,7 @@ function renderMarkers(){
     });
     const label=document.createElement("span"); label.className="markerTime";
     label.textContent=fmtTimeInput(m.time)+"〜"+fmtTimeInput(markerEnd(t,m))
-      +"（長さ "+fmtTimeInput(markerLen(t,m))+"）"+(loopIdsOf(t).includes(m.id)?"　（ループ中）":"");
+      +(loopIdsOf(t).includes(m.id)?"　ループ中":"");
     li.append(check,dot,num,nameInp,label);
     ul.appendChild(li);
   });
@@ -3658,38 +3749,35 @@ function setAreaTab(name){
   if(name==="player") name="section"; // 旧プレイヤータブは廃止（互換）
   areaTab=name;
   document.body.dataset.tab=name;
+  if(name!=="settings") document.body.classList.remove("settings-open");
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
     b.setAttribute("aria-selected",b.dataset.tabBtn===name?"true":"false"));
-  updateBottomBarHeight(); drawWave();
+  updateBottomBarHeight(); updateVideoVisibility(); drawWave();
 }
 let adjustHome=null, waveHome=null; // {parent,next}
 function relocateBottomBar(){
-  const bar=$("bottomBar"), adj=$("adjustBox"), wave=$("waveSticky");
+  const bar=$("bottomBar"), adj=$("adjustBox"), wave=$("waveSticky"), vid=$("videoWrap");
   if(!bar||!adj||!wave) return;
-  if(!adjustHome) adjustHome={parent:adj.parentNode,next:adj.nextSibling};
-  if(!waveHome) waveHome={parent:wave.parentNode,next:wave.nextSibling};
-  if(window.innerWidth<=600){
-    if(adj.parentNode!==bar) bar.appendChild(adj);
-    if(wave.parentNode!==bar) bar.appendChild(wave);
-  }else{
-    bar.classList.remove("adjust-open");
-    const tg=$("adjustToggleBtn"); if(tg) tg.setAttribute("aria-expanded","false");
-    if(adj.parentNode!==adjustHome.parent) adjustHome.parent.insertBefore(adj,adjustHome.next);
-    if(wave.parentNode!==waveHome.parent) waveHome.parent.insertBefore(wave,waveHome.next);
-  }
-  updateBottomBarHeight(); drawWave();
+  // 全プラットフォームで下部バーに集約（調整→映像→波形の順）
+  if(adj.parentNode!==bar) bar.appendChild(adj);
+  if(vid&&vid.parentNode!==bar) bar.appendChild(vid);
+  if(wave.parentNode!==bar) bar.appendChild(wave);
+  updateBottomBarHeight(); updateVideoVisibility(); drawWave();
 }
 function updateBottomBarHeight(){
   const bar=$("bottomBar"); if(!bar) return;
   requestAnimationFrame(()=>{
-    if(window.innerWidth<=600) document.documentElement.style.setProperty("--bottomBarH",bar.offsetHeight+"px");
-    else document.documentElement.style.removeProperty("--bottomBarH");
+    const hidden=getComputedStyle(bar).display==="none";
+    document.documentElement.style.setProperty("--bottomBarH",(hidden?0:bar.offsetHeight)+"px");
   });
 }
 function toggleAdjust(){
   const bar=$("bottomBar"); if(!bar) return;
   const open=bar.classList.toggle("adjust-open");
-  const tg=$("adjustToggleBtn"); if(tg) tg.setAttribute("aria-expanded",open?"true":"false");
+  const tg=$("adjustToggleBtn");
+  if(tg){ tg.setAttribute("aria-expanded",open?"true":"false");
+    tg.textContent=open?"ピッチ・速度 ∧":"ピッチ・速度 ∨";
+    tg.setAttribute("aria-label",open?"ピッチ・速度の調整を閉じる":"ピッチ・速度の調整を開く"); }
   updateBottomBarHeight(); drawWave();
 }
 function openReportBox(){
@@ -4203,7 +4291,7 @@ function showIosNoticeIfNeeded(){
   const el=$("iosNotice"); if(!el) return;
   if(isIOSDevice()){
     el.style.display="block";
-    el.textContent="iPhone・iPadでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。音源ごと残すには、設定の「ライブラリ（iPhone・iPad用）」へ取り込んでください（Pro）。";
+    el.textContent="iPhone・iPadでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。音源ごと残すには、セットリスト管理の「ライブラリ」へ音源込みで取り込んでください（Pro）。";
   }else if(!window.showDirectoryPicker){
     el.style.display="block";
     el.textContent="このブラウザでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。";
@@ -4329,6 +4417,23 @@ function init(){
   $("markerNowBtn").addEventListener("click",()=>{
     const m=selectedMarker(); if(m) setMarkerTime(m,currentPos);
   });
+  $("markerEndNowBtn").addEventListener("click",()=>{
+    const m=selectedMarker(); if(m) setMarkerEnd(m,currentPos);
+  });
+  $("videoHideBtn").addEventListener("click",()=>{ videoHidden=!videoHidden; updateVideoVisibility(); });
+  $("videoFullBtn").addEventListener("click",()=>{
+    const v=$("videoEl");
+    if(v.requestFullscreen) v.requestFullscreen().catch(()=>{});
+    else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  });
+  // 設定エリア（ライセンス/レポート/ヘルプ）を開いている間は下部バーを隠す（全幅共通）
+  document.querySelectorAll("#settingsPanel details.fold").forEach(d=>{
+    d.addEventListener("toggle",()=>{
+      const anyOpen=[...document.querySelectorAll("#settingsPanel details.fold")].some(x=>x.open);
+      document.body.classList.toggle("settings-open",anyOpen&&window.innerWidth>600);
+      updateBottomBarHeight();
+    });
+  });
   $("copyCheckedLenBtn").addEventListener("click",copyCheckedLength);
   $("waveMarkerDeleteBtn").addEventListener("click",(e)=>{
     e.stopPropagation();
@@ -4379,7 +4484,6 @@ function init(){
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
   $("activateLicenseBtn").addEventListener("click",activateLicense);
-  $("applyExtensionBtn").addEventListener("click",applyExtensionKey);
   $("sendReportBtn").addEventListener("click",sendReport);
   $("licenseKeyInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") activateLicense(); });
   $("validateLicenseBtn").addEventListener("click",()=>revalidateLicense(true));
