@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612241555 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612242224 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <style>
@@ -327,6 +327,155 @@ body.settings-drawer-open #bottomBar{display:none}
   .transport button{font-size:15px}
   #addMarkerWrap{flex-basis:176px;width:176px;max-width:176px}
 }
+
+/* --- 2026-12-24夜 全部構築: 簡素化・1行タブ・境目移動・横はみ出し対策 --- */
+html,body{max-width:100vw;overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+main{grid-template-columns:minmax(260px,var(--setlistW,380px)) 8px minmax(0,1fr);grid-template-areas:"setlist splitter player";gap:0 2px}
+#setlistPanel{grid-area:setlist}#playerPanel{grid-area:player}
+#panelSplitter{grid-area:splitter;cursor:col-resize;touch-action:none;border-radius:4px;position:relative;min-height:0}
+#panelSplitter::after{content:"";position:absolute;top:12px;bottom:12px;left:3px;width:2px;border-radius:2px;background:var(--border)}
+#panelSplitter:hover::after,#panelSplitter.dragging::after{background:var(--accent)}
+.panel,#sectionBox,.sectionSplit,.sectionListCol,#markerPanel,#markerList,#trackList{min-width:0;max-width:100%}
+#sectionBox{overflow:hidden}
+.sectionSplit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#markerList li{display:flex;flex-wrap:nowrap;min-width:0;overflow:hidden;padding:3px 5px;gap:4px}
+#markerList li.selected{border-color:var(--accent);background:var(--sel);box-shadow:inset 4px 0 0 var(--accent)}
+#markerList li.looping{border-color:var(--border);background:var(--surface)}
+#markerList li.looping.selected{background:var(--sel);border-color:var(--accent)}
+.loopIconBtn{flex:none;width:34px;min-width:34px;padding:3px 0!important;color:#8a8a94;background:transparent;border-color:transparent;font-size:18px;line-height:1}
+.loopIconBtn.loop-on{color:#0b5cad}
+.loopIconBtn.loop-held{color:#8fc1ee}
+@media (prefers-color-scheme:dark){.loopIconBtn{color:#777784}.loopIconBtn.loop-on{color:#4da3e8}.loopIconBtn.loop-held{color:#315f86}}
+.markerDeleteRowBtn{flex:none;margin-left:auto;color:var(--danger);padding:2px 7px!important}
+#markerList .markerTime{margin-left:0;white-space:nowrap}
+#markerList .markerNameInput{flex:1 1 54px;min-width:34px}
+.sectionHeadRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.sectionHeadRow h3{margin:0}
+.sectionUndoCtl{display:inline-flex;gap:0;margin-left:auto}
+.sectionUndoCtl button{border-radius:0;padding:3px 10px;font-size:13px}
+.sectionUndoCtl button:first-child{border-radius:7px 0 0 7px}
+.sectionUndoCtl button:last-child{border-radius:0 7px 7px 0}
+#sectionFreeNote{color:var(--muted);font-size:12px;white-space:nowrap}
+#addMarkerWrap{flex:0 1 212px;width:212px;max-width:100%}
+#addMarkerBtn:disabled{opacity:.45}
+#addMarkerBtn .proBadge{display:none}
+body:not(.paid) #addMarkerBtn.limit-reached .proBadge{display:inline-block}
+.sectionNameCandidates{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.sectionNameCandidates button{padding:2px 8px;font-size:13px}
+#markerPanel .editRow{display:grid;grid-template-columns:34px 64px minmax(0,1fr) 48px;gap:4px;align-items:center}
+#markerPanel .editRow .timeInput{width:64px}
+.adjGrid{display:grid;grid-template-columns:repeat(3,minmax(30px,1fr)) 7px repeat(3,minmax(30px,1fr));gap:0;width:100%;min-width:0}
+.adjGrid .adjBaseLine{position:relative}
+.adjGrid .adjBaseLine::after{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:1px;background:var(--muted);opacity:.65}
+.adjGrid button{border-radius:0;padding:3px 0;min-width:0;white-space:nowrap}
+.adjGrid button:first-child{border-radius:7px 0 0 7px}
+.adjGrid button:last-child{border-radius:0 7px 7px 0}
+.waveMetaRow{grid-template-columns:1fr auto 1fr}
+.waveMetaRow .undoCtl{display:none}
+#waveTopInfo{display:flex;gap:10px;align-items:baseline;min-width:0;margin:1px 2px 3px}
+#waveNowTitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+#status{order:initial;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+header #status{display:none}
+#progressWrap{order:9}
+.switchRow{flex-wrap:nowrap;gap:8px}
+.autoPlaySwitch{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.autoPlaySwitch .switchLabel{white-space:nowrap;font-size:14px}
+#autoPlayBtn{position:relative;width:58px;height:32px;min-height:32px;border-radius:999px;padding:0;flex:none;background:var(--surface2)}
+#autoPlayBtn .switchKnob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;transition:left .15s}
+#autoPlayBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--text)}
+#autoPlayBtn[aria-pressed="true"] .switchKnob{left:29px}
+#setlistLoopBtn{position:relative;width:42px;height:36px;min-height:36px;padding:0;flex:none;background:transparent;border-color:transparent;color:#8a8a94}
+#setlistLoopBtn svg{width:26px;height:26px;display:block;margin:auto}
+#setlistLoopBtn.loop-all,#setlistLoopBtn.loop-one{color:#0b5cad}
+#setlistLoopBtn .loopOneBadge{position:absolute;right:1px;top:0;background:#0b5cad;color:#fff;border-radius:999px;font-size:10px;line-height:1;padding:2px 4px;display:none}
+#setlistLoopBtn.loop-one .loopOneBadge{display:block}
+#setlistLoopBtn.autoplay-off{opacity:.35}
+@media (prefers-color-scheme:dark){#setlistLoopBtn{color:#777784}#setlistLoopBtn.loop-all,#setlistLoopBtn.loop-one{color:#4da3e8}#setlistLoopBtn .loopOneBadge{background:#4da3e8;color:#08131f}}
+#setlistTotalTime{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.manageGroup{border-top:1px solid var(--border);padding-top:7px;margin-top:8px}
+.manageGroup:first-of-type{border-top:none;padding-top:0;margin-top:2px}
+.manageGroup h3{font-size:13px;margin:0 0 5px}
+#savedSetlistBox{border:none;padding:0;margin-top:0}
+#libraryNote{margin:5px 0 0}
+#prevSettingsBox{margin-top:8px}
+#licenseFooterNote{font-size:11px;color:var(--muted);margin:12px 2px 2px;line-height:1.45}
+footer{display:none}
+#adjustBox .adjRow{position:relative;justify-content:center}
+#adjustBox .adjCenterGroup{display:flex;gap:4px;align-items:center;justify-content:center;min-width:0}
+#pitchResetBtn,#speedResetBtn{position:absolute;right:0}
+#pitchInput,#centInput{width:58px;text-align:center}
+#centRow .adjCenterGroup{transform:translateX(0)}
+#speedRange{max-width:220px}
+#firstGuide{border:1px solid var(--border);background:var(--sel);border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13px;display:none}
+#firstGuide.show{display:flex;gap:8px;align-items:center}
+#firstGuide span{flex:1}
+canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+@media (min-width:601px) and (max-width:1100px){main{grid-template-columns:minmax(230px,var(--setlistW,300px)) 8px minmax(0,1fr)}}
+@media (max-width:600px){
+  header{flex-wrap:nowrap;padding:4px 8px;gap:6px}
+  header h1{font-size:15px;white-space:nowrap}
+  header .badge{display:none}
+  header #planBadge{display:none!important}
+  #settingsTabBtn{display:none}
+  #areaTabs{display:flex;gap:4px}
+  #areaTabs button{flex:1 1 0;min-width:0}
+  #areaTabs #settingsTabBtnMobile{display:block;flex:0 0 82px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-areas:"only";gap:0;padding:6px}
+  #panelSplitter{display:none}
+  .panel{width:100%;max-width:100%;overflow-x:hidden;padding:8px}
+  #sectionBox{padding:7px 6px}
+  .sectionSplit{grid-template-columns:minmax(0,1fr)}
+  #markerPanel{width:100%}
+  #markerPanel .editRow{grid-template-columns:30px 56px minmax(0,1fr) 44px;gap:3px}
+  #markerPanel .editRow .timeInput{width:56px;padding:3px 4px}
+  .adjGrid{grid-template-columns:repeat(3,minmax(27px,1fr)) 6px repeat(3,minmax(27px,1fr))}
+  .adjGrid button{font-size:11px;padding:3px 0}
+  #addMarkerWrap{flex:1 1 176px;width:auto;max-width:230px}
+  #sectionFreeNote{flex-basis:100%}
+  .switchRow{gap:5px}
+  .autoPlaySwitch .switchLabel{font-size:13px}
+  #setlistTotalTime{font-size:12px}
+  #waveNowTitle{max-width:46%}
+  #status{font-size:12px}
+  #adjustBox .adjRow{gap:3px;padding-right:58px;padding-left:58px}
+  #pitchInput,#centInput{width:46px}
+  #speedRange{display:none}
+  .sectionNameCandidates button{min-height:36px}
+}
+#settingsTabBtnMobile{display:none}
+@media (max-width:600px){#settingsTabBtnMobile{display:block}}
+
+/* 2026-12-24夜 スクリーンショット自己チェック修正 */
+.loopIconBtn[aria-pressed="true"],#setlistLoopBtn[aria-pressed="true"]{background:transparent;border-color:transparent}
+#waveNowTitle{flex:0 1 240px;max-width:40%}
+.autoPlaySwitch{flex:none}
+@media (max-width:1100px){.sectionSplit{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  header #yoshu-version{display:inline-block}
+  #waveNowTitle{max-width:34%}
+  .adjGrid button{font-size:10px}
+  #markerPanel .editRow{grid-template-columns:28px 54px minmax(0,1fr) 42px;gap:2px}
+  #markerPanel .editRow .timeInput{width:54px}
+}
+
+#waveNowTitle{flex:0 0 auto}
+#markerPanel .editRow>span:first-child{white-space:nowrap}
+@media (max-width:1100px){
+  .switchRow{gap:4px}
+  .autoPlaySwitch{gap:4px}
+  .autoPlaySwitch .switchLabel{font-size:12px}
+  #autoPlayBtn{width:50px;height:30px;min-height:30px}
+  #autoPlayBtn .switchKnob{width:22px;height:22px}
+  #autoPlayBtn[aria-pressed="true"] .switchKnob{left:24px}
+  #setlistLoopBtn{width:36px;height:34px;min-height:34px}
+  #setlistTotalTime{font-size:12px}
+}
+@media (max-width:600px){
+  .adjGrid button{font-size:9.5px;letter-spacing:-.4px}
+  #markerPanel .editRow>span:first-child{font-size:13px}
+}
 </style>
 </head>
 <body data-tab="setlist">
@@ -336,26 +485,27 @@ body.settings-drawer-open #bottomBar{display:none}
   <span class="badge" id="yoshu-version">ベータ0.9</span>
   <span class="badge" id="planBadge" style="display:none"></span>
   <button type="button" id="settingsTabBtn" aria-selected="false" aria-label="設定を開く">⚙ 設定</button>
-  <div id="status" role="status" aria-live="polite">音声・動画ファイルを追加してください（アップロードなし）。</div>
   <div id="progressWrap"><div id="progressBar"></div></div>
 </header>
 
 <nav id="areaTabs" aria-label="エリア切り替え">
   <button type="button" data-tab-btn="setlist" aria-selected="true">セットリスト</button>
   <button type="button" data-tab-btn="section" aria-selected="false">セクション</button>
+  <button type="button" id="settingsTabBtnMobile" aria-selected="false" aria-label="設定を開く">⚙ 設定</button>
 </nav>
 <main>
   <section class="panel" id="setlistPanel" aria-label="セットリスト">
     <div class="row"><h2>セットリスト</h2>
     <input type="text" id="setlistName" placeholder="セットリスト名（例: 2026-12-26 ライブ）" aria-label="セットリスト名">
     <button type="button" id="newSetlistBtn" title="空のセットリストを作る（保存済みの曲設定は残ります）">新規</button></div>
-    <div id="saveDest">保存先: ブラウザ内（自動保存）</div>
-    <div class="notice" id="iosNotice"></div>
+    <div id="saveDest" style="display:none"></div>
+    <div class="notice" id="iosNotice" style="display:none"></div>
     <div class="switchRow">
-      <button type="button" id="autoPlayBtn" aria-pressed="true" title="曲が終わったら次の曲へ自動で進む">次の曲へ自動再生: ON</button>
-      <button type="button" id="setlistLoopBtn" aria-pressed="false" title="ループ再生の切り替え（なし／全曲／1曲）">↻ ループ: なし</button>
-      <span class="small" id="setlistLoopNote"></span>
+      <span class="autoPlaySwitch"><span class="switchLabel">次の曲へ自動再生</span><button type="button" id="autoPlayBtn" role="switch" aria-checked="true" aria-pressed="true" aria-label="次の曲へ自動再生" title="曲が終わったら次の曲へ自動で進む"><span class="switchKnob">▶</span></button></span>
+      <button type="button" id="setlistLoopBtn" aria-pressed="false" aria-label="ループなし" title="ループ再生の切り替え（なし／全曲／1曲）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg><span class="loopOneBadge">1</span></button>
+      <span id="setlistTotalTime" aria-label="セットリスト合計時間"></span>
     </div>
+    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
     
     
     
@@ -369,68 +519,74 @@ body.settings-drawer-open #bottomBar{display:none}
     </div>
     <div id="savedNote" class="small" style="margin-top:6px"></div>
     <p id="restoreWrap" style="display:none;margin:6px 0 0"><button type="button" class="primary" id="restoreBtn">前回の音源を再読み込み</button></p>
-    <div class="row" style="margin-top:6px"><button type="button" id="reportLinkBtn" class="linkBtn">試用レポートを送る</button></div>
-    
-    <div id="savedSetlistBox" aria-label="保存したセットリスト">
-      <div class="row"><strong class="small">保存したセットリスト</strong><span class="small" id="storageUsage"></span></div>
-      <div class="row">
-        <select id="savedSetlistSelect" aria-label="保存したセットリストを選ぶ"></select>
-        <button type="button" id="openSavedSetlistBtn">開く</button>
-        <button type="button" id="deleteSavedSetlistBtn">削除</button>
+
+    <div class="manageGroup" id="appSaveGroup">
+      <h3>アプリ内保存</h3>
+      <div id="savedSetlistBox" aria-label="保存したセットリスト">
+        <div class="row"><strong class="small">保存したセットリスト</strong><span class="small" id="storageUsage"></span></div>
+        <div class="row">
+          <select id="savedSetlistSelect" aria-label="保存したセットリストを選ぶ"></select>
+          <button type="button" id="openSavedSetlistBtn">開く</button>
+          <button type="button" id="deleteSavedSetlistBtn">削除</button>
+        </div>
+        <div class="row">
+          <button type="button" id="saveSetlistBtn">このセットリストを保存</button>
+        </div>
+        <p class="small" id="libraryNote"></p>
       </div>
+    </div>
+    <div class="manageGroup" id="backupGroup">
+      <h3>バックアップ・移行</h3>
       <div class="row">
-        <button type="button" id="saveSetlistBtn">このセットリストを保存</button>
         <button type="button" id="libraryExportBtn">音源込みZIPを書き出す</button>
         <button type="button" id="libraryImportBtn">ZIP・音源を読み込む</button>
+        <button type="button" id="exportBtn">設定ファイル（.yoshu）を書き出す</button>
         <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.yoshu,.zip" hidden>
       </div>
-      <p class="small" id="libraryNote"></p>
     </div>
-    <details class="fold" id="manageDetails">
-      <summary>セットリスト管理</summary>
-      <div class="row" style="margin-top:6px">
-        <button type="button" id="settingsDirBtn">保存先フォルダ</button>
-        <button type="button" id="exportBtn">設定を書き出す</button>
-        <button type="button" id="importBtn" title="セットリスト名.yoshu（旧・夜愁設定.json）を含むフォルダを指定してください。同じ階層の音源も読み込みます">設定を読み込む</button>
+    <div class="manageGroup" id="folderGroup">
+      <h3>資料フォルダ連携</h3>
+      <div class="row">
+        <button type="button" id="settingsDirBtn">資料フォルダを開く</button>
         <button type="button" id="quitBtn" style="display:none">アプリを終了</button>
         <input type="file" id="importInput" accept=".yoshu,.json,application/json" hidden>
       </div>
-      <p class="small">設定は自動保存されます。音源ファイルはコピーせず、そのまま参照します。共有するときは、資料フォルダごと圧縮してください。読み込むときは「設定を読み込む」でセットリスト名.yoshu（旧・夜愁設定.json）を含むフォルダを指定してください。同じ階層の音源も自動で見つかります。</p>
       <div class="row" style="margin-top:8px"><strong class="small">最近開いたセットリスト</strong><span class="proBadge">Pro</span></div>
       <ul id="recentList"></ul>
-      <p class="small" id="recentNote">資料フォルダを開くと、ここに履歴が残ります。</p>
-      <div class="row" style="margin-top:8px"><strong class="small">以前の設定</strong></div>
+      <p class="small" id="recentNote"></p>
+    </div>
+    <div id="prevSettingsBox">
+      <div class="row"><strong class="small">以前の設定</strong></div>
       <div class="row">
         <button type="button" id="findPrevSettingsBtn">選択中の曲の以前の設定を探す</button>
       </div>
       <ul id="prevSettingsList"></ul>
-      <p class="small">別のフォルダで作った同名曲の設定候補です。最新のものを既定で読み込み、ここから選び直せます。元のフォルダの設定ファイルは変更しません。</p>
-        </details>
+    </div>
   </section>
-
+  <div id="panelSplitter" role="separator" aria-orientation="vertical" aria-label="セットリストとセクションの境目" title="ドラッグで幅を変更"></div>
   <section class="panel" id="playerPanel" aria-label="プレイヤー">
     <div class="notice" id="engineNotice"></div>
     <h2 id="nowTitle">曲が選ばれていません</h2>
     <div class="ctrlBox" id="adjustBox" aria-label="曲ごとの設定">
       <div class="adjRow stepper" aria-label="ピッチ（半音）">
-        <button type="button" id="pitchDown" disabled>−1半音<kbd>[</kbd></button>
+        <span class="adjCenterGroup"><button type="button" id="pitchDown" disabled>−1半音<kbd>[</kbd></button>
         <input type="number" id="pitchInput" min="-12" max="12" step="1" value="0" aria-label="ピッチ（半音、タイプ入力）" disabled><span class="small">半音</span>
-        <button type="button" id="pitchUp" disabled>+1半音<kbd>]</kbd></button>
+        <button type="button" id="pitchUp" disabled>+1半音<kbd>]</kbd></button></span>
         <button type="button" id="pitchResetBtn" disabled title="ピッチを±0半音・±0 centに戻す">リセット</button>
       </div>
-      <div class="adjRow stepper" aria-label="ピッチ微調整（cent）">
-        <button type="button" data-cent="-10" disabled>−10</button>
+      <div class="adjRow stepper" id="centRow" aria-label="ピッチ微調整（cent）">
+        <span class="adjCenterGroup"><button type="button" data-cent="-10" disabled>−10</button>
         <button type="button" data-cent="-1" disabled>−1</button>
         <input type="number" id="centInput" min="-99" max="99" step="1" value="0" aria-label="ピッチ微調整（cent、タイプ入力）" disabled>
         <button type="button" data-cent="1" disabled>+1</button>
         <button type="button" data-cent="10" disabled>+10</button>
-        <span class="small">cent</span>
+        <span class="small">cent</span></span>
       </div>
       <div class="adjRow stepper" aria-label="再生速度">
-        <button type="button" id="speedDown" disabled>−5%<kbd>-</kbd></button>
+        <span class="adjCenterGroup"><button type="button" id="speedDown" disabled>−5%<kbd>-</kbd></button>
         <span class="val" id="speedVal">100%</span>
         <button type="button" id="speedUp" disabled>+5%<kbd>+</kbd></button>
-        <input type="range" id="speedRange" min="50" max="150" step="5" value="100" disabled aria-label="再生速度（5%単位）">
+        <input type="range" id="speedRange" min="50" max="150" step="5" value="100" disabled aria-label="再生速度（5%単位）"></span>
         <button type="button" id="speedResetBtn" disabled title="再生速度を100%に戻す">リセット</button>
       </div>
       <div class="adjRow" aria-label="テンポ" style="display:none" aria-hidden="true">
@@ -447,6 +603,7 @@ body.settings-drawer-open #bottomBar{display:none}
     <div id="videoWrap"><video id="videoEl" muted playsinline></video>
     <div id="videoBtns"><button type="button" id="videoHideBtn">映像を消す</button><button type="button" id="videoFullBtn">全画面</button></div></div>
     <div id="waveSticky">
+    <div id="waveTopInfo"><span id="waveNowTitle">曲が選ばれていません</span><div id="status" role="status" aria-live="polite">音声・動画ファイルを追加してください（アップロードなし）。</div></div>
     <div id="waveWrap">
       <canvas id="wave" aria-label="波形。選ぶとその位置へ移動"></canvas>
       <button type="button" id="waveMarkerDeleteBtn" title="選択中のセクションを削除（undoで戻せます）">削除</button>
@@ -454,14 +611,14 @@ body.settings-drawer-open #bottomBar{display:none}
     <div class="waveMetaRow">
       <span id="timeLabel">0:00 / 0:00</span>
       <span class="zoomCtl" role="group" aria-label="波形ズーム"><button type="button" id="waveZoomOut" title="波形を縮小" aria-label="波形を縮小">−</button><button type="button" id="waveZoomIn" title="波形を拡大" aria-label="波形を拡大">＋</button><button type="button" id="waveZoomAll" aria-label="波形を全体表示">All</button><span class="small" id="waveRange" style="margin-left:6px">全体</span></span>
-      <span class="undoCtl"><button type="button" id="undoBtn" disabled title="undo（⌘Z）" aria-label="undo">undo</button><button type="button" id="redoBtn" disabled title="redo（⌘⇧Z）" aria-label="redo">redo</button></span>
+      <span></span>
     </div>
     <div id="transportBar">
     <div class="transport" role="group" aria-label="メインコントロール">
       <button type="button" id="prevTrackBtn" title="前の曲" aria-label="前の曲">||&lt;</button>
       <button type="button" id="prevMarkerBtn" disabled title="前のセクション開始位置へ" aria-label="前のセクション開始位置へ">|&lt;</button>
       <button type="button" id="backBtn" disabled title="5秒戻す" aria-label="5秒戻す">&lt;&lt;</button>
-      <button type="button" id="playBtn" class="primary" disabled title="再生／停止" aria-label="再生">▶</button>
+      <button type="button" id="playBtn" class="primary" disabled title="再生／一時停止" aria-label="再生">▶</button>
       <button type="button" id="fwdBtn" disabled title="5秒進める" aria-label="5秒進める">&gt;&gt;</button>
       <button type="button" id="nextMarkerBtn" disabled title="次のセクション開始位置へ" aria-label="次のセクション開始位置へ">&gt;|</button>
       <button type="button" id="nextTrackBtn" title="次の曲" aria-label="次の曲">&gt;||</button>
@@ -470,32 +627,29 @@ body.settings-drawer-open #bottomBar{display:none}
     </div>
     <div class="ctrlBox" id="sectionBox" style="margin-top:8px">
       <div class="sectionHead" id="sectionHead">
-      <h3>セクション</h3>
-    <div class="row">
-        <span id="addMarkerWrap"><button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<kbd>M</kbd></button><button type="button" id="finishMarkerBtn" class="primary" style="display:none">終了</button><button type="button" id="finishNextMarkerBtn" style="display:none">終了して次へ</button><button type="button" id="rangeConfirmBtn" class="primary" style="display:none">セクションにする</button><button type="button" id="rangeCancelBtn" style="display:none">やめる</button></span>
-        <button type="button" id="analyzeBtn" class="proLocked" data-pro="セクション推定" disabled>セクション推定<span class="proBadge">Pro</span></button>
-        <button type="button" id="bulkToggleBtn" aria-pressed="false" title="一括操作を表示">一括操作</button>
+      <div class="sectionHeadRow">
+        <h3>セクション</h3>
+        <span id="addMarkerWrap"><button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<span class="proBadge">Pro</span><kbd>M</kbd></button><button type="button" id="finishMarkerBtn" class="primary" style="display:none">終了</button><button type="button" id="finishNextMarkerBtn" style="display:none">終了して次へ</button><button type="button" id="rangeConfirmBtn" class="primary" style="display:none">セクションにする</button><button type="button" id="rangeCancelBtn" style="display:none">やめる</button></span>
         <button type="button" id="splitMarkerBtn" class="iphone-hide" disabled title="再生位置で2つに分割">再生位置で分割</button>
-        <button type="button" id="mergeCheckedBtn" disabled title="チェックした範囲を覆うセクションを作成します。元のセクションは残ります。">チェックした範囲でセクションを作成</button>
-        <span class="small" id="markerHint">波形の開始・終了線はドラッグで移動できます。波形を長押ししてなぞると範囲選択できます。</span>
+        <span id="sectionFreeNote" style="display:none">セクションは2個まで。Proで無制限</span>
+        <span class="sectionUndoCtl"><button type="button" id="undoBtn" disabled title="undo（⌘Z）" aria-label="undo">undo</button><button type="button" id="redoBtn" disabled title="redo（⌘⇧Z）" aria-label="redo">redo</button></span>
       </div>
-      <div id="markerBulkRow">
-        <label title="すべて選択／解除"><input type="checkbox" id="markerCheckAll"> すべて選択／解除</label>
-        <button type="button" id="markerBulkDeleteBtn" disabled>チェックしたセクションを削除</button>
-        <button type="button" id="copyCheckedLenBtn" class="proLocked iphone-hide" data-pro="セクション長さのコピー／適用" disabled title="連続したセクションの合計時間をコピー">連続セクションの合計時間をコピー<span class="proBadge">Pro</span></button>
-      </div>
-      <div id="loopBar" role="group" aria-label="ループ">
-      <button type="button" id="sectionLoopBtn" disabled aria-pressed="false" title="選択中のセクションを繰り返す（複数選択時は順番に繰り返す）">ループ OFF<kbd>L</kbd></button>
-      <span class="small" id="loopStatus"></span>
-    </div>
       </div>
       <div class="sectionSplit">
       <div class="sectionListCol">
       <ul id="markerList"></ul>
-      <p class="emptyNote small" id="markerEmpty">セクションはまだありません。再生しながら追加するか、セクション推定を使ってください。</p>
+      <p class="emptyNote small" id="markerEmpty">セクションはまだありません。</p>
       </div>
       <div id="markerPanel" style="display:none">
         <div class="row"><span class="small" id="editMarkerDur"></span></div>
+        <div class="sectionNameCandidates" aria-label="セクション名の候補">
+          <button type="button" data-section-name="イントロ">イントロ</button>
+          <button type="button" data-section-name="A">A</button>
+          <button type="button" data-section-name="B">B</button>
+          <button type="button" data-section-name="サビ">サビ</button>
+          <button type="button" data-section-name="ソロ">ソロ</button>
+          <button type="button" data-section-name="エンディング">エンディング</button>
+        </div>
         <div class="editRow"><span>開始</span>
           <input type="text" class="timeInput" id="editMarkerStart" aria-label="開始時刻">
           <span id="adjStart"></span>
@@ -504,21 +658,6 @@ body.settings-drawer-open #bottomBar{display:none}
           <input type="text" class="timeInput" id="editMarkerEnd" aria-label="終了時刻">
           <span id="adjEnd"></span>
           <button type="button" id="markerEndNowBtn" title="今の位置を終了に設定">Now</button></div>
-        <div class="row">
-          <button type="button" id="markerDeleteBtn">削除</button></div>
-        <div class="markerDetail iphone-hide">
-          <div class="row">
-            <button type="button" id="copyLenBtn" class="proLocked" data-pro="セクション長さのコピー／適用" title="選択中セクションの長さをコピー">長さをコピー<span class="proBadge">Pro</span><kbd>⌘⇧C</kbd></button>
-            <button type="button" id="pasteLenBtn" class="proLocked" data-pro="セクション長さのコピー／適用" title="コピーした長さに、選択中セクションの終了位置を合わせる" disabled>長さを適用<span class="proBadge">Pro</span><kbd>⌘⇧V</kbd></button>
-            <span class="small" id="copiedLenInfo"></span></div>
-          <div class="row">
-            <label>拍子 <select id="timeSigSel" aria-label="拍子">
-              <option>2/4</option><option>3/4</option><option selected>4/4</option><option>5/4</option>
-              <option>6/8</option><option>7/8</option><option>9/8</option><option>12/8</option></select></label>
-            <label>小節数 <input type="number" id="barsInput" min="1" max="64" step="1" value="8" style="width:64px" aria-label="小節数"></label>
-            <button type="button" id="barsApplyBtn" class="proLocked" data-pro="小節数で終了を設定すること" title="選択中セクションの開始から、指定小節数の位置へ終了を設定">小節数で終了を設定<span class="proBadge">Pro</span></button>
-            <span class="small" id="barsInfo"></span></div>
-        </div>
       </div>
       </div>
     </div>
@@ -572,14 +711,15 @@ body.settings-drawer-open #bottomBar{display:none}
     </details>
     <details class="fold" id="helpBox">
       <summary>ボタンの意味</summary>
-      <p class="small">||&lt; 前の曲／|&lt; 前のセクション開始位置／&lt;&lt; 5秒戻す／▶ 再生・■ 停止／&gt;&gt; 5秒進める／&gt;| 次のセクション開始位置／&gt;|| 次の曲。曲をダブルクリック（ダブルタップ）するとその曲を再生します。波形を長押ししてなぞると範囲選択できます。波形の下の −／＋／All は波形ズーム、undo／redo はセクション操作の取り消し・やり直しです。</p>
+      <p class="small">||&lt; 前の曲／|&lt; 前のセクション開始位置／&lt;&lt; 5秒戻す／▶ 再生・Ⅱ 一時停止／&gt;&gt; 5秒進める／&gt;| 次のセクション開始位置／&gt;|| 次の曲。曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。波形の開始・終了線はドラッグで移動でき、波形を長押ししてなぞると範囲選択できます。波形の下の −／＋／All は波形ズームです。undo／redo はセクション操作と曲削除の取り消し・やり直しです。</p>
+      <p class="small">設定は自動保存されます。資料フォルダを開くと、そのフォルダ内の設定ファイル（セットリスト名.yoshu、旧・夜愁設定.json）と音源を読み込みます。音源ファイルはコピーせず、そのまま参照します。共有するときは資料フォルダごと圧縮してください。iPhone・iPadでは資料フォルダへ直接保存できないため、曲を追加するとこのブラウザ内に自動で保存され、次回も復元されます。外へ出すときは音源込みZIPを書き出してください。movは中身により読めない場合があります。</p>
     </details>
+    <p id="licenseFooterNote">ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。</p>
   </section>
 </main>
 <div id="bottomBar">
-  <div id="adjustToggleRow"><span id="bottomNowTitle"></span><span id="adjustSummary"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox" aria-label="ピッチ・速度の調整を開く">ピッチ・速度 ∨</button></div>
+  <div id="adjustToggleRow"><span id="bottomNowTitle"></span><span id="adjustSummary"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox" aria-label="ピッチ・速度の調整を開く">ピッチ・速度 ^</button></div>
 </div>
-<footer>ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。movは中身により読めない場合があります。</footer>
 
 <!-- 埋め込みライブラリ（単一HTML・file://動作のため）: bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0) -->
 <script type="text/plain" id="bungeeWorkletCode">"use strict";
@@ -1280,6 +1420,22 @@ let loopApplySuspended=false; // ループ設定は保持したまま、今の�
 let pendingSection=null; // {trackId,start} 作成中セクション
 let rangeSelection=null; // {trackId,start,end} 波形長押しの仮セクション
 let playbackUIReady=false; // 自動再生で進んだ曲ではセクションループを適用しない（設定は保持）
+let activeLoopRange=null;
+let seekGuardUntil=0,seekGuardTarget=0; // エンジンへ実際に渡しているループ範囲（編集中は次の開始まで旧範囲）
+let pendingLoopRange=null; // ループ中編集の新範囲（次のループ開始時に反映）
+let wakeLockSentinel=null;
+const pendingReconnectChoices=new Map(); // key -> [{file,handle,relPath}] 同名・同サイズ複数候補
+async function requestWakeLock(){
+  try{
+    if(!navigator.wakeLock||wakeLockSentinel) return;
+    wakeLockSentinel=await navigator.wakeLock.request("screen");
+    wakeLockSentinel.addEventListener("release",()=>{ wakeLockSentinel=null; });
+  }catch(e){ wakeLockSentinel=null; }
+}
+async function releaseWakeLock(){
+  const w=wakeLockSentinel; wakeLockSentinel=null;
+  try{ if(w) await w.release(); }catch(e){}
+}
 function applyPlaybackSettings(data){
   if(!data) return;
   if(["off","list","one"].includes(data.setlistLoopMode)) setlistLoopMode=data.setlistLoopMode;
@@ -1400,7 +1556,7 @@ function renderLicense(){
   }else if(licenseState.key&&licenseState.activationId){
     status.textContent="キーは保存されていますが、最終確認から30日を過ぎています。インターネットに接続して「キーを再確認」を押してください。";
   }else if(trialUsed()){
-    status.textContent="1週間トライアルは終了しています。Proのキーで制限を外せます。";
+    status.textContent="1週間トライアルは終了しています。Proで制限が外れて、自由に使えます。";
   }else{
     status.textContent="Proを1週間試すか、購入したライセンスキーを入力してください。";
   }
@@ -1420,6 +1576,7 @@ function renderLicense(){
   if(typeof renderMarkerPanel==="function") renderMarkerPanel();
   if(typeof renderRecentList==="function") renderRecentList();
   if(typeof renderLibraryList==="function") renderLibraryList();
+  if(typeof updateSectionCreateButtons==="function") updateSectionCreateButtons();
 }
 function openLicenseBox(){
   if(typeof openSettingsDrawer==="function") openSettingsDrawer();
@@ -1430,7 +1587,7 @@ function openLicenseBox(){
 function requirePaid(feature){
   if(hasPaidAccess()) return true;
   openLicenseBox();
-  setStatus(feature+"はProで使えます。1週間トライアルか、ライセンスキーで解放できます。");
+  setStatus(feature+"は、Proで制限が外れて使えます。1週間トライアルか、ライセンスキーをどうぞ。");
   return false;
 }
 function startTrial(){
@@ -1709,7 +1866,7 @@ function persist(){
       name:t.name,size:t.size,duration:t.duration||0,
       relPath:t.relPath||(saved.tracks[t.key]||{}).relPath||t.name,
       pitch:t.settings.pitch,pitchCents:t.settings.pitchCents||0,speed:t.settings.speed,
-      markers:t.settings.markers,position:t.settings.position,loopId:t.settings.loopId,loopIds:t.settings.loopIds||[],loopChecked:!!t.settings.loopChecked,checkedIds:t.settings.checkedIds||[],bpm:t.settings.bpm||null,timeSig:t.settings.timeSig||"4/4",bars:t.settings.bars||8,clickOn:!!t.settings.clickOn,beatOffset:isFinite(t.settings.beatOffset)?t.settings.beatOffset:0
+      markers:t.settings.markers,position:t.settings.position,loopId:t.settings.loopId||null,loopIds:t.settings.loopId?[t.settings.loopId]:[],loopChecked:false,checkedIds:[],bpm:t.settings.bpm||null,timeSig:t.settings.timeSig||"4/4",bars:t.settings.bars||8,clickOn:!!t.settings.clickOn,beatOffset:isFinite(t.settings.beatOffset)?t.settings.beatOffset:0
     };
   }
   const loadedKeys=tracks.map(t=>t.key);
@@ -1815,10 +1972,10 @@ function settingsFromSaved(sv,duration){
   normalizePitchSpeed(st);
   st.markers=normalizeMarkers(st.markers,duration||(sv&&sv.duration)||0);
   const exist=new Set(st.markers.map(m=>m.id));
-  if(!Array.isArray(st.checkedIds)) st.checkedIds=[];
-  // 旧設定: チェックセクションループ中なのにチェック保存が無ければ、ループ対象からチェックを戻す
-  if(st.loopChecked&&!st.checkedIds.length&&Array.isArray(st.loopIds)) st.checkedIds=[...st.loopIds];
-  st.checkedIds=st.checkedIds.filter(id=>exist.has(id));
+  // 旧・複数ループ設定は先頭の1セクションだけを引き継ぐ
+  let loopId=st.loopId&&exist.has(st.loopId)?st.loopId:null;
+  if(!loopId&&Array.isArray(st.loopIds)) loopId=st.loopIds.find(id=>exist.has(id))||null;
+  st.loopId=loopId; st.loopIds=loopId?[loopId]:[]; st.loopChecked=false; st.checkedIds=[];
   return st;
 }
 function normalizeAllSaved(){
@@ -1927,15 +2084,17 @@ async function entriesFromSettingsDir(keys,requestPermission){
   }
   const rest=keys.filter(k=>!found.has(k));
   if(!rest.length||!settingsDirHandle.values) return found;
-  // 2) フォルダ内を再帰スキャンして名前・サイズ照合（見つかった場所を相対パスとして覚える）
+  // 2) フォルダ内を再帰スキャンして名前・サイズ照合。
+  // 候補1つだけ自動再接続し、複数あれば選んでもらう（誤接続防止）。
   const wanted=new Map();
   for(const key of rest){
-    const name=(saved.tracks[key]||{}).name;
-    if(!name) continue;
-    if(!wanted.has(name)) wanted.set(name,[]);
-    wanted.get(name).push(key);
+    const sv=saved.tracks[key]||{};
+    if(!sv.name) continue;
+    if(!wanted.has(sv.name)) wanted.set(sv.name,[]);
+    wanted.get(sv.name).push(key);
   }
   if(!wanted.size) return found;
+  const candidates=new Map(); // key -> entries
   const scan=async(dir,prefix,depth)=>{
     if(depth>3) return;
     for await(const handle of dir.values()){
@@ -1945,13 +2104,18 @@ async function entriesFromSettingsDir(keys,requestPermission){
       try{
         const file=await handle.getFile();
         const exact=trackKey(file.name,file.size);
-        const key=wanted.get(handle.name).includes(exact)?exact:wanted.get(handle.name)[0];
-        if(!found.has(key)) found.set(key,{file,handle,relPath:prefix+handle.name});
+        if(!wanted.get(handle.name).includes(exact)) continue; // 名前・サイズ両方一致だけ候補
+        if(!candidates.has(exact)) candidates.set(exact,[]);
+        candidates.get(exact).push({file,handle,relPath:prefix+handle.name});
       }catch(e){ console.warn("settings dir file read failed",e); }
     }
   };
   try{ await scan(settingsDirHandle,"",0); }
   catch(e){ console.warn("settings dir scan failed",e); }
+  for(const [key,list] of candidates){
+    if(list.length===1){ found.set(key,list[0]); pendingReconnectChoices.delete(key); }
+    else if(list.length>1) pendingReconnectChoices.set(key,list);
+  }
   return found;
 }
 async function restoreSavedFiles(requestPermission=false){
@@ -2084,9 +2248,8 @@ async function activateSettingsDir(handle,requestPermission){
     perm=await handle.requestPermission({mode:"readwrite"});
   settingsDirReady=(perm==="granted");
   const btn=document.getElementById("settingsDirBtn");
-  if(btn) btn.textContent=settingsDirReady
-    ? "設定の自動保存先: "+handle.name+"／"+settingsFileName()
-    : "資料フォルダの設定を読み込む／自動保存を再開";
+  if(btn){ btn.textContent="資料フォルダを開く";
+    btn.title=settingsDirReady?("自動保存先: "+handle.name+"／"+settingsFileName()):"資料フォルダへの許可を確認します"; }
   updateSaveDest();
   if(settingsDirReady&&handle.resolve){
     for(const t of tracks){
@@ -2112,7 +2275,7 @@ async function chooseSettingsDir(){
     return;
   }
   if(!window.showDirectoryPicker){
-    setStatus("この開き方では、資料フォルダへ直接書き込めません。Chromeで開き直すか、「設定を書き出す」を使ってください。");
+    setStatus("この開き方では、資料フォルダへ直接書き込めません。Chromeで開き直すか、「設定ファイル（.yoshu）を書き出す」を使ってください。");
     return;
   }
   try{
@@ -2208,7 +2371,7 @@ function showEngineNotice(){
   if(engineKind==="fallback") notes.push(location.protocol==="file:"
     ? "ピッチ変更機能（Bungee）を読み込めませんでした。再生速度のみ変更できます。ローカルファイルとして開いたときのブラウザ制限の可能性があります。"
     : "このブラウザではピッチを変更できません。再生速度は変更できます。Chrome / Edge / Safari の新しい版で開くとピッチも使えます。");
-  if(!storageOK) notes.push("このブラウザでは設定の自動保存が使えません。「設定を書き出す」で保存してください。");
+  if(!storageOK) notes.push("このブラウザでは設定の自動保存が使えません。「設定ファイル（.yoshu）を書き出す」で保存してください。");
   const el=$("engineNotice");
   if(notes.length){ el.style.display="block"; el.textContent=notes.join(" "); }
   else el.style.display="none";
@@ -2522,14 +2685,14 @@ async function addEntries(entryList,opts={}){
       if(res&&res.failed&&res.failed.length)
         saveNote="ただし「"+res.failed.join("」「")+"」は保存できませんでした。空き容量を確認してください。保存できた曲は保持されます。";
       else if(res&&res.blocked)
-        saveNote="保存できるセットリストは"+FREE_SAVED_SETLIST_LIMIT+"個までのため、このセットリストはまだ保存されていません。不要な保存を削除するか、Proで増やせます。";
+        saveNote="保存できるセットリストは2件までです。Proでは無制限です。ZIPの書き出しはいつでもできます。";
       else if(res&&res.ok) saveNote="このブラウザ内に保存しました。次回開いたときも復元されます。";
     }
     const noRef=added.filter(t=>!t.error&&!t.referenceSaved).length;
     if(opts.restored) setStatus(okCount+"曲を復元しました。曲を選んで「再生」を押してください。");
     else setStatus(okCount+"曲を追加しました。曲を選んで「再生」を押してください。設定は自動保存されます。"+
-      (skippedByFreeLimit?"Proでない場合は1セットリスト"+FREE_TRACK_LIMIT+"曲までのため、"+skippedByFreeLimit+"曲は追加しませんでした。":"")+
-      (saveNote||(noRef&&!isIOSDevice()?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「設定を読み込む」で資料フォルダを指定してください。":"")));
+      (skippedByFreeLimit?"1セットリスト"+FREE_TRACK_LIMIT+"曲までのため、"+skippedByFreeLimit+"曲は追加しませんでした。Proでは無制限です。":"")+
+      (saveNote||(noRef&&!isIOSDevice()?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「資料フォルダを開く」でフォルダを指定してください。":"")));
   }finally{
     adding=false; $("addBtn").disabled=false; setProgress(null);
   }
@@ -2543,7 +2706,7 @@ function renderTrackList(){
   tracks.forEach((t,i)=>{
     const li=document.createElement("li");
     if(t.id===selectedId) li.className="selected";
-    li.title=isIOSDevice()?"タップでこの曲に切り替え":"クリックでこの曲に切り替え。ドラッグで並び替え";
+    li.title=isIOSDevice()?"タップで選択、ダブルタップで曲頭から再生":"クリックで選択、ダブルクリックで曲頭から再生。ドラッグで並び替え";
     li.draggable=true;
     li.addEventListener("click",()=>{
       const now=Date.now();
@@ -2602,7 +2765,6 @@ function renderTrackList(){
     if(t.settings.pitch||t.settings.pitchCents) bits.push((t.settings.pitch>0?"+":"")+t.settings.pitch+"半音"
       +(t.settings.pitchCents?((t.settings.pitchCents>0?"+":"")+t.settings.pitchCents+"cent"):""));
     if(t.settings.speed!==1) bits.push(Math.round(t.settings.speed*100)+"%");
-    if(t.settings.markers.length) bits.push("セクション"+t.settings.markers.length);
     for(const b of bits){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=b; meta.appendChild(sp); }
     li.appendChild(meta);
     if(t.error){ const e=document.createElement("div"); e.className="err"; e.textContent=t.error; li.appendChild(e); }
@@ -2612,7 +2774,17 @@ function renderTrackList(){
     ops.append(del); li.appendChild(ops);
     ol.appendChild(li);
   });
+  updateSetlistTotalTime();
   updateControls();
+}
+function updateSetlistTotalTime(){
+  const el=$("setlistTotalTime"); if(!el) return;
+  if(!tracks.length){ el.textContent=""; return; }
+  const known=tracks.filter(t=>t.duration>0);
+  const total=known.reduce((a,t)=>a+t.duration,0);
+  el.textContent=known.length===tracks.length
+    ? "合計 "+fmtTime(total)
+    : "合計 "+fmtTime(total)+"（取得済み"+known.length+"/"+tracks.length+"曲）";
 }
 async function relinkTrack(key,file,handle){
   // 見つからない曲にファイルを指定し直す。設定（ピッチ・セクション等）はそのまま引き継ぐ
@@ -2623,7 +2795,7 @@ async function pickRelinkFile(key){
   const sv=saved.tracks[key]||{};
   if(window.showOpenFilePicker){
     try{
-      const handles=await window.showOpenFilePicker({multiple:false});
+      const handles=await window.showOpenFilePicker({multiple:false,types:[{description:"音源・動画",accept:{"audio/*":[".mp3",".m4a",".aac",".wav",".aiff",".aif",".flac",".ogg"],"video/*":[".mp4",".mov",".m4v",".webm",".mkv"]}}]});
       if(handles&&handles[0]){
         await relinkTrack(key,await handles[0].getFile(),handles[0]);
         return;
@@ -2634,7 +2806,7 @@ async function pickRelinkFile(key){
     }
   }
   const input=document.createElement("input");
-  input.type="file"; input.accept="audio/*,video/*";
+  input.type="file"; input.accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv";
   input.addEventListener("change",()=>{
     if(input.files[0]) relinkTrack(key,input.files[0],null);
   });
@@ -2651,11 +2823,29 @@ function renderMissingTracks(){
     const li=document.createElement("li");
     const name=document.createElement("div");
     name.textContent="未読込: "+(sv.name||key)+(sv.relPath&&sv.relPath!==sv.name?"（"+sv.relPath+"）":"");
+    li.appendChild(name);
+    const choices=pendingReconnectChoices.get(key)||[];
+    if(choices.length>1){
+      const note=document.createElement("span"); note.className="small";
+      note.textContent="同名・同サイズの候補が"+choices.length+"件あります。使うものを選んでください。";
+      li.appendChild(note);
+      for(const entry of choices){
+        const b=document.createElement("button"); b.type="button"; b.className="reconnectChoiceBtn";
+        b.textContent=entry.relPath;
+        b.addEventListener("click",async()=>{
+          pendingReconnectChoices.delete(key);
+          await addEntries([entry],{relinkKey:key});
+          updateSavedNote();
+          setStatus("「"+entry.relPath+"」を再接続しました。");
+        });
+        li.appendChild(b);
+      }
+    }
     const btn=document.createElement("button");
     btn.type="button"; btn.className="relinkBtn"; btn.textContent="ファイルを指定";
     btn.title="ファイルを選び直します。曲の設定は引き継がれます。";
     btn.addEventListener("click",()=>pickRelinkFile(key));
-    li.append(name,btn);
+    li.appendChild(btn);
     ul.appendChild(li);
   }
 }
@@ -2665,14 +2855,22 @@ function moveTrack(id,dir){
   [tracks[i],tracks[j]]=[tracks[j],tracks[i]];
   persist(); renderTrackList();
 }
-function deleteTrack(id){
+function deleteTrack(id,opts={}){
   const i=tracks.findIndex(t=>t.id===id); if(i<0) return;
+  const t=tracks[i];
   const wasSelected=selectedId===id;
-  if(wasSelected && engine){ engine.pause(); }
-  if(tracks[i].url) URL.revokeObjectURL(tracks[i].url);
-  releaseTrackBuffer(tracks[i]);
+  const wasPlaying=!!(engine&&engine.playing&&wasSelected);
+  if(!opts.fromUndo){
+    pushUndoEntry({type:"track-delete",label:"曲の削除",index:i,wasSelected,
+      track:Object.assign({},t,{settings:JSON.parse(JSON.stringify(t.settings)),buffer:null,url:null,decodePromise:null}),
+      savedOrder:[...(saved.order||[])],savedTrack:saved.tracks[t.key]?JSON.parse(JSON.stringify(saved.tracks[t.key])):null,
+      position:wasSelected?currentPos:(t.settings.position||0)});
+  }
+  if(wasSelected && engine){ engine.pause(); releaseWakeLock(); }
+  if(t.url) URL.revokeObjectURL(t.url);
+  releaseTrackBuffer(t);
   if(engineLoadedTrackId===id) engineLoadedTrackId=null;
-  const removedKey=tracks[i].key;
+  const removedKey=t.key;
   tracks.splice(i,1);
   saved.order=(saved.order||[]).filter(k=>k!==removedKey);
   if(wasSelected) selectedId=null;
@@ -2681,7 +2879,7 @@ function deleteTrack(id){
     const nxt=tracks[Math.min(i,tracks.length-1)];
     if(nxt) selectTrack(nxt.id,false); else refreshPlayer();
   }
-  setStatus("セットリストから削除しました。保存済み設定は残るので、同じファイルを入れ直すと復元されます。");
+  setStatus("「"+t.name+"」を削除しました。undoで戻せます。");
 }
 function updateSavedNote(){
   renderMissingTracks();
@@ -2691,48 +2889,52 @@ function updateSavedNote(){
   if(missing.length && tracks.length===0){
     el.textContent="前回のセットリストがあります（"+missing.map(k=>saved.tracks[k].name).join("、")+"）。元の音源を参照して読み込みます。";
   }else if(missing.length){
-    el.textContent="未読込の曲が"+missing.length+"曲あります。下の「ファイルを指定」か、資料フォルダを選んでください。";
+    el.textContent="未読込の曲が"+missing.length+"曲あります。候補を選ぶか、「ファイルを指定」してください。";
   }else el.textContent="";
 }
 
 /* ---------- 曲選択・再生 ---------- */
 let currentPos=0, lastPosSave=0;
 function loopIdsOf(t){
-  if(!t) return [];
-  const ids=Array.isArray(t.settings.loopIds)&&t.settings.loopIds.length
-    ? t.settings.loopIds : (t.settings.loopId?[t.settings.loopId]:[]);
-  const exist=new Set(t.settings.markers.map(m=>m.id));
-  return ids.filter(id=>exist.has(id));
+  if(!t||!t.settings.loopId) return [];
+  return t.settings.markers.some(m=>m.id===t.settings.loopId)?[t.settings.loopId]:[];
 }
-function setLoopIds(t,ids,checkedMode){
-  t.settings.loopIds=[...ids];
-  t.settings.loopId=ids.length===1?ids[0]:null; // 旧形式との互換
-  if(checkedMode!==undefined) t.settings.loopChecked=!!checkedMode;
+function setLoopIds(t,ids){
+  const id=Array.isArray(ids)&&ids.length?ids[0]:null;
+  t.settings.loopId=id; t.settings.loopIds=id?[id]:[]; t.settings.loopChecked=false; t.settings.checkedIds=[];
+  if(!id){ activeLoopRange=null; pendingLoopRange=null; loopCurrentId=null; }
 }
 function loopSegments(t){
   if(!t) return [];
-  const ms=sortedMarkers(t), ids=new Set(loopIdsOf(t));
-  return ms.filter(m=>ids.has(m.id)).map(m=>({
-    id:m.id,name:m.name,start:m.time,end:markerEnd(t,m)}));
+  const m=t.settings.markers.find(x=>x.id===t.settings.loopId);
+  return m?[{id:m.id,name:m.name,start:m.time,end:markerEnd(t,m)}]:[];
 }
-function loopRange(t){ // エンジンに渡すのは単一セクションのときだけ。複数セクションは位置監視で跳ぶ
-  const segs=loopSegments(t);
-  return segs.length===1?segs[0]:null;
+function loopRange(t){ const segs=loopSegments(t); return segs.length?segs[0]:null; }
+function loopIsHeld(t){
+  return !!(t&&loopRange(t)&&(sectionLoopSuppressed||loopApplySuspended));
 }
-function applyEngineParams(){
+function applyEngineParams(forceLoop=false){
   const t=selected(); if(!t||!engine) return;
   engine.setParams(pitchSemitones(t),t.settings.speed);
-  const lr=(sectionLoopSuppressed||loopApplySuspended)?null:loopRange(t); // 設定は保持したまま適用だけ止める場合がある
-  engine.setLoop(lr?lr.start:null,lr?lr.end:null);
+  const desired=(sectionLoopSuppressed||loopApplySuspended)?null:loopRange(t);
+  if(!desired){ activeLoopRange=null; pendingLoopRange=null; engine.setLoop(null,null); return; }
+  const next=Object.assign({trackId:t.id},desired);
+  // ループ中（範囲内）に編集されたら、今の周回は旧範囲で終え、次の開始から新範囲にする
+  if(!forceLoop&&activeLoopRange&&activeLoopRange.trackId===t.id&&activeLoopRange.id===next.id
+     &&(activeLoopRange.start!==next.start||activeLoopRange.end!==next.end)
+     &&currentPos>=activeLoopRange.start-0.001&&currentPos<activeLoopRange.end-0.001){
+    pendingLoopRange=next;
+    engine.setLoop(activeLoopRange.start,activeLoopRange.end);
+    return;
+  }
+  activeLoopRange=next; pendingLoopRange=null;
+  engine.setLoop(next.start,next.end);
 }
-function loopTargetIds(t){ // 複数選択（チェック）があればそれ、なければ選択中の1つ
+function loopTargetIds(t){
   if(!t) return [];
-  const ms=sortedMarkers(t);
-  const checked=ms.filter(m=>checkedMarkerIds.has(m.id)).map(m=>m.id);
-  if(checked.length) return checked;
-  return selectedMarkerId&&ms.some(m=>m.id===selectedMarkerId)?[selectedMarkerId]:[];
+  return selectedMarkerId&&t.settings.markers.some(m=>m.id===selectedMarkerId)?[selectedMarkerId]:[];
 }
-function sectionAtPosition(t,pos){ // 位置を含むセクション（重なりは最短）。無ければ直前、無ければ先頭
+function sectionAtPosition(t,pos){
   const ms=sortedMarkers(t); if(!ms.length) return null;
   const inside=ms.filter(m=>pos>=m.time-0.001&&pos<markerEnd(t,m)-0.001)
     .sort((a,b)=>markerLen(t,a)-markerLen(t,b));
@@ -2742,34 +2944,18 @@ function sectionAtPosition(t,pos){ // 位置を含むセクション（重なり
   return cur||ms[0];
 }
 function updateLoopApplyForPosition(t,pos){
-  const segs=loopSegments(t);
-  if(!segs.length){ loopApplySuspended=false; return false; }
-  const inside=segs.some(sg=>pos>=sg.start-0.001&&pos<sg.end-0.001);
+  const lr=loopRange(t);
+  if(!lr){ loopApplySuspended=false; return false; }
+  const inside=pos>=lr.start-0.001&&pos<lr.end-0.001;
   loopApplySuspended=!inside;
-  if(inside){
-    const cur=segs.filter(sg=>pos>=sg.start-0.001&&pos<sg.end-0.001)
-      .sort((a,b)=>(a.end-a.start)-(b.end-b.start))[0];
-    if(cur) loopCurrentId=cur.id;
-  }
+  if(inside) loopCurrentId=lr.id;
   return loopApplySuspended;
 }
 function switchLoopToPosition(t,pos,fromSeek=true){
-  // 旧仕様（範囲外でループ範囲を切り替える）は廃止。ループ設定はキープし、適用だけ止める。
   if(sectionLoopSuppressed) return false;
   return updateLoopApplyForPosition(t,pos);
 }
-function followSelectionLoop(){ // ループ中は選択（複数選択含む）の変更に追随する
-  const t=selected(); if(!t||!loopIdsOf(t).length) return;
-  const ids=loopTargetIds(t); if(!ids.length) return;
-  if(JSON.stringify(loopIdsOf(t))!==JSON.stringify(ids)){
-    setLoopIds(t,ids,checkedMarkerIds.size>0);
-    if(!ids.includes(loopCurrentId)) loopCurrentId=ids[0];
-    applyEngineParams();
-    if(ids.length>=2) zoomToLoopSegments();
-    setStatus("ループ範囲を選択した"+ids.length+"セクションに変更しました。");
-  }
-  persist();
-}
+function followSelectionLoop(){ /* 選択とループ対象は別状態。選択変更ではループを追随させない */ }
 function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まるようにする
   const t=selected(); if(!t||!ms.length||!t.duration) return;
   const a=Math.min(...ms.map(m=>m.time)), b=Math.max(...ms.map(m=>markerEnd(t,m)));
@@ -2779,14 +2965,14 @@ function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まる�
 async function selectTrack(id,autoplay,opts={}){
   const t=tracks.find(x=>x.id===id); if(!t) return;
   const prev=selected();
-  if(prev && engine){ prev.settings.position=currentPos; }
+  if(prev && engine){ prev.settings.position=currentPos; if(prev.id!==id&&engine.playing){ engine.pause(); releaseWakeLock(); } }
   // 自動再生で進んだ曲は曲頭から開始し、セクションループは適用しない（設定は保持）。
   // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
   sectionLoopSuppressed=!!opts.fromAutoplay;
-  selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null;
+  selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
   renderTrackList(); refreshPlayer();
-  if(t.error){ setStatus(t.name+" は読み取れませんでした。他の曲を選んでください。"); return; }
+  if(t.error){ updatePlayButton(); setStatus(t.name+" は読み取れませんでした。ファイルを指定し直してください。"); return; }
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
   try{
@@ -2815,6 +3001,7 @@ function updateVideoVisibility(){
 function refreshPlayer(){
   const t=selected();
   $("nowTitle").textContent=t?t.name:"曲が選ばれていません";
+  const wn=$("waveNowTitle"); if(wn) wn.textContent=t?t.name:"曲が選ばれていません";
   const bn=$("bottomNowTitle"); if(bn) bn.textContent=t?t.name:"曲が選ばれていません";
   const v=$("videoEl");
   if(t&&t.isVideo&&t.url){ v.style.display="block"; if(v.src!==t.url)v.src=t.url; }
@@ -2825,8 +3012,8 @@ function refreshPlayer(){
 function updateControls(){
   const t=selected(), usable=!!(t&&!t.error&&!t.loading);
   $("bpmProNote").style.display=hasPaidAccess()?"none":"";
-  for(const id of ["backBtn","playBtn","fwdBtn","sectionLoopBtn","pitchDown","pitchUp","pitchResetBtn","speedDown","speedUp","speedResetBtn","speedRange","analyzeBtn","addMarkerBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","finishNextMarkerBtn","rangeConfirmBtn","rangeCancelBtn"])
-    $(id).disabled=!usable||(id==="analyzeBtn"&&analyzing);
+  for(const id of ["backBtn","playBtn","fwdBtn","pitchDown","pitchUp","pitchResetBtn","speedDown","speedUp","speedResetBtn","speedRange","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","finishNextMarkerBtn","rangeConfirmBtn","rangeCancelBtn"])
+    $(id).disabled=!usable;
   document.querySelectorAll("[data-cent]").forEach(b=>b.disabled=!usable);
   if(t){
     if(document.activeElement!==$("pitchInput")) $("pitchInput").value=t.settings.pitch;
@@ -2851,11 +3038,12 @@ function updateControls(){
   const sum=$("adjustSummary");
   if(sum) sum.textContent=t?((t.settings.pitch>0?"+":"")+t.settings.pitch+"半音・"+Math.round(t.settings.speed*100)+"%"):"0半音・100%";
   updatePlayButton();
+  if(typeof updateSectionCreateButtons==="function") updateSectionCreateButtons();
 }
 function updatePlayButton(){
   const playing=!!(engine&&engine.playing);
-  const b=$("playBtn"); b.textContent=playing?"■":"▶";
-  b.setAttribute("aria-label",playing?"停止":"再生");
+  const b=$("playBtn"); b.textContent=playing?"Ⅱ":"▶";
+  b.setAttribute("aria-label",playing?"一時停止":"再生");
 }
 async function play(){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
@@ -2869,6 +3057,7 @@ async function play(){
   preloadNextTrack();
   ensureClickTimer();
   engine.play();
+  requestWakeLock();
   syncVideo(true);
   updatePlayButton();
   setTimeout(()=>{
@@ -2881,6 +3070,7 @@ async function play(){
 }
 function pause(){
   stopScheduledClicks();
+  releaseWakeLock();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -2894,6 +3084,7 @@ function seekTo(sec,keepLoopState){
   if(!keepLoopState) updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   lastEnginePos=currentPos;
+  seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
   if(engine) engine.seek(currentPos);
   t.settings.position=currentPos; persist();
   syncVideo(true); drawWave(); updateTimeLabel();
@@ -2911,24 +3102,16 @@ function syncVideo(force){
 setInterval(()=>{ if(engine&&engine.playing) syncVideo(false); },400);
 let lastEnginePos=0, loopJumping=false, loopCurrentId=null; // 複数ループで今再生中のセクション（重なりでも取り違えない）
 function onEnginePosition(pos){
+  // seek直後に届く古い位置通知で表示・設定が巻き戻らないようにする
+  if(Date.now()<seekGuardUntil&&Math.abs(pos-seekGuardTarget)>0.6) return;
   const t0=selected();
-  if(t0&&engine&&engine.playing&&!loopJumping&&!sectionLoopSuppressed&&!loopApplySuspended){
-    const segs=loopSegments(t0);
-    if(segs.length>=2){
-      let idx=segs.findIndex(sg=>sg.id===loopCurrentId);
-      if(idx<0||pos<segs[idx].start-0.5||pos>segs[idx].end+1){
-        // 状態が無い/外れたときだけ位置から推定（開始が一番新しいセクション）
-        const inside=segs.map((sg,i)=>({sg,i})).filter(x=>pos>=x.sg.start-0.001&&pos<x.sg.end-0.001);
-        idx=inside.length?inside[inside.length-1].i:-1;
-        if(idx>=0) loopCurrentId=segs[idx].id;
-      }
-      if(idx>=0&&pos>=segs[idx].end-0.02){
-        const nxt=segs[(idx+1)%segs.length];
-        loopCurrentId=nxt.id;
-        loopJumping=true; seekTo(nxt.start,true); loopJumping=false;
-        pos=nxt.start;
-      }
-    }
+  // ループ中編集: 旧範囲の終端で折り返したら、新範囲へ切り替えて開始位置から
+  if(t0&&pendingLoopRange&&activeLoopRange&&pos<lastEnginePos-0.5
+     &&lastEnginePos>=activeLoopRange.end-1.0){
+    const next=pendingLoopRange;
+    activeLoopRange=next; pendingLoopRange=null;
+    if(engine) engine.setLoop(next.start,next.end);
+    if(Math.abs(pos-next.start)>0.05){ seekTo(next.start,true); pos=next.start; }
   }
   lastEnginePos=pos;
   currentPos=pos;
@@ -2941,19 +3124,30 @@ function onEnginePosition(pos){
 }
 function onEngineEnded(){
   const t=selected();
+  releaseWakeLock();
   if(t&&!sectionLoopSuppressed&&!loopApplySuspended){
-    const segs=loopSegments(t);
-    if(segs.length>=2){ loopCurrentId=segs[0].id; seekTo(segs[0].start,true); play(); return; }
-    if(segs.length===1){ seekTo(segs[0].start,true); play(); return; }
+    const lr=pendingLoopRange||loopRange(t);
+    if(lr){
+      activeLoopRange=Object.assign({trackId:t.id},lr); pendingLoopRange=null;
+      seekTo(lr.start,true); play(); return;
+    }
   }
   if(t){ t.settings.position=0; currentPos=0; persist(); }
   updatePlayButton(); drawWave(); updateTimeLabel();
   if(!autoPlayNext){ setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
   if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=true; seekTo(0,true); play(); return; }
   const i=tracks.findIndex(x=>x.id===selectedId);
-  let nxt=tracks.slice(i+1).find(x=>!x.error);
-  if(!nxt&&setlistLoopMode==="list") nxt=tracks.find(x=>!x.error);
-  if(nxt){ setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true}); }
+  let nxt=tracks[i+1]||null;
+  if(!nxt&&setlistLoopMode==="list") nxt=tracks[0]||null;
+  if(nxt){
+    if(nxt.error||nxt.loading){
+      // 未接続・エラー曲は飛ばさず、その曲で止めて選択状態にする
+      selectTrack(nxt.id,false,{fromAutoplay:true});
+      setStatus("次の曲「"+nxt.name+"」は読み取れませんでした。ファイルを指定し直してください。");
+      return;
+    }
+    setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true});
+  }
   else setStatus("セットリストの最後まで再生しました。");
 }
 function updateTimeLabel(){
@@ -3004,10 +3198,9 @@ function deleteMarkerById(id){
   const m=t.settings.markers.find(x=>x.id===id); if(!m) return;
   pushUndo("セクション削除");
   if(waveDeleteForId===id) waveDeleteForId=null;
+  const wasLoop=t.settings.loopId===id;
   t.settings.markers=t.settings.markers.filter(x=>x.id!==id);
-  checkedMarkerIds.delete(id); saveChecked(t);
-  const restLoop=loopIdsOf(t).filter(x=>x!==id);
-  setLoopIds(t,restLoop,restLoop.length?t.settings.loopChecked:false);
+  if(wasLoop){ setLoopIds(t,[]); sectionLoopSuppressed=false; loopApplySuspended=false; }
   if(selectedMarkerId===id) selectedMarkerId=null;
   persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
   setStatus("セクション「"+m.name+"」を削除しました。undoで戻せます。");
@@ -3390,18 +3583,22 @@ function zoomToSection(m){
 }
 function selectMarker(m){
   const t=selected(); if(!t||!m) return;
-  sectionLoopSuppressed=false; loopApplySuspended=false; // 手動でセクションを選んだら通常のセクション練習に戻る
+  // シングルタップは選択のみ。再生位置もループ対象も動かさない
   selectedMarkerId=m.id; selectionAnchorId=m.id;
-  checkedMarkerIds.clear(); saveChecked(t); // 単一選択に戻す
-  const ids=loopIdsOf(t);
-  if(ids.length&&!(ids.length===1&&ids[0]===m.id)){
-    setLoopIds(t,[m.id],false); loopCurrentId=m.id; // ループ中は選んだセクションへ切り替え
-    setStatus("ループを「"+m.name+"」に切り替えました。");
-  }
-  applyEngineParams();
-  seekTo(m.time,true); // 再生位置もセクション先頭へ（ループ切替済み）
-  zoomToSection(m);    // セクションを中心に拡大表示
-  persist(); renderMarkers();
+  renderMarkers(); drawWave();
+}
+async function playMarker(m){
+  const t=selected(); if(!t||!m) return;
+  selectedMarkerId=m.id; selectionAnchorId=m.id;
+  sectionLoopSuppressed=false;
+  const lr=loopRange(t);
+  loopApplySuspended=!!(lr&&lr.id!==m.id);
+  if(lr&&lr.id===m.id){ loopCurrentId=m.id; activeLoopRange=null; pendingLoopRange=null; }
+  seekTo(m.time,true);
+  applyEngineParams(true);
+  zoomToSection(m);
+  persist(); renderMarkers(); drawWave();
+  await play();
 }
 function setMarkerTime(m,time,announce=true){
   // 開始の変更。終了とは独立で、他のセクションと重なってよい
@@ -3421,8 +3618,9 @@ function setMarkerEnd(m,time,announce=true){
   if(announce) setStatus("セクション「"+m.name+"」の終了: "+fmtTimeInput(m.end));
 }
 function adjGridHtml(which){
-  const vals=[-10,-1,-0.1,0.1,1,10]; // 1行配置・隙間0
-  return '<span class="adjGrid">'+vals.map(d=>
+  const vals=[-10,-1,-0.1,0.1,1,10];
+  return '<span class="adjGrid">'+vals.map((d,i)=>
+    (i===3?'<span class="adjBaseLine" aria-hidden="true"></span>':"")+
     '<button type="button" data-adj="'+which+'" data-delta="'+d+'" title="'+Math.abs(d)+'秒'+(d>0?"進める":"戻す")+'">'+(d>0?"+":"")+d+'</button>').join("")+"</span>";
 }
 function renderMarkerPanel(){
@@ -3438,97 +3636,15 @@ function renderMarkerPanel(){
   $("editMarkerEnd").disabled=false;
   $("adjStart").innerHTML=adjGridHtml("start");
   $("adjEnd").innerHTML=adjGridHtml("end");
-  $("copyLenBtn").innerHTML="";
-  $("copyLenBtn").append("「"+m.name+"」の長さをコピー");
-  { const s=document.createElement("span"); s.className="proBadge"; s.textContent="Pro"; $("copyLenBtn").appendChild(s); }
-  { const k=document.createElement("kbd"); k.textContent="⌘⇧C"; $("copyLenBtn").appendChild(k); }
-  const pasteBtn=$("pasteLenBtn");
-  pasteBtn.disabled=hasPaidAccess()&&!copiedLength;
-  pasteBtn.innerHTML="";
-  pasteBtn.append(copiedLength?"長さを適用（"+copiedLength.name+"の "+fmtTimeInput(copiedLength.sec)+"）":"長さを適用");
-  { const s=document.createElement("span"); s.className="proBadge"; s.textContent="Pro"; pasteBtn.appendChild(s); }
-  { const k=document.createElement("kbd"); k.textContent="⌘⇧V"; pasteBtn.appendChild(k); }
-  $("copiedLenInfo").textContent=copiedLength?"":"先に別のセクションで「長さをコピー」してください";
-  const ts=$("timeSigSel"); if(document.activeElement!==ts) ts.value=t.settings.timeSig||"4/4";
-  const bi2=$("barsInput"); if(document.activeElement!==bi2) bi2.value=t.settings.bars||8;
-  ts.disabled=false; bi2.disabled=false; bi2.readOnly=!hasPaidAccess();
-  const paid=hasPaidAccess();
-  $("barsApplyBtn").disabled=paid&&!t.settings.bpm;
-  $("splitMarkerBtn").disabled=false;
-  $("barsInfo").textContent=!paid?"長さコピー／適用と小節数で終了を設定はProで使えます"
-    :!t.settings.bpm?"BPMを推定または指定すると、小節数で終了を設定できます"
-    :t.settings.bpm+" BPM・"+(t.settings.timeSig||"4/4")+" で計算します";
+  const sp=$("splitMarkerBtn"); if(sp) sp.disabled=false;
 }
-const checkedMarkerIds=new Set();
+const checkedMarkerIds=new Set(); // 旧設定互換のため残す（UIでは使わない）
 let bulkMode=false, checkedSyncKey=null;
-function ensureCheckedSync(t){
-  if(!t){ checkedMarkerIds.clear(); checkedSyncKey=null; return; }
-  if(checkedSyncKey===t.key) return;
-  checkedSyncKey=t.key;
-  checkedMarkerIds.clear();
-  const exist=new Set(t.settings.markers.map(m=>m.id));
-  let ids=Array.isArray(t.settings.checkedIds)?t.settings.checkedIds:[];
-  if(t.settings.loopChecked&&!ids.length) ids=loopIdsOf(t);
-  ids.filter(id=>exist.has(id)).forEach(id=>checkedMarkerIds.add(id));
-  t.settings.checkedIds=[...checkedMarkerIds];
-  if(checkedMarkerIds.size) bulkMode=true;
-}
-function saveChecked(t){ if(t) t.settings.checkedIds=[...checkedMarkerIds]; }
+function ensureCheckedSync(t){ checkedMarkerIds.clear(); checkedSyncKey=t?t.key:null; }
+function saveChecked(t){ if(t) t.settings.checkedIds=[]; }
 function updateMarkerCheckUI(){
-  const t=selected(), ms=sortedMarkers(t);
   const sp=$("splitMarkerBtn"); if(sp) sp.disabled=!selectedMarkerId;
-  const n=ms.filter(m=>checkedMarkerIds.has(m.id)).length;
-  const ca=$("markerCheckAll");
-  if(ca){ ca.checked=ms.length>0&&n===ms.length; ca.indeterminate=n>0&&n<ms.length; ca.disabled=!ms.length; }
-  const b=$("markerBulkDeleteBtn");
-  if(b){ b.disabled=n===0; b.textContent=n?"チェックした"+n+"件のセクションを削除":"チェックしたセクションを削除"; }
-  const mg=$("mergeCheckedBtn"); if(mg) mg.disabled=n<2;
-  const cc=$("copyCheckedLenBtn");
-  if(cc){
-    const run=checkedConsecutiveRun();
-    cc.disabled=hasPaidAccess()&&!run;
-    cc.textContent=run?("連続"+run.markers.length+"セクションの合計時間をコピー（"+fmtTimeInput(run.sec)+"）")
-      :"連続セクションの合計時間をコピー";
-    { const s=document.createElement("span"); s.className="proBadge"; s.textContent="Pro"; cc.appendChild(s); }
-  }
   updateSectionLoopButton();
-}
-function checkedConsecutiveRun(){
-  const t=selected(), ms=sortedMarkers(t);
-  const idx=ms.map((m,i)=>checkedMarkerIds.has(m.id)?i:-1).filter(i=>i>=0);
-  if(idx.length<2) return null;
-  for(let i=1;i<idx.length;i++) if(idx[i]!==idx[i-1]+1) return null; // 連続していない
-  const markers=idx.map(i=>ms[i]);
-  const sec=Math.round(markers.reduce((a,m)=>a+markerLen(t,m),0)*10)/10;
-  return {markers,sec};
-}
-function copyCheckedLength(){
-  if(!requirePaid("セクション長さのコピー／適用")) return;
-  const run=checkedConsecutiveRun();
-  if(!run){ setStatus("連続したセクションを2つ以上選択してください。"); return; }
-  copiedLength={sec:run.sec,name:run.markers[0].name+"〜"+run.markers[run.markers.length-1].name+"（"+run.markers.length+"セクション）"};
-  renderMarkerPanel();
-  setStatus("連続"+run.markers.length+"セクションの合計 "+fmtTimeInput(run.sec)+" をコピーしました。別のセクションを選んで「長さを適用」してください。");
-}
-function deleteCheckedMarkers(){
-  const t=selected(); if(!t) return;
-  const ms=sortedMarkers(t);
-  const targets=ms.filter(m=>checkedMarkerIds.has(m.id));
-  if(!targets.length) return;
-  pushUndo("セクション一括削除");
-  const ids=new Set(targets.map(m=>m.id));
-  const selIndex=ms.findIndex(m=>m.id===selectedMarkerId);
-  t.settings.markers=t.settings.markers.filter(m=>!ids.has(m.id));
-  const restLoop=loopIdsOf(t).filter(id=>!ids.has(id));
-  setLoopIds(t,restLoop,restLoop.length?t.settings.loopChecked:false);
-  if(selectedMarkerId&&ids.has(selectedMarkerId)){
-    const rest=sortedMarkers(t);
-    const next=rest.find(m=>ms.indexOf(m)>selIndex)||rest[rest.length-1]||null;
-    selectedMarkerId=next?next.id:null;
-  }
-  targets.forEach(m=>checkedMarkerIds.delete(m.id)); saveChecked(t);
-  persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
-  setStatus("チェックした"+targets.length+"件のセクションを削除しました。undoで戻せます。");
 }
 function splitSelectedMarker(){
   const t=selected(), m=selectedMarker(); if(!t||!m) return;
@@ -3550,23 +3666,6 @@ function splitSelectedMarker(){
   persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
   setStatus("「"+m.name+"」を "+fmtTimeInput(pos)+" で分割し、「"+name+"」を作りました。undoで戻せます。");
 }
-function mergeCheckedMarkers(){
-  const t=selected(); if(!t) return;
-  if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
-    requirePaid("セクションを"+(FREE_SECTION_LIMIT+1)+"つ以上作ること"); return;
-  }
-  const ms=sortedMarkers(t).filter(m=>checkedMarkerIds.has(m.id));
-  if(ms.length<2){ setStatus("セクションを作成する範囲を2つ以上チェックしてください（「一括操作」で表示）。"); return; }
-  pushUndo("チェックした範囲でセクションを作成");
-  const start=Math.min(...ms.map(m=>m.time));
-  const end=Math.max(...ms.map(m=>markerEnd(t,m)));
-  const name=ms[0].name+"〜"+ms[ms.length-1].name;
-  const merged={id:nextMarkerId++,time:Math.round(start*10)/10,end:Math.round(end*10)/10,name,auto:false};
-  t.settings.markers.push(merged);
-  selectedMarkerId=merged.id;
-  persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
-  setStatus("チェックした"+ms.length+"セクションの範囲で「"+name+"」を作りました（元のセクションは残ります）。undoで戻せます。");
-}
 function newSetlist(){
   if((tracks.length||(saved.order&&saved.order.length))&&
      !confirm("新しいセットリストを作りますか？今の曲一覧は空になります（保存済みの曲ごとの設定は残るので、同じファイルを入れ直すと復元されます）。")) return;
@@ -3574,7 +3673,7 @@ function newSetlist(){
   for(const t of tracks) if(t.url) URL.revokeObjectURL(t.url);
   for(const t of tracks) releaseTrackBuffer(t);
   tracks.length=0; selectedId=null; selectedMarkerId=null; currentPos=0; waveView=null; loopCurrentId=null; setCurrentLibraryId(null); pendingSection=null; rangeSelection=null;
-  checkedMarkerIds.clear(); checkedSyncKey=null;
+  checkedMarkerIds.clear(); checkedSyncKey=null; releaseWakeLock();
   saved.order=[]; $("setlistName").value="";
   persist(); renderTrackList(); refreshPlayer(); updateSavedNote();
   setStatus("新しいセットリストを作りました。曲を追加してください。");
@@ -3588,66 +3687,44 @@ function updateStickyOffsets(){
   document.documentElement.style.setProperty("--sectionStickyTop",sectionTop+"px");
   document.documentElement.style.setProperty("--markerPanelTop",(sectionTop+head.offsetHeight+6)+"px");
 }
+const lastMarkerTapAt=new Map();
 function renderMarkers(){
   const t=selected(), ul=$("markerList");
-  ensureCheckedSync(t);
-  ul.classList.toggle("bulk-on",bulkMode);
-  $("markerBulkRow").classList.toggle("bulk-on",bulkMode);
-  const bt=$("bulkToggleBtn"); if(bt) bt.setAttribute("aria-pressed",bulkMode?"true":"false");
   ul.innerHTML="";
   const ms=sortedMarkers(t);
   $("markerEmpty").style.display=ms.length?"none":"block";
+  const lr=t?loopRange(t):null;
+  const held=loopIsHeld(t);
   ms.forEach((m,i)=>{
     const li=document.createElement("li");
-    if(loopIdsOf(t).includes(m.id)) li.classList.add("looping");
+    if(lr&&lr.id===m.id) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
-    if(checkedMarkerIds.has(m.id)) li.classList.add("checked");
-    li.title=isIOSDevice()?"タップで選択して、そのセクションの開始位置から再生します。":"クリックで選択して、そのセクションの開始位置から再生します。Shift+クリックで範囲選択、⌘+クリックで個別追加できます。";
-    li.addEventListener("click",(e)=>{
-      if(e.shiftKey){ // 選択中（アンカー）からクリック先まで範囲選択
-        const anchorId=selectionAnchorId??selectedMarkerId;
-        const ai=ms.findIndex(x=>x.id===anchorId);
-        const [a,b]=ai<0?[i,i]:[Math.min(ai,i),Math.max(ai,i)];
-        checkedMarkerIds.clear();
-        ms.slice(a,b+1).forEach(x=>checkedMarkerIds.add(x.id));
-        selectedMarkerId=m.id;
-        saveChecked(t); followSelectionLoop();
-        zoomToMarkers(ms.slice(a,b+1));
-        persist(); renderMarkers(); drawWave();
-        setStatus((b-a+1)+"セクションを選択しました。");
-      }else if(e.metaKey||e.ctrlKey){ // 離れたセクションの個別追加／解除
-        if(checkedMarkerIds.has(m.id)) checkedMarkerIds.delete(m.id);
-        else{
-          if(!checkedMarkerIds.size&&selectedMarkerId&&selectedMarkerId!==m.id)
-            checkedMarkerIds.add(selectedMarkerId);
-          checkedMarkerIds.add(m.id);
-        }
-        selectedMarkerId=m.id; selectionAnchorId=m.id;
-        saveChecked(t); followSelectionLoop();
-        const sel=ms.filter(x=>checkedMarkerIds.has(x.id));
-        if(sel.length>=2) zoomToMarkers(sel);
-        persist(); renderMarkers(); drawWave();
-        setStatus(sel.length?sel.length+"セクションを選択しました。":"複数選択を解除しました。");
-      }else{ selectMarker(m); play(); }
+    li.title=isIOSDevice()?"タップで選択、ダブルタップで開始位置から再生":"クリックで選択、ダブルクリックで開始位置から再生";
+    li.addEventListener("click",()=>{
+      const now=Date.now();
+      if(lastMarkerTapAt.has(m.id)&&now-lastMarkerTapAt.get(m.id)<450){
+        lastMarkerTapAt.delete(m.id); playMarker(m); return;
+      }
+      lastMarkerTapAt.set(m.id,now);
+      selectMarker(m);
     });
-    const check=document.createElement("input"); check.type="checkbox"; check.className="markerCheck";
-    check.checked=checkedMarkerIds.has(m.id);
-    check.title="一括削除・複数セクションループの対象にする";
-    check.setAttribute("aria-label","セクション「"+m.name+"」をチェックする");
-    check.addEventListener("click",(e)=>e.stopPropagation());
-    check.addEventListener("change",()=>{
-      if(check.checked) checkedMarkerIds.add(m.id); else checkedMarkerIds.delete(m.id);
-      li.classList.toggle("checked",check.checked);
-      saveChecked(t); persist();
-      followSelectionLoop();
-      updateMarkerCheckUI();
-    });
+    li.addEventListener("dblclick",(e)=>{ e.preventDefault(); playMarker(m); });
+    const loopBtn=document.createElement("button");
+    loopBtn.type="button";
+    const isLoop=!!(lr&&lr.id===m.id);
+    loopBtn.className="loopIconBtn"+(isLoop?(held?" loop-held":" loop-on"):"");
+    loopBtn.textContent="↻";
+    loopBtn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
+    loopBtn.setAttribute("aria-label","セクション「"+m.name+"」のループ"+(isLoop?(held?"（設定あり・今は無効）":"中"):"なし"));
+    loopBtn.title=isLoop?(held?"ループ設定あり（今は無効）。タップで解除":"ループ中。タップで解除"):"タップでこのセクションをループ";
+    loopBtn.addEventListener("click",(e)=>{ e.stopPropagation(); toggleMarkerLoop(m); });
     const dot=document.createElement("span"); dot.className="dot"; dot.style.background=markerColor(m.name);
     const num=document.createElement("span"); num.textContent=(i+1)+".";
     const nameInp=document.createElement("input"); nameInp.type="text"; nameInp.className="markerNameInput";
     nameInp.value=m.name; nameInp.setAttribute("aria-label","セクション名");
     nameInp.title="セクション名（ここで修正できます）";
     nameInp.addEventListener("click",(e)=>e.stopPropagation());
+    nameInp.addEventListener("focus",()=>{ selectedMarkerId=m.id; });
     nameInp.addEventListener("change",()=>{
       const v=nameInp.value.trim();
       if(!v||v===m.name){ nameInp.value=m.name; return; }
@@ -3656,9 +3733,12 @@ function renderMarkers(){
       persist(); renderMarkers(); drawWave();
     });
     const label=document.createElement("span"); label.className="markerTime";
-    label.textContent=fmtTimeInput(m.time)+"〜"+fmtTimeInput(markerEnd(t,m))
-      +(loopIdsOf(t).includes(m.id)?"　ループ中":"");
-    li.append(check,dot,num,nameInp,label);
+    label.textContent=fmtTimeInput(m.time)+"〜"+fmtTimeInput(markerEnd(t,m));
+    const del=document.createElement("button");
+    del.type="button"; del.className="markerDeleteRowBtn"; del.textContent="削除";
+    del.setAttribute("aria-label","セクション「"+m.name+"」を削除");
+    del.addEventListener("click",(e)=>{ e.stopPropagation(); deleteMarkerById(m.id); });
+    li.append(loopBtn,dot,num,nameInp,label,del);
     ul.appendChild(li);
   });
   updateMarkerCheckUI();
@@ -3676,14 +3756,15 @@ function updateSectionCreateButtons(){
   show("finishNextMarkerBtn",pending);
   show("rangeConfirmBtn",range);
   show("rangeCancelBtn",range);
-  const hint=$("markerHint");
-  if(hint){
-    hint.textContent=pending
-      ?"作成中: "+fmtTimeInput(pendingSection.start)+" から。「終了」で確定、「終了して次へ」で続けて作れます。"
-      :range
-      ?"範囲選択中: "+fmtTimeInput(rangeSelection.start)+"〜"+fmtTimeInput(rangeSelection.end)+"。「セクションにする」で確定します。"
-      :"波形の開始・終了線はドラッグで移動できます。波形を長押ししてなぞると範囲選択できます。";
+  const add=$("addMarkerBtn");
+  const limit=!hasPaidAccess()&&t&&t.settings.markers.length>=FREE_SECTION_LIMIT&&!pending&&!range;
+  if(add){
+    add.disabled=!t||!!t.error||!!t.loading||limit;
+    add.classList.toggle("limit-reached",!!limit);
+    add.title=limit?"セクションは2個まで。Proで無制限":"";
   }
+  const note=$("sectionFreeNote");
+  if(note) note.style.display=limit?"":"none";
 }
 function nextSectionName(t){
   const used=new Set(t.settings.markers.map(m=>m.name));
@@ -3772,40 +3853,68 @@ function addManualMarker(){
 /* ---------- セクション操作のundo/redo ---------- */
 let undoStack=[], redoStack=[];
 function markerSnapshot(t){
-  return {key:t.key,markers:JSON.parse(JSON.stringify(t.settings.markers)),
-    loopId:t.settings.loopId,loopIds:loopIdsOf(t),loopChecked:!!t.settings.loopChecked,checkedIds:[...(t.settings.checkedIds||[])],selectedMarkerId};
+  return {type:"marker",key:t.key,markers:JSON.parse(JSON.stringify(t.settings.markers)),
+    loopId:t.settings.loopId||null,selectedMarkerId};
 }
-function pushUndo(label){
-  const t=selected(); if(!t) return;
-  undoStack.push(Object.assign(markerSnapshot(t),{label}));
+function pushUndoEntry(entry){
+  undoStack.push(entry);
   if(undoStack.length>50) undoStack.shift();
   redoStack=[];
   updateUndoButton();
+}
+function pushUndo(label){
+  const t=selected(); if(!t) return;
+  pushUndoEntry(Object.assign(markerSnapshot(t),{label}));
 }
 function updateUndoButton(){ const b=$("undoBtn"); if(b)b.disabled=!undoStack.length; const r=$("redoBtn"); if(r)r.disabled=!redoStack.length; }
 function applyMarkerSnapshot(snap){
   const t=tracks.find(x=>x.key===snap.key); if(!t) return false;
   t.settings.markers=JSON.parse(JSON.stringify(snap.markers));
-  setLoopIds(t,Array.isArray(snap.loopIds)?snap.loopIds:(snap.loopId?[snap.loopId]:[]),!!snap.loopChecked);
-  t.settings.checkedIds=Array.isArray(snap.checkedIds)?[...snap.checkedIds]:[];
-  checkedSyncKey=null; loopCurrentId=null;
+  setLoopIds(t,snap.loopId?[snap.loopId]:[]);
+  sectionLoopSuppressed=false; loopApplySuspended=false; loopCurrentId=null;
+  activeLoopRange=null; pendingLoopRange=null;
   if(selectedId!==t.id) selectTrack(t.id,false);
   selectedMarkerId=snap.selectedMarkerId;
-  persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
+  persist(); applyEngineParams(true); renderMarkers(); renderTrackList(); drawWave();
+  return true;
+}
+function restoreDeletedTrack(entry){
+  const t=entry.track;
+  if(tracks.some(x=>x.key===t.key)) return false;
+  t.buffer=null; t.decodePromise=null;
+  t.url=t.isVideo&&t.file?URL.createObjectURL(t.file):null;
+  tracks.splice(clamp(entry.index,0,tracks.length),0,t);
+  if(entry.savedTrack) saved.tracks[t.key]=JSON.parse(JSON.stringify(entry.savedTrack));
+  saved.order=entry.savedOrder&&entry.savedOrder.length?[...entry.savedOrder]:tracks.map(x=>x.key);
+  persist(); renderTrackList(); updateSavedNote();
+  if(entry.wasSelected){
+    selectTrack(t.id,false).then(()=>{ currentPos=entry.position||0; seekTo(currentPos,true); });
+  }
   return true;
 }
 function undoMarkers(){
   const snap=undoStack.pop(); if(!snap) return;
-  const t=tracks.find(x=>x.key===snap.key);
-  if(t) redoStack.push(Object.assign(markerSnapshot(t),{label:snap.label}));
-  if(applyMarkerSnapshot(snap)) setStatus("undoしました（"+snap.label+"）。");
+  if(snap.type==="track-delete"){
+    redoStack.push(snap);
+    if(restoreDeletedTrack(snap)) setStatus("undoしました（曲の削除）。");
+  }else{
+    const t=tracks.find(x=>x.key===snap.key);
+    if(t) redoStack.push(Object.assign(markerSnapshot(t),{label:snap.label}));
+    if(applyMarkerSnapshot(snap)) setStatus("undoしました（"+snap.label+"）。");
+  }
   updateUndoButton();
 }
 function redoMarkers(){
   const snap=redoStack.pop(); if(!snap) return;
-  const t=tracks.find(x=>x.key===snap.key);
-  if(t) undoStack.push(Object.assign(markerSnapshot(t),{label:snap.label}));
-  if(applyMarkerSnapshot(snap)) setStatus("やり直しました（"+snap.label+"）。");
+  if(snap.type==="track-delete"){
+    undoStack.push(snap);
+    deleteTrack(snap.track.id,{fromUndo:true});
+    setStatus("やり直しました（曲の削除）。");
+  }else{
+    const t=tracks.find(x=>x.key===snap.key);
+    if(t) undoStack.push(Object.assign(markerSnapshot(t),{label:snap.label}));
+    if(applyMarkerSnapshot(snap)) setStatus("やり直しました（"+snap.label+"）。");
+  }
   updateUndoButton();
 }
 /* ---------- セクションループ ---------- */
@@ -3817,102 +3926,50 @@ function currentSectionMarker(t){
   for(const m of ms){ if(m.time<=currentPos+0.001) cur=m; }
   return cur;
 }
-function toggleSectionLoop(){ // ループはON/OFFのみ。対象は選択中セクション（複数選択時は順番に）
-  const t=selected(); if(!t) return;
-  if((sectionLoopSuppressed||loopApplySuspended)&&loopIdsOf(t).length){
-    // 無効化されていた設定を有効に戻す（設定は消さない）
-    sectionLoopSuppressed=false; loopApplySuspended=false;
-    const segs=loopSegments(t); loopCurrentId=segs.length?segs[0].id:null;
-    persist(); applyEngineParams(); renderMarkers(); drawWave();
-    setStatus("セクションループを有効にしました（"+segs.map(sg=>sg.name).join(" → ")+"）。");
-    return;
-  }
-  sectionLoopSuppressed=false; loopApplySuspended=false;
-  if(loopIdsOf(t).length){
-    pushUndo("セクションループ切替");
-    setLoopIds(t,[],false); loopCurrentId=null;
-    setStatus("セクションループを解除しました。");
+function toggleMarkerLoop(m){
+  const t=selected(); if(!t||!m) return;
+  pushUndo("セクションループ切替");
+  if(t.settings.loopId===m.id){
+    setLoopIds(t,[]); sectionLoopSuppressed=false; loopApplySuspended=false;
+    setStatus("「"+m.name+"」のループを解除しました。");
   }else{
-    const ids=loopTargetIds(t);
-    if(!ids.length){ setStatus("セクションがありません。セクション推定するか、Mキーでセクションを追加してください。"); return; }
-    pushUndo("セクションループ切替");
-    setLoopIds(t,ids,checkedMarkerIds.size>0);
-    const segs=loopSegments(t);
-    loopCurrentId=segs.length?segs[0].id:null;
-    setStatus(segs.length>=2
-      ? "選択した"+segs.length+"セクションを順番にループします（"+segs.map(sg=>sg.name).join(" → ")+"）。"
-      : "「"+segs[0].name+"」のセクションをループします。");
-    applyEngineParams();
-    if(segs.length>=2) seekTo(segs[0].start,true); // 複数ループは先頭セクションから
-    else if(segs.length&&!segs.some(sg=>currentPos>=sg.start-0.001&&currentPos<sg.end-0.001))
-      seekTo(segs[0].start,true);
-    if(segs.length>=2) zoomToLoopSegments();
+    setLoopIds(t,[m.id]);
+    sectionLoopSuppressed=false;
+    activeLoopRange=null; pendingLoopRange=null;
+    updateLoopApplyForPosition(t,currentPos); // 再生位置は動かさない。範囲外なら設定保持（薄青）
+    setStatus(loopApplySuspended
+      ?"「"+m.name+"」のループを設定しました。今の位置では無効で、セクションを選んで再生すると有効になります。"
+      :"「"+m.name+"」をループします。");
   }
-  persist(); applyEngineParams(); renderMarkers(); drawWave();
+  persist(); applyEngineParams(true); renderMarkers(); drawWave();
+}
+function toggleSectionLoop(){
+  const t=selected(); if(!t) return;
+  const m=selectedMarker()||currentSectionMarker(t);
+  if(!m){ setStatus("セクションがありません。＋セクションを追加で作ってください。"); return; }
+  // Lキーは行左アイコンと同じON/OFF・切替（再生位置は動かさない）
+  toggleMarkerLoop(m);
 }
 function updateSectionLoopButton(){
-  const t=selected();
-  const segs=t?loopSegments(t):[];
-  const btn=$("sectionLoopBtn");
-  const active=segs.length&&!sectionLoopSuppressed&&!loopApplySuspended;
-  if(btn){
-    btn.setAttribute("aria-pressed",active?"true":"false");
-    btn.innerHTML=(active?"ループ ON":"ループ OFF")+"<kbd>L</kbd>";
-  }
-  const ls=$("loopStatus");
-  if(ls) ls.textContent=sectionLoopSuppressed&&segs.length
-    ?"セクションループ設定あり（自動再生中は無効）"
-    :(loopApplySuspended&&segs.length?"セクションループ設定あり（今の位置では無効）"
-    :(segs.length>=2?"ループ中: "+segs.map(sg=>sg.name).join(" → ")+"（"+segs.length+"セクション）"
-    :(segs.length===1?"ループ中: "+segs[0].name:"ループなし")));
-}
-function zoomToLoopSegments(){
-  const t=selected(), segs=loopSegments(t);
-  if(!t||segs.length<2) return;
-  const a=segs[0].start, b=segs[segs.length-1].end;
-  const pad=Math.max(1,(b-a)*0.05);
-  zoomWave(a-pad,b+pad); // 複数セクションループの全体が収まる波形表示
+  // ループ状態は各セクション行左のアイコンで表示する
+  const t=selected(), lr=t?loopRange(t):null, held=loopIsHeld(t);
+  document.querySelectorAll("#markerList li").forEach((li,i)=>{
+    const ms=sortedMarkers(t), m=ms[i]; if(!m) return;
+    const btn=li.querySelector(".loopIconBtn"); if(!btn) return;
+    const isLoop=!!(lr&&lr.id===m.id);
+    btn.className="loopIconBtn"+(isLoop?(held?" loop-held":" loop-on"):"");
+    btn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
+  });
 }
 function clearLoop(){
   const t=selected(); if(!t||!loopIdsOf(t).length) return;
   pushUndo("ループ解除");
-  setLoopIds(t,[],false); loopCurrentId=null;
-  persist(); applyEngineParams(); renderMarkers(); drawWave();
+  setLoopIds(t,[]); sectionLoopSuppressed=false; loopApplySuspended=false;
+  persist(); applyEngineParams(true); renderMarkers(); drawWave();
   setStatus("ループを解除しました。");
 }
 /* ---------- セクションの長さコピペ・小節数指定 ---------- */
-let copiedLength=null; // {sec,name}
-function copySectionLength(){
-  if(!requirePaid("セクション長さのコピー／適用")) return;
-  const t=selected(), m=selectedMarker(); if(!t||!m) return;
-  copiedLength={sec:markerLen(t,m),name:m.name};
-  renderMarkerPanel();
-  setStatus("「"+m.name+"」の長さ "+fmtTimeInput(copiedLength.sec)+" をコピーしました。別のセクションを選んで「長さを適用」してください。");
-}
-function setSectionLength(sec,how){
-  const t=selected(), m=selectedMarker(); if(!t||!m) return;
-  const target=m.time+sec;
-  setMarkerEnd(m,target,false); // undo・保存込み。曲末で切り詰められる
-  const actual=markerLen(t,m);
-  setStatus("「"+m.name+"」の長さを "+fmtTimeInput(actual)+" に設定しました（"+how+"）。"
-    +(target>t.duration+0.001?" 曲の終わりで止めています。":"")
-    +" undoで戻せます。");
-}
-function pasteSectionLength(){
-  if(!requirePaid("セクション長さのコピー／適用")) return;
-  if(!copiedLength){ setStatus("先に別のセクションで「長さをコピー」してください。"); return; }
-  setSectionLength(copiedLength.sec,"「"+copiedLength.name+"」の長さを適用");
-}
-function applyBarsLength(){
-  if(!requirePaid("小節数で終了を設定すること")) return;
-  const t=selected(), m=selectedMarker(); if(!t||!m) return;
-  if(!t.settings.bpm){ setStatus("先にBPMを推定するか、手動で指定してください。"); return; }
-  const bars=clamp(Math.round(parseFloat($("barsInput").value)||0),1,64);
-  const sig=(t.settings.timeSig||"4/4").split("/").map(Number);
-  const secPerBar=sig[0]*(4/sig[1])*60/t.settings.bpm; // BPMは4分音符基準
-  t.settings.bars=bars;
-  setSectionLength(bars*secPerBar,bars+"小節・"+(t.settings.timeSig||"4/4")+"・"+t.settings.bpm+" BPM");
-}
+let copiedLength=null; // 廃止済み（旧テスト互換のため変数だけ残す）
 /* ---------- テンポ判別 ---------- */
 async function estimateBpm(buffer){
   // アタックの強さ（オンセット包絡）の周期を自己相関で探す。40〜220 BPM。
@@ -3995,7 +4052,7 @@ function exportSettings(){
   const data={app:"yoshu",version:3,exportedAt:new Date().toISOString(),
     setlistName:saved.setlistName,order:saved.order,tracks:saved.tracks,pitchEngine:"bungee",setlistLoopMode,autoPlayNext,continuous:autoPlayNext};
   downloadJson(data,settingsFileName());
-  setStatus("設定を書き出しました。音源ファイルそのものは含まれていません。");
+  setStatus("設定ファイル（.yoshu）を書き出しました。音源ファイルそのものは含まれていません。");
 }
 /* 音源込み設定の読み込み互換（書き出しは廃止。渡すときはフォルダごと圧縮） */
 function base64ToFile(name,type,b64){
@@ -4060,7 +4117,7 @@ async function importSettings(file){
 let areaTab="setlist";
 function openSettingsDrawer(){
   document.body.classList.add("settings-drawer-open");
-  const b=$("settingsTabBtn"); if(b) b.setAttribute("aria-selected","true");
+  for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const b=$(id); if(b) b.setAttribute("aria-selected","true"); }
   if(window.innerWidth<=600){ areaTab="settings"; document.body.dataset.tab="settings";
     document.querySelectorAll("[data-tab-btn]").forEach(x=>
       x.setAttribute("aria-selected",x.dataset.tabBtn==="settings"?"true":"false")); }
@@ -4070,7 +4127,7 @@ function openSettingsDrawer(){
 function closeSettingsDrawer(){
   document.body.classList.remove("settings-drawer-open");
   document.body.classList.remove("settings-open");
-  const b=$("settingsTabBtn"); if(b) b.setAttribute("aria-selected","false");
+  for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const b=$(id); if(b) b.setAttribute("aria-selected","false"); }
   if(window.innerWidth<=600&&areaTab==="settings") setAreaTab("setlist");
   updateBottomBarHeight(); updateVideoVisibility(); drawWave();
 }
@@ -4085,7 +4142,7 @@ function setAreaTab(name){
   document.body.dataset.tab=name;
   document.body.classList.remove("settings-open");
   document.body.classList.remove("settings-drawer-open");
-  const sb=$("settingsTabBtn"); if(sb) sb.setAttribute("aria-selected","false");
+  for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const sb=$(id); if(sb) sb.setAttribute("aria-selected","false"); }
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
     b.setAttribute("aria-selected",b.dataset.tabBtn===name?"true":"false"));
   updateBottomBarHeight(); updateVideoVisibility(); drawWave();
@@ -4112,7 +4169,7 @@ function toggleAdjust(){
   const open=bar.classList.toggle("adjust-open");
   const tg=$("adjustToggleBtn");
   if(tg){ tg.setAttribute("aria-expanded",open?"true":"false");
-    tg.textContent=open?"ピッチ・速度 ∧":"ピッチ・速度 ∨";
+    tg.textContent=open?"ピッチ・速度 ∨":"ピッチ・速度 ^";
     tg.setAttribute("aria-label",open?"ピッチ・速度の調整を閉じる":"ピッチ・速度の調整を開く"); }
   updateBottomBarHeight(); drawWave();
 }
@@ -4145,28 +4202,42 @@ function jumpMarker(dir){
 }
 async function playTrackById(id){
   unlockAudioSync();
-  if(id===selectedId){ await play(); return; }
-  await selectTrack(id,true);
+  const t=tracks.find(x=>x.id===id); if(!t) return;
+  if(id!==selectedId) await selectTrack(id,false);
+  if(t.error){ setStatus(t.name+" は読み取れませんでした。ファイルを指定し直してください。"); return; }
+  sectionLoopSuppressed=false;
+  updateLoopApplyForPosition(t,0);
+  seekTo(0,true);
+  applyEngineParams(true);
+  await play();
 }
-
 /* ---------- 次の曲へ自動再生・セットリストのループ切り替え ---------- */
-const SETLIST_LOOP_LABELS={off:"↻ ループ: なし",list:"↻ ループ: 全曲",one:"↻1 ループ: 1曲"};
+const SETLIST_LOOP_LABELS={off:"ループなし",list:"全曲ループ",one:"1曲ループ"};
 function playbackNote(){
-  if(!autoPlayNext) return "曲が終わったら止まります（ループ設定は保持され、自動再生をONに戻すと復帰します）";
+  if(!autoPlayNext) return "曲が終わったら止まります（ループ設定は保持されます）";
   if(setlistLoopMode==="list") return "次の曲へ進み、最後の曲のあと最初の曲へ戻って繰り返します";
   if(setlistLoopMode==="one") return "今の曲を繰り返します";
   return "次の曲へ進み、最後で止まります";
 }
 function updatePlaybackSwitches(){
   const ab=$("autoPlayBtn");
-  if(ab){ ab.textContent="次の曲へ自動再生: "+(autoPlayNext?"ON":"OFF");
-    ab.setAttribute("aria-pressed",autoPlayNext?"true":"false"); }
+  if(ab){
+    ab.setAttribute("aria-pressed",autoPlayNext?"true":"false");
+    ab.setAttribute("aria-checked",autoPlayNext?"true":"false");
+    const knob=ab.querySelector(".switchKnob");
+    if(knob) knob.textContent=autoPlayNext?"▶":"❚❚";
+  }
   const btn=$("setlistLoopBtn");
-  if(btn){ btn.textContent=SETLIST_LOOP_LABELS[setlistLoopMode];
-    btn.setAttribute("aria-pressed",setlistLoopMode!=="off"?"true":"false"); }
-  const note=$("setlistLoopNote"); if(note) note.textContent=playbackNote();
+  if(btn){
+    btn.classList.toggle("loop-all",setlistLoopMode==="list");
+    btn.classList.toggle("loop-one",setlistLoopMode==="one");
+    btn.classList.toggle("autoplay-off",!autoPlayNext);
+    btn.setAttribute("aria-pressed",setlistLoopMode!=="off"?"true":"false");
+    btn.setAttribute("aria-label",SETLIST_LOOP_LABELS[setlistLoopMode]);
+    btn.title="ループ再生の切り替え（なし／全曲／1曲）。現在: "+SETLIST_LOOP_LABELS[setlistLoopMode];
+  }
 }
-function updateSetlistLoopButton(){ updatePlaybackSwitches(); } // 旧名互換
+function updateSetlistLoopButton(){ updatePlaybackSwitches(); }
 function toggleAutoPlay(){
   autoPlayNext=!autoPlayNext;
   updatePlaybackSwitches(); persist();
@@ -4174,17 +4245,15 @@ function toggleAutoPlay(){
 }
 function cycleSetlistLoopMode(){
   setlistLoopMode=setlistLoopMode==="off"?"list":setlistLoopMode==="list"?"one":"off";
-  // セットリスト側を操作したらセクションループは解除する
   sectionLoopSuppressed=false;
   const t=selected();
   if(t&&loopIdsOf(t).length){
-    setLoopIds(t,[],false); loopCurrentId=null;
-    applyEngineParams(); renderMarkers(); drawWave();
+    setLoopIds(t,[]); loopApplySuspended=false;
+    applyEngineParams(true); renderMarkers(); drawWave();
   }
   updatePlaybackSwitches(); persist();
-  setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode].replace(/^↻1?\s*/,"")+"（"+playbackNote()+"）");
+  setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode]+"（"+playbackNote()+"）");
 }
-
 /* ---------- クリック再生（Pro） ---------- */
 const clickState={timer:null,scheduled:new Map(),count:0};
 function clickBeatInterval(t){ return t&&t.settings.bpm?60/t.settings.bpm:0; }
@@ -4265,9 +4334,8 @@ function renderRecentList(){
   const ul=$("recentList"); if(!ul) return;
   ul.innerHTML="";
   const note=$("recentNote");
-  if(note) note.textContent=recentSetlists.length
-    ?(hasPaidAccess()?"選ぶとその資料フォルダを開きます。":"最近開いたセットリストはProで使えます。")
-    :"資料フォルダを開くと、ここに履歴が残ります。";
+  if(note) note.textContent=recentSetlists.length&&!hasPaidAccess()
+    ?"最近開いたセットリストは、Proで制限が外れて使えます。":"";
   recentSetlists.forEach((r,i)=>{
     const li=document.createElement("li");
     const btn=document.createElement("button"); btn.type="button";
@@ -4357,7 +4425,7 @@ function renderPrevSettingsList(){
     btn.textContent=(i===0?"最新（既定）: ":"")+(c.snap.setlistName||"（名前なし）")+
       "／"+(c.snap.dirName||"")+"／"+new Date(c.snap.savedAt).toLocaleDateString("ja-JP")+
       "／セクション"+((sv.markers||[]).length)+"／ピッチ"+(sv.pitch>0?"+":"")+(sv.pitch||0)+"半音"+
-      "／速度"+Math.round((sv.speed||1)*100)+"%"+(sv.bpm?"／"+sv.bpm+" BPM":"");
+      "／速度"+Math.round((sv.speed||1)*100)+"%";
     btn.addEventListener("click",()=>applyPrevSettings(c));
     li.appendChild(btn); ul.appendChild(li);
   });
@@ -4483,6 +4551,11 @@ function setCurrentLibraryId(id){
     else localStorage.removeItem("yoshu-current-setlist-id");
   }catch(e){}
   updateSaveDest();
+  updateSaveSetlistButton();
+}
+function updateSaveSetlistButton(){
+  const b=document.getElementById("saveSetlistBtn"); if(!b) return;
+  b.textContent=currentLibraryId?"保存済み（自動保存）":"このセットリストを保存";
 }
 function opfsAvailable(){ return !!(navigator.storage&&navigator.storage.getDirectory); }
 async function libraryRoot(create){
@@ -4555,11 +4628,10 @@ function renderLibraryList(){
   }
   if(note){
     note.textContent=!opfsAvailable()
-      ?"このブラウザではセットリスト保存（OPFS）が使えません。"
-      :hasPaidAccess()
-        ?"選んで「開く」と復元します。音源はこのブラウザの中に保存され、ファイルAppからは見えません。外へ出すときは音源込みZIPを書き出してください。"
-        :"保存できるセットリストは"+FREE_SAVED_SETLIST_LIMIT+"個までです（現在"+libraryEntries.length+"個）。3個目以降はProで増やせます。削除とZIP書き出しはいつでもできます。";
+      ?"このブラウザではセットリスト保存が使えません。"
+      :hasPaidAccess()?"":"保存できるセットリストは2件までです。Proでは無制限です。ZIPの書き出しはいつでもできます。";
   }
+  updateSaveSetlistButton();
   updateStorageUsage();
 }
 async function writeOpfsFile(dir,name,blob){
@@ -4601,7 +4673,7 @@ async function saveCurrentSetlistToOpfs(opts={}){
   const isNew=!id||!libraryEntries.some(m=>m.id===id);
   if(isNew&&savedSetlistLimitReached(null)){
     renderLibraryList();
-    if(!opts.auto) requirePaid("セットリストを"+(FREE_SAVED_SETLIST_LIMIT+1)+"個以上保存すること");
+    if(!opts.auto) requirePaid("セットリストを3件以上保存すること");
     return {ok:false,blocked:true};
   }
   if(isNew) id="lib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4694,8 +4766,8 @@ async function importLibraryFiles(fileList){
   audioFiles.sort((a,b)=>naturalCompare(a.name,b.name));
   await listLibraryEntries();
   if(savedSetlistLimitReached(null)){
-    requirePaid("セットリストを"+(FREE_SAVED_SETLIST_LIMIT+1)+"個以上保存すること");
-    setStatus("保存できるセットリストは"+FREE_SAVED_SETLIST_LIMIT+"個までです。不要な保存を削除してから読み込んでください。");
+    requirePaid("セットリストを3件以上保存すること");
+    setStatus("保存できるセットリストは2件までです。Proでは無制限です。ZIPの書き出しはいつでもできます。不要な保存を削除してから読み込んでください。");
     return false;
   }
   const id="lib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4734,6 +4806,7 @@ async function importLibraryFiles(fileList){
 }
 function clearTracksForReplace(){
   if(engine) engine.pause();
+  releaseWakeLock(); activeLoopRange=null; pendingLoopRange=null;
   stopScheduledClicks();
   for(const t of tracks){ if(t.url) URL.revokeObjectURL(t.url); releaseTrackBuffer(t); }
   engineLoadedTrackId=null;
@@ -4852,19 +4925,14 @@ function isIOSDevice(){
 function applyPlatformUI(){
   const ios=isIOSDevice();
   document.body.classList.toggle("ios",ios);
+  const folder=$("folderGroup");
+  if(folder) folder.style.display=ios?"none":"";
   showIosNoticeIfNeeded();
 }
 function showIosNoticeIfNeeded(){
   const el=$("iosNotice"); if(!el) return;
-  if(isIOSDevice()){
-    el.style.display="block";
-    el.textContent="iPhone・iPadでは資料フォルダへ直接保存できません。曲を追加すると、このブラウザ内に自動で保存され、次回も復元されます。";
-  }else if(!window.showDirectoryPicker){
-    el.style.display="block";
-    el.textContent="このブラウザでは資料フォルダへ直接保存できません。設定はブラウザ内に保存されます。";
-  }else el.style.display="none";
+  el.style.display="none"; el.textContent="";
 }
-
 
 /* ---------- 初期化・イベント ---------- */
 function init(){
@@ -4955,14 +5023,11 @@ function init(){
   $("waveZoomOut").addEventListener("click",()=>waveZoomBy(2));
   $("waveZoomIn").addEventListener("click",()=>waveZoomBy(0.5));
   $("waveZoomAll").addEventListener("click",()=>{ waveView=null; drawWave(); });
-  $("sectionLoopBtn").addEventListener("click",toggleSectionLoop);
   $("undoBtn").addEventListener("click",undoMarkers);
   $("redoBtn").addEventListener("click",redoMarkers);
-  $("bulkToggleBtn").addEventListener("click",()=>{ bulkMode=!bulkMode; renderMarkers(); });
   $("bpmBtn").addEventListener("click",detectBpm);
   $("bpmHalf").addEventListener("click",()=>adjustBpm(0.5));
   $("bpmDouble").addEventListener("click",()=>adjustBpm(2));
-  $("analyzeBtn").addEventListener("click",analyzeSelected);
   $("addMarkerBtn").addEventListener("click",addManualMarker);
   $("editMarkerStart").addEventListener("change",()=>{
     const m=selectedMarker(); if(!m) return;
@@ -5003,25 +5068,9 @@ function init(){
       updateBottomBarHeight();
     });
   });
-  $("copyCheckedLenBtn").addEventListener("click",copyCheckedLength);
   $("waveMarkerDeleteBtn").addEventListener("click",(e)=>{
     e.stopPropagation();
     if(selectedMarkerId!==null) deleteMarkerById(selectedMarkerId);
-  });
-  $("copyLenBtn").addEventListener("click",copySectionLength);
-  $("pasteLenBtn").addEventListener("click",pasteSectionLength);
-  $("barsApplyBtn").addEventListener("click",applyBarsLength);
-  $("timeSigSel").addEventListener("change",()=>{
-    if(!requirePaid("小節数で終了を設定すること")){ renderMarkerPanel(); return; }
-    const t=selected(); if(!t) return;
-    t.settings.timeSig=$("timeSigSel").value; persist(); renderMarkerPanel();
-    setStatus("拍子を "+t.settings.timeSig+" にしました（曲ごとに保存）。");
-  });
-  $("barsInput").addEventListener("change",()=>{
-    if(!requirePaid("小節数で終了を設定すること")){ renderMarkerPanel(); return; }
-    const t=selected(); if(!t) return;
-    t.settings.bars=clamp(Math.round(parseFloat($("barsInput").value)||8),1,64);
-    $("barsInput").value=t.settings.bars; persist();
   });
   $("bpmInput").addEventListener("change",()=>{
     if(!requirePaid("BPM関連")){ updateControls(); return; }
@@ -5032,22 +5081,8 @@ function init(){
     persist(); updateControls(); renderTrackList(); renderMarkerPanel();
     setStatus("テンポを "+t.settings.bpm+" BPM に指定しました（曲ごとに保存）。");
   });
-  $("markerCheckAll").addEventListener("change",(e)=>{
-    const t=selected(); if(!t) return;
-    sortedMarkers(t).forEach(m=>{
-      if(e.target.checked) checkedMarkerIds.add(m.id); else checkedMarkerIds.delete(m.id);
-    });
-    saveChecked(t); persist();
-    followSelectionLoop();
-    renderMarkers();
-  });
-  $("markerBulkDeleteBtn").addEventListener("click",deleteCheckedMarkers);
   $("splitMarkerBtn").addEventListener("click",splitSelectedMarker);
-  $("mergeCheckedBtn").addEventListener("click",mergeCheckedMarkers);
   $("newSetlistBtn").addEventListener("click",newSetlist);
-  $("markerDeleteBtn").addEventListener("click",()=>{
-    if(selectedMarkerId!==null) deleteMarkerById(selectedMarkerId);
-  });
   $("trialBtn").addEventListener("click",startTrial);
   $("purchaseBtn").addEventListener("click",()=>{
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
@@ -5069,7 +5104,6 @@ function init(){
   }
   $("settingsDirBtn").addEventListener("click",chooseSettingsDir);
   $("exportBtn").addEventListener("click",exportSettings);
-  $("importBtn").addEventListener("click",importSettingsFolder);
   $("quitBtn").addEventListener("click",async()=>{
     persist();
     try{ await fetch("/api/quit",{method:"POST"}); }catch(e){}
@@ -5202,12 +5236,6 @@ function init(){
       if(textLike) return;
       e.preventDefault(); if(e.shiftKey) redoMarkers(); else undoMarkers(); return;
     }
-    // 長さコピペ（⌘⇧C / ⌘⇧V、WindowsはCtrl+Shift+C/V）
-    if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.key==="c"||e.key==="C"||e.key==="v"||e.key==="V")){
-      e.preventDefault();
-      if(e.key==="c"||e.key==="C") copySectionLength(); else pasteSectionLength();
-      return;
-    }
     if(e.metaKey||e.ctrlKey||e.altKey) return; // ブラウザ/ OSの操作を邪魔しない
     if(textLike) return;
     if(e.key==="Escape"&&(pendingSection||rangeSelection)){ e.preventDefault(); cancelPendingSection(); setStatus("セクション作成を取り消しました。"); return; }
@@ -5243,7 +5271,6 @@ function init(){
   playbackUIReady=true; updatePlaybackSwitches();
   $("autoPlayBtn").addEventListener("click",toggleAutoPlay);
   $("setlistLoopBtn").addEventListener("click",cycleSetlistLoopMode);
-  $("reportLinkBtn").addEventListener("click",openReportBox);
   $("adjustToggleBtn").addEventListener("click",toggleAdjust);
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
     b.addEventListener("click",()=>setAreaTab(b.dataset.tabBtn)));
@@ -5279,6 +5306,65 @@ function init(){
   document.querySelectorAll("[data-pro]").forEach(el=>{
     el.addEventListener("click",()=>{ if(!hasPaidAccess()) requirePaid(el.dataset.pro); });
   });
+  $("settingsTabBtnMobile").addEventListener("click",toggleSettingsDrawer);
+  document.querySelectorAll("[data-section-name]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const t=selected(), m=selectedMarker(); if(!t||!m) return;
+      if(m.name===btn.dataset.sectionName) return;
+      pushUndo("セクション名の変更");
+      m.name=btn.dataset.sectionName; m.renamed=true;
+      persist(); renderMarkers(); drawWave();
+      setStatus("セクション名を「"+m.name+"」にしました。");
+    });
+  });
+  try{
+    if(localStorage.getItem("yoshu-first-guide")!=="done") $("firstGuide").classList.add("show");
+  }catch(e){ $("firstGuide").classList.add("show"); }
+  $("firstGuideCloseBtn").addEventListener("click",()=>{
+    $("firstGuide").classList.remove("show");
+    try{ localStorage.setItem("yoshu-first-guide","done"); }catch(e){}
+  });
+  // iPad・Mac: セットリスト部とセクション部の境目をドラッグ移動（位置を保存）
+  try{
+    const savedW=parseFloat(localStorage.getItem("yoshu-panel-width"));
+    if(isFinite(savedW)) document.documentElement.style.setProperty("--setlistW",clamp(savedW,230,620)+"px");
+  }catch(e){}
+  const splitter=$("panelSplitter");
+  if(splitter){
+    splitter.addEventListener("pointerdown",(e)=>{
+      if(window.innerWidth<=600) return;
+      e.preventDefault();
+      splitter.classList.add("dragging");
+      try{ splitter.setPointerCapture(e.pointerId); }catch(err){}
+      const move=(ev)=>{
+        const mainEl=document.querySelector("main");
+        const rect=mainEl.getBoundingClientRect();
+        const w=clamp(ev.clientX-rect.left,230,Math.max(260,rect.width-360));
+        document.documentElement.style.setProperty("--setlistW",w+"px");
+        drawWave();
+      };
+      const up=(ev)=>{
+        splitter.classList.remove("dragging");
+        splitter.removeEventListener("pointermove",move);
+        splitter.removeEventListener("pointerup",up);
+        splitter.removeEventListener("pointercancel",up);
+        const w=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--setlistW"));
+        try{ if(isFinite(w)) localStorage.setItem("yoshu-panel-width",String(w)); }catch(err){}
+        drawWave();
+      };
+      splitter.addEventListener("pointermove",move);
+      splitter.addEventListener("pointerup",up);
+      splitter.addEventListener("pointercancel",up);
+    });
+    splitter.addEventListener("dblclick",()=>{
+      document.documentElement.style.removeProperty("--setlistW");
+      try{ localStorage.removeItem("yoshu-panel-width"); }catch(e){}
+      drawWave();
+    });
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&engine&&engine.playing) requestWakeLock();
+  });
   loadRecentAndSnapshots();
   listLibraryEntries().then(renderLibraryList);
   normalizeAllSaved();
@@ -5288,7 +5374,7 @@ function init(){
     await restoreSettingsDir();
     updateSavedNote();
     if(fromFolder) setStatus("夜愁フォルダの設定を読み込みました。");
-    if(!storageOK&&!folderMode){ setStatus("設定の自動保存が使えないブラウザです。「設定を書き出す」で保存してください。"); return; }
+    if(!storageOK&&!folderMode){ setStatus("設定の自動保存が使えないブラウザです。「設定ファイル（.yoshu）を書き出す」で保存してください。"); return; }
     if(isIOSDevice()&&opfsAvailable()){
       const entries=await listLibraryEntries();
       if(entries.length){
@@ -5330,11 +5416,11 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get playing(){return !!(engine&&engine.playing);},get selectedMarkerId(){return selectedMarkerId;},
   get pitchEngineKind(){return pitchEngineKind;},get waveView(){return waveView;},
   get undoDepth(){return undoStack.length;},get redoDepth(){return redoStack.length;},get loopCurrentId(){return loopCurrentId;},get bulkMode(){return bulkMode;},
-  segmentAndGroup,extractFeatures,parseTimeInput,fmtTimeInput,addFiles,addEntries,
+  segmentAndGroup,extractFeatures,analyzeSelected,parseTimeInput,fmtTimeInput,addFiles,addEntries,
   estimateBpm,renderEngineOffline,toggleSectionLoop,undoMarkers,waveZoomBy,seekTo,loopSegments,loopIdsOf,
   restoreSavedFiles,idbGetRecord,idbPutFile,get saved(){return saved;},
   get copiedLength(){return copiedLength;},
-  checkedConsecutiveRun,copyCheckedLength,splitSelectedMarker,mergeCheckedMarkers,newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
+  splitSelectedMarker,newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
   entriesFromSettingsDir,renderMissingTracks,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
   startTrial,activateLicense,revalidateLicense,deactivateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
@@ -5362,7 +5448,11 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},
   finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,
   get loopApplySuspended(){return loopApplySuspended;},
-  openSettingsDrawer,closeSettingsDrawer};
+  openSettingsDrawer,closeSettingsDrawer,
+  get pendingReconnectChoices(){return pendingReconnectChoices;},
+  get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
+  toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
+  get wakeLockActive(){return !!wakeLockSentinel;}};
 init();
 </script>
 </body>
