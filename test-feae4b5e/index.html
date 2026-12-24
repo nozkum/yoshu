@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612250237 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612250304 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -535,6 +535,51 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #markerPanel .editRow .nowBtn{width:42px;margin-left:5px}
   #markerPanel .editRow .nowBtn svg{width:42px}
 }
+
+/* 2026-12-25 実操作テスト修正 */
+a{color:var(--accent)}
+button.primary:disabled{background:var(--surface2);color:var(--muted);border-color:var(--border);opacity:1}
+button:disabled{opacity:.55}
+#markerPanel .editRow{overflow-x:visible}
+#markerPanel .editRow>span[id^="adj"]{flex:1 1 0;min-width:0;display:block}
+.adjGrid{display:flex;width:100%}
+.adjGrid .svgNumBtn{flex:1 1 0;min-width:0;width:auto;max-width:48px}
+.adjGrid .svgNumBtn svg{width:100%;height:30px;flex:none}
+.adjBtns .svgNumBtn svg{flex:none}
+#markerPanel .editRow .nowBtn svg{flex:none}
+#markerPanel .editRow .nowBtn svg{width:100%;height:30px}
+.adjGroup{overflow-x:visible;max-width:100%}
+.adjBtns{flex:1 1 0;min-width:0}
+.adjBtns .svgNumBtn{flex:1 1 0;min-width:0;width:auto;max-width:48px}
+.adjBtns .svgNumBtn svg{width:100%;height:30px}
+.adjResult{flex:none}
+.adjReset{flex:none;white-space:nowrap}
+.loopIconBtn{width:36px;min-width:36px;height:32px;min-height:32px}
+.loopIconBtn svg{width:22px;height:22px}
+#setlistLoopBtn{width:36px;height:32px}
+#markerList li .markerNameInput{min-width:0}
+#markerList li .markerDeleteRowBtn{flex:none;white-space:nowrap}
+#markerList li .dot,#markerList li>span{flex:none}
+#addMarkerBtn{white-space:normal;overflow:visible}
+#addMarkerBtn .proBadge{white-space:nowrap}
+.sectionHeadRow{flex-wrap:wrap}
+#markerPanel .editRow>span:first-child{width:36px}
+#markerPanel .editRow .timeInput{width:62px;margin-right:6px}
+#markerPanel .editRow .nowBtn{width:54px;margin-left:6px}
+@media (max-width:600px){
+  .adjGrid .svgNumBtn,.adjBtns .svgNumBtn{width:auto}
+  #markerPanel .editRow .svgNumBtn{width:auto}
+  #markerPanel .editRow .svgNumBtn svg{width:100%}
+  #markerPanel .editRow .nowBtn svg{width:100%}
+  #markerPanel .editRow .nowBtn{width:42px;margin-left:5px}
+  #markerPanel .editRow .timeInput{width:56px;margin-right:5px}
+  #markerPanel .editRow>span:first-child{width:34px}
+}
+#markerPanel .editRow .svgNumBtn{padding:0}
+#markerPanel .editRow .nowBtn{padding:0}
+.adjBtns .svgNumBtn{padding:0}
+#markerPanel .editRow .svgNumBtn svg{width:100%;height:30px}
+.adjBtns .svgNumBtn svg{width:100%;height:30px}
 </style>
 </head>
 <body data-tab="setlist">
@@ -559,11 +604,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div id="setlistDropdown" hidden>
       <ul id="setlistDropdownList"></ul>
       <div id="setlistDropdownFoot">
+        <p class="small" id="libraryNote"></p>
+        <p class="small" id="storageUsage"></p>
         <div class="row"><button type="button" id="newSetlistBtn">新規</button>
         <button type="button" id="libraryImportBtn">読み込み</button>
         <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.yoshu,.zip" hidden></div>
-        <p class="small" id="libraryNote"></p>
-        <p class="small" id="storageUsage"></p>
       </div>
     </div>
     <div id="homeGuideBanner" hidden><span>iPhone・iPadでは、ホーム画面に追加すると保存が消えにくくなります。</span><button type="button" id="homeGuideBannerBtn">手順</button><button type="button" id="homeGuideBannerClose">閉じる</button></div>
@@ -604,7 +649,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <button type="button" class="adjReset" id="pitchResetBtn" disabled title="ピッチを±0半音に戻す">リセット</button>
       </div>
       <div class="adjGroup" aria-label="ピッチ微調整（cent）">
-        <span class="adjLabel"></span>
+        <span class="adjLabel">cent</span>
         <span class="adjBtns" id="centBtns"></span>
         <span class="adjResult"><input type="number" id="centInput" min="-99" max="99" step="1" value="0" aria-label="ピッチ微調整（cent、タイプ入力）" disabled><span class="adjUnit">cent</span></span>
         <button type="button" class="adjReset" id="centResetBtn" disabled title="centを±0に戻す">リセット</button>
@@ -691,7 +736,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       </div>
       <div class="row">
         <input type="text" id="licenseKeyInput" placeholder="キー" aria-label="キー" autocomplete="off" spellcheck="false">
-        <button type="button" id="activateLicenseBtn" class="primary">有効化</button>
+        <button type="button" id="activateLicenseBtn" class="primary" disabled>有効化</button>
       </div>
       <div class="row">
         <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
@@ -1760,7 +1805,7 @@ async function activateLicense(){
     else setStatus("キーを確認できませんでした: "+(e&&e.message?e.message:e));
     return false;
   }finally{
-    btn.disabled=false; renderLicense();
+    btn.disabled=!input.value.trim(); renderLicense();
   }
 }
 async function revalidateLicense(showStatus=true){
@@ -2659,7 +2704,8 @@ async function ensureTrackBuffer(t){
   t.decodePromise=(async()=>{
     await ensureEngine();
     const buf=await t.file.arrayBuffer();
-    const buffer=await audioCtx.decodeAudioData(buf);
+    const buffer=await Promise.race([audioCtx.decodeAudioData(buf),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("decode timeout")),20000))]);
     cacheBuffer(t,buffer);
     return buffer;
   })();
@@ -2752,8 +2798,10 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
     }
     persist(); renderTrackList(); updateSavedNote();
     const first=added.find(t=>!t.error)||added[0];
-    if(first && !selected()) await selectTrack(first.id,false);
-    else if(first && wasEmpty) await selectTrack(first.id,false);
+    if(first && (!selected()||wasEmpty)){
+      // デコード待ちで読み込み表示・ボタン無効が残らないよう、選択は待たずに進める
+      selectTrack(first.id,false).catch(e=>{ console.warn("selectTrack",e); setStatus("曲の読み込みに失敗しました。曲を選ぶと再試行します。"); });
+    }
     const okCount=added.filter(t=>!t.error).length;
     // iOSでは追加した時点でブラウザ内へコピー保存する（無料2セットリストまで）
     let saveNote="";
@@ -4802,6 +4850,7 @@ function init(){
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
   $("activateLicenseBtn").addEventListener("click",activateLicense);
+  $("licenseKeyInput").addEventListener("input",e=>{ $("activateLicenseBtn").disabled=!e.target.value.trim(); });
   $("sendReportBtn").addEventListener("click",sendReport);
   $("licenseKeyInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") activateLicense(); });
   $("validateLicenseBtn").addEventListener("click",()=>revalidateLicense(true));
