@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612241525 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612241555 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -2537,6 +2537,7 @@ async function addEntries(entryList,opts={}){
 
 /* ---------- セットリスト表示 ---------- */
 let dragTrackId=null;
+const lastTrackTapAt=new Map();
 function renderTrackList(){
   const ol=$("trackList"); ol.innerHTML="";
   tracks.forEach((t,i)=>{
@@ -2546,10 +2547,10 @@ function renderTrackList(){
     li.draggable=true;
     li.addEventListener("click",()=>{
       const now=Date.now();
-      if(li.dataset.lastTap&&now-Number(li.dataset.lastTap)<450){
-        li.dataset.lastTap=""; playTrackById(t.id); return;
+      if(lastTrackTapAt.has(t.id)&&now-lastTrackTapAt.get(t.id)<450){
+        lastTrackTapAt.delete(t.id); playTrackById(t.id); return;
       }
-      li.dataset.lastTap=String(now);
+      lastTrackTapAt.set(t.id,now);
       if(t.id!==selectedId) selectTrack(t.id,false);
     });
     li.addEventListener("dblclick",(e)=>{ e.preventDefault(); playTrackById(t.id); });
@@ -2587,10 +2588,10 @@ function renderTrackList(){
     nameBtn.textContent=(i+1)+". "+t.name;
     nameBtn.addEventListener("click",(e)=>{ e.stopPropagation();
       const now=Date.now();
-      if(nameBtn.dataset.lastTap&&now-Number(nameBtn.dataset.lastTap)<450){
-        nameBtn.dataset.lastTap=""; playTrackById(t.id); return;
+      if(lastTrackTapAt.has(t.id)&&now-lastTrackTapAt.get(t.id)<450){
+        lastTrackTapAt.delete(t.id); playTrackById(t.id); return;
       }
-      nameBtn.dataset.lastTap=String(now);
+      lastTrackTapAt.set(t.id,now);
       selectTrack(t.id,false); });
     li.appendChild(nameBtn);
     const meta=document.createElement("div"); meta.className="meta";
