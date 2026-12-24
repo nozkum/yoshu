@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612250308 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612250326 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -603,6 +603,81 @@ button:disabled{opacity:.55}
 @media (max-width:600px){
   .adjLabel{width:34px}
   .adjBtns .svgNumBtn{width:32px;max-width:32px}
+}
+
+/* 2026-12-25 微調整ボタン固定サイズ（試作比率のまま全体を同率縮小） */
+#markerPanel{container-type:inline-size}
+#adjustBox{container-type:inline-size}
+#markerPanel .editRow,.adjGroup{
+  --adjFs:18px;--adjBtnW:48px;--adjBtnH:30px;--adjNowW:64px;
+  --adjTimeW:76px;--adjLabelW:42px;--adjGap:14px;
+  --adjBaseW:3px;--adjBaseH:26px;--adjBaseM:3px;
+}
+#markerPanel .editRow{overflow-x:visible}
+#markerPanel .editRow>span:first-child{
+  width:var(--adjLabelW);flex:none;font-size:var(--adjFs);font-weight:700;white-space:nowrap}
+#markerPanel .editRow .timeInput{
+  width:var(--adjTimeW);flex:none;height:var(--adjBtnH);min-height:var(--adjBtnH);
+  font-size:var(--adjFs);font-weight:700;text-align:center;padding:0;margin-right:var(--adjGap)}
+#markerPanel .editRow>span[id^="adj"]{flex:none;min-width:0;display:block}
+.adjGrid{display:inline-flex;width:auto;flex:none}
+.adjGrid .svgNumBtn,.adjBtns .svgNumBtn{
+  flex:none;width:var(--adjBtnW);max-width:var(--adjBtnW);
+  height:var(--adjBtnH);min-height:var(--adjBtnH);padding:0}
+.adjGrid .svgNumBtn svg,.adjBtns .svgNumBtn svg{
+  flex:none;width:var(--adjBtnW);height:var(--adjBtnH)}
+.adjBaseLine{
+  width:var(--adjBaseW);height:var(--adjBaseH);background:var(--accent);
+  margin:0 var(--adjBaseM);border-radius:2px;flex:none;align-self:center}
+#markerPanel .editRow .nowBtn{
+  width:var(--adjNowW);height:var(--adjBtnH);min-height:var(--adjBtnH);
+  flex:none;margin-left:var(--adjGap);padding:0}
+#markerPanel .editRow .nowBtn svg{flex:none;width:var(--adjNowW);height:var(--adjBtnH)}
+.adjBtns{display:inline-flex;flex:none}
+.adjLabel{width:calc(var(--adjLabelW)*1.35);flex:none;font-size:var(--adjFs);font-weight:700;white-space:nowrap}
+.adjResult{flex:none;min-width:0;margin-left:var(--adjGap)}
+.adjResult input{
+  width:calc(var(--adjBtnW)*1.1);height:var(--adjBtnH);min-height:var(--adjBtnH);
+  font-size:var(--adjFs);font-weight:700;color:var(--accent);text-align:center;padding:0}
+.adjResultNum{
+  min-width:calc(var(--adjBtnW)*1.1);font-size:var(--adjFs);font-weight:700;
+  color:var(--accent);text-align:center;font-variant-numeric:tabular-nums}
+.adjUnit{font-size:calc(var(--adjFs)*.72)}
+.adjReset{
+  flex:none;height:var(--adjBtnH);min-height:var(--adjBtnH);
+  margin-left:calc(var(--adjGap)*.7);padding:0 calc(var(--adjGap)*.6);
+  font-size:calc(var(--adjFs)*.78);white-space:nowrap}
+/* セクション微調整: パネル内幅ごとの固定サイズ段階（全体同率） */
+@container (max-width:520px){
+  #markerPanel .editRow{--adjFs:15.3px;--adjBtnW:41px;--adjBtnH:26px;--adjNowW:54px;--adjTimeW:65px;--adjLabelW:36px;--adjGap:12px;--adjBaseW:3px;--adjBaseH:22px;--adjBaseM:3px}
+}
+@container (max-width:450px){
+  #markerPanel .editRow{--adjFs:13.5px;--adjBtnW:36px;--adjBtnH:23px;--adjNowW:48px;--adjTimeW:57px;--adjLabelW:32px;--adjGap:11px;--adjBaseW:2px;--adjBaseH:20px;--adjBaseM:2px}
+}
+@container (max-width:400px){
+  #markerPanel .editRow{--adjFs:11.9px;--adjBtnW:32px;--adjBtnH:20px;--adjNowW:42px;--adjTimeW:50px;--adjLabelW:28px;--adjGap:9px;--adjBaseW:2px;--adjBaseH:17px;--adjBaseM:2px}
+}
+@container (max-width:340px){
+  #markerPanel .editRow{--adjFs:10.8px;--adjBtnW:29px;--adjBtnH:18px;--adjNowW:38px;--adjTimeW:46px;--adjLabelW:25px;--adjGap:8px;--adjBaseW:2px;--adjBaseH:16px;--adjBaseM:2px}
+}
+@container (max-width:310px){
+  #markerPanel .editRow{--adjFs:9.7px;--adjBtnW:26px;--adjBtnH:16px;--adjNowW:35px;--adjTimeW:41px;--adjLabelW:23px;--adjGap:8px;--adjBaseW:2px;--adjBaseH:14px;--adjBaseM:2px}
+}
+@container (max-width:270px){
+  #markerPanel .editRow{--adjFs:8.5px;--adjBtnW:23px;--adjBtnH:14px;--adjNowW:30px;--adjTimeW:36px;--adjLabelW:20px;--adjGap:7px;--adjBaseW:1px;--adjBaseH:12px;--adjBaseM:1px}
+}
+/* ピッチ/cent/速度: 調整エリア幅ごとの固定サイズ段階（全体同率） */
+@container (max-width:1400px){
+  .adjGroup{--adjFs:16.2px;--adjBtnW:43px;--adjBtnH:27px;--adjNowW:58px;--adjTimeW:68px;--adjLabelW:38px;--adjGap:13px;--adjBaseW:3px;--adjBaseH:23px;--adjBaseM:3px}
+}
+@media (max-width:600px){
+  .panel{padding:6px}
+  #sectionBox{padding:4px}
+  #markerPanel{padding:5px}
+  .adjGroup{--adjFs:11.9px;--adjBtnW:32px;--adjBtnH:20px;--adjNowW:42px;--adjTimeW:50px;--adjLabelW:28px;--adjGap:9px;--adjBaseW:2px;--adjBaseH:17px;--adjBaseM:2px}
+}
+@media (max-width:380px){
+  .adjGroup{--adjFs:10.8px;--adjBtnW:29px;--adjBtnH:18px;--adjNowW:38px;--adjTimeW:46px;--adjLabelW:25px;--adjGap:8px;--adjBaseW:2px;--adjBaseH:16px;--adjBaseM:2px}
 }
 </style>
 </head>
@@ -4738,7 +4813,6 @@ function buildAdjustButtons(){
     vals.forEach((d,i)=>{
       if(i===vals.length/2){
         const line=document.createElement("span"); line.className="adjBaseLine"; line.setAttribute("aria-hidden","true");
-        line.style.cssText="width:3px;height:26px;background:var(--accent);margin:0 3px;border-radius:2px;align-self:center";
         host.appendChild(line);
       }
       const b=document.createElement("button"); b.type="button"; b.className="svgNumBtn";
