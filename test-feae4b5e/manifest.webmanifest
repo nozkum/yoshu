@@ -1,0 +1,11 @@
+{
+  "name": "夜愁 Yoshu",
+  "short_name": "夜愁 Yoshu",
+  "description": "ライブ資料予習プレイヤー",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#101014"
+}

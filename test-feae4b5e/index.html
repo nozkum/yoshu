@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612242224 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612250237 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="夜愁 Yoshu">
 <style>
 :root{
   --bg:#f4f4f6; --surface:#ffffff; --surface2:#ececf0; --text:#1a1a1e; --muted:#5c5c66;
@@ -86,14 +89,12 @@ video#videoEl{width:100%;max-height:42vh;background:#000;border-radius:8px;displ
 #engineSel{flex:1;min-width:180px}
 .ctrlBox{border:1px solid var(--border);border-radius:8px;padding:6px 9px;min-width:0}
 .ctrlBox h3{margin:0 0 4px;font-size:13px}
-#bpmInput{width:76px;font-weight:700;font-variant-numeric:tabular-nums}
 .stepper{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 /* 曲の調整ボタンはセクション調整（.adjGrid）と同じ大きさに統一 */
 #adjustBox button{white-space:nowrap;padding:2px 6px;font-size:12px}
 #adjustBox button kbd{font-size:10px;padding:0 3px;margin-left:3px}
 .stepper .val{min-width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .stepper .centVal{min-width:58px}
-#speedRange{flex:1;min-width:80px}
 #waveSticky{position:sticky;top:-10px;z-index:15;background:var(--surface);padding:10px 0 2px}
 #waveWrap{position:relative}
 canvas#wave{width:100%;height:118px;display:block;background:var(--surface2);border-radius:8px;cursor:pointer;touch-action:none}
@@ -154,9 +155,6 @@ body:not(.paid) .proLocked{opacity:.55}
 #transportBar{min-width:0}
 #setlistLoopBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 #pitchInput,#centInput{width:58px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-#recentList,#libraryList,#prevSettingsList{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-#recentList li,#libraryList li,#prevSettingsList li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-#recentList button,#libraryList button,#prevSettingsList button{text-align:left}
 @media (pointer:coarse){
   kbd{display:none!important}
   button{min-height:40px;padding:7px 12px}
@@ -232,7 +230,6 @@ body.settings-open #bottomBar{display:none}
 #bottomBar.adjust-open #adjustBox{display:block}
 #adjustBox .adjRow{justify-content:center;flex-wrap:nowrap;gap:4px}
 #adjustBox .adjRow>*{flex:none}
-#speedRange{flex:1 1 60px;min-width:40px}
 #bottomBar #waveSticky{position:static;padding:2px 0 0;background:transparent;max-width:1500px;margin:0 auto}
 #bottomBar canvas#wave{height:72px}
 #videoWrap{display:none;max-width:1500px;margin:2px auto 0;text-align:center}
@@ -310,7 +307,6 @@ body.settings-drawer-open #bottomBar{display:none}
 #settingsCloseRow strong{flex:1}
 #savedSetlistBox{border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin-top:8px}
 #savedSetlistBox .row{margin-top:5px}
-#savedSetlistSelect{flex:1;min-width:0}
 #storageUsage{font-size:12px;color:var(--muted)}
 #addMarkerWrap{display:inline-flex;flex:0 0 188px;width:188px;max-width:188px}
 #addMarkerWrap button{flex:1 1 0;min-width:0;white-space:nowrap;padding-left:2px;padding-right:2px}
@@ -375,7 +371,6 @@ body:not(.paid) #addMarkerBtn.limit-reached .proBadge{display:inline-block}
 .waveMetaRow{grid-template-columns:1fr auto 1fr}
 .waveMetaRow .undoCtl{display:none}
 #waveTopInfo{display:flex;gap:10px;align-items:baseline;min-width:0;margin:1px 2px 3px}
-#waveNowTitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 #status{order:initial;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 header #status{display:none}
 #progressWrap{order:9}
@@ -399,7 +394,6 @@ header #status{display:none}
 .manageGroup h3{font-size:13px;margin:0 0 5px}
 #savedSetlistBox{border:none;padding:0;margin-top:0}
 #libraryNote{margin:5px 0 0}
-#prevSettingsBox{margin-top:8px}
 #licenseFooterNote{font-size:11px;color:var(--muted);margin:12px 2px 2px;line-height:1.45}
 footer{display:none}
 #adjustBox .adjRow{position:relative;justify-content:center}
@@ -407,7 +401,6 @@ footer{display:none}
 #pitchResetBtn,#speedResetBtn{position:absolute;right:0}
 #pitchInput,#centInput{width:58px;text-align:center}
 #centRow .adjCenterGroup{transform:translateX(0)}
-#speedRange{max-width:220px}
 #firstGuide{border:1px solid var(--border);background:var(--sel);border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13px;display:none}
 #firstGuide.show{display:flex;gap:8px;align-items:center}
 #firstGuide span{flex:1}
@@ -437,11 +430,9 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
   .switchRow{gap:5px}
   .autoPlaySwitch .switchLabel{font-size:13px}
   #setlistTotalTime{font-size:12px}
-  #waveNowTitle{max-width:46%}
   #status{font-size:12px}
   #adjustBox .adjRow{gap:3px;padding-right:58px;padding-left:58px}
   #pitchInput,#centInput{width:46px}
-  #speedRange{display:none}
   .sectionNameCandidates button{min-height:36px}
 }
 #settingsTabBtnMobile{display:none}
@@ -449,18 +440,15 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 
 /* 2026-12-24夜 スクリーンショット自己チェック修正 */
 .loopIconBtn[aria-pressed="true"],#setlistLoopBtn[aria-pressed="true"]{background:transparent;border-color:transparent}
-#waveNowTitle{flex:0 1 240px;max-width:40%}
 .autoPlaySwitch{flex:none}
 @media (max-width:1100px){.sectionSplit{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
   header #yoshu-version{display:inline-block}
-  #waveNowTitle{max-width:34%}
   .adjGrid button{font-size:10px}
   #markerPanel .editRow{grid-template-columns:28px 54px minmax(0,1fr) 42px;gap:2px}
   #markerPanel .editRow .timeInput{width:54px}
 }
 
-#waveNowTitle{flex:0 0 auto}
 #markerPanel .editRow>span:first-child{white-space:nowrap}
 @media (max-width:1100px){
   .switchRow{gap:4px}
@@ -476,6 +464,77 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
   .adjGrid button{font-size:9.5px;letter-spacing:-.4px}
   #markerPanel .editRow>span:first-child{font-size:13px}
 }
+
+/* --- 2026-12-25 全部構築 --- */
+button{transition:transform .08s ease,background-color .12s ease,border-color .12s ease,opacity .12s ease}
+button:active:not(:disabled){transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:active:not(:disabled){transform:none}}
+body.settings-drawer-open #settingsPanel{left:0;right:0;width:100%;border-left:none;box-shadow:none}
+#setlistNameWrap{display:flex;flex:1;min-width:0}
+#setlistNameWrap #setlistName{flex:1;min-width:0;border-radius:7px 0 0 7px}
+#setlistListBtn{flex:none;width:38px;border-radius:0 7px 7px 0;font-size:16px}
+#setlistDropdown{border:1px solid var(--border);border-radius:8px;margin-top:6px;background:var(--surface);overflow:hidden}
+#setlistDropdownList{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}
+#setlistDropdownList li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);min-width:0}
+#setlistDropdownList .ddName{flex:1;min-width:0;text-align:left;background:none;border:none;padding:2px 0;color:var(--text);overflow-wrap:anywhere}
+#setlistDropdownList .ddMeta{font-size:12px;color:var(--muted);white-space:nowrap}
+#setlistDropdownList li.current{background:var(--sel)}
+#setlistDropdownList button:disabled{opacity:.45}
+#setlistDropdownFoot{padding:7px 8px}
+#setlistDropdownFoot p{margin:5px 0 0}
+#homeGuideBanner{display:flex;gap:6px;align-items:center;border:1px solid var(--border);background:var(--sel);border-radius:8px;padding:6px 8px;margin-top:6px;font-size:13px}
+#homeGuideBanner[hidden]{display:none}
+#homeGuideBanner span{flex:1}
+dialog{border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);max-width:min(440px,92vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.loopIconBtn{width:42px;min-width:42px;height:36px;min-height:36px;font-size:24px;font-weight:700;border-radius:8px}
+.loopIconBtn.loop-on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.loopIconBtn.loop-held{background:var(--sel);color:var(--accent);border-color:var(--accent)}
+.loopIconBtn:focus-visible,#setlistLoopBtn:focus-visible{outline:2px dashed var(--muted);outline-offset:2px}
+#setlistLoopBtn{width:42px;height:36px}
+#setlistLoopBtn.loop-all,#setlistLoopBtn.loop-one{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+#setlistLoopBtn.loop-all .loopOneBadge,#setlistLoopBtn.loop-one .loopOneBadge{background:var(--accent-text);color:var(--accent)}
+#markerPanel .editRow{display:flex;gap:0;align-items:center;flex-wrap:nowrap;margin:4px 0;overflow-x:auto}
+#markerPanel .editRow>span:first-child{font-size:18px;font-weight:700;width:42px;flex:none}
+#markerPanel .editRow .timeInput{width:76px;flex:none;font-size:18px;font-weight:700;text-align:center;height:30px;padding:2px 0;margin-right:14px}
+.adjGrid{display:inline-flex;gap:0;width:auto}
+.adjGrid .adjBaseLine{width:3px;height:26px;background:var(--accent);margin:0 3px;border-radius:2px;flex:none;align-self:center}
+.adjGrid .adjBaseLine::after{display:none}
+.svgNumBtn{width:48px;height:30px;min-height:30px;flex:none;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:0}
+.svgNumBtn svg{display:block}
+.svgNumBtn text{fill:currentColor;font-family:inherit;font-weight:700;font-size:18px}
+#markerPanel .editRow .nowBtn{width:64px;height:30px;min-height:30px;flex:none;margin-left:14px;border-radius:6px;padding:0}
+#adjustGroups{display:flex;flex-direction:column;gap:4px}
+.adjGroup{display:flex;align-items:center;gap:0;flex-wrap:nowrap;overflow-x:auto;padding:2px 0}
+.adjLabel{width:42px;flex:none;font-size:15px;font-weight:600;white-space:nowrap}
+.adjBtns{display:inline-flex;gap:0;flex:none}
+.adjBtns .svgNumBtn:first-child{border-radius:6px 0 0 6px}
+.adjBtns .svgNumBtn:last-child{border-radius:0 6px 6px 0}
+.adjResult{display:inline-flex;align-items:center;gap:3px;margin-left:14px;flex:none;min-width:92px}
+.adjResult input{width:52px;height:30px;text-align:center;font-size:18px;font-weight:700;color:var(--accent);padding:2px 0}
+.adjResultNum{font-size:18px;font-weight:700;color:var(--accent);min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.adjUnit{font-size:13px;color:var(--muted)}
+.adjReset{margin-left:10px;flex:none;height:30px;min-height:30px}
+#bottomBar #adjustBox{max-width:1100px}
+@media (min-width:900px){
+  #adjustGroups{flex-direction:row;flex-wrap:wrap;gap:4px 22px}
+}
+@media (max-width:600px){
+  #setlistPanel,#playerPanel,#settingsPanel{grid-area:only!important;width:100%}
+  .adjLabel{width:38px;font-size:13px}
+  .adjResult{min-width:78px;margin-left:6px}
+  .adjResult input{width:44px}
+  .adjResultNum{min-width:44px}
+  .adjReset{margin-left:4px;padding:0 6px;font-size:12px}
+  .adjBtns .svgNumBtn{width:36px}
+  .adjBtns .svgNumBtn svg{width:36px}
+  #markerPanel .editRow>span:first-child{width:34px}
+  #markerPanel .editRow .timeInput{width:56px;margin-right:5px}
+  #markerPanel .editRow .svgNumBtn{width:27px}
+  #markerPanel .editRow .svgNumBtn svg{width:27px}
+  #markerPanel .editRow .nowBtn{width:42px;margin-left:5px}
+  #markerPanel .editRow .nowBtn svg{width:42px}
+}
 </style>
 </head>
 <body data-tab="setlist">
@@ -484,20 +543,30 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
   <span class="badge">ライブ資料予習プレイヤー</span>
   <span class="badge" id="yoshu-version">ベータ0.9</span>
   <span class="badge" id="planBadge" style="display:none"></span>
-  <button type="button" id="settingsTabBtn" aria-selected="false" aria-label="設定を開く">⚙ 設定</button>
+  <button type="button" id="settingsTabBtn" aria-selected="false" aria-label="その他を開く">その他</button>
   <div id="progressWrap"><div id="progressBar"></div></div>
 </header>
 
 <nav id="areaTabs" aria-label="エリア切り替え">
   <button type="button" data-tab-btn="setlist" aria-selected="true">セットリスト</button>
   <button type="button" data-tab-btn="section" aria-selected="false">セクション</button>
-  <button type="button" id="settingsTabBtnMobile" aria-selected="false" aria-label="設定を開く">⚙ 設定</button>
+  <button type="button" id="settingsTabBtnMobile" aria-selected="false" aria-label="その他を開く">その他</button>
 </nav>
 <main>
   <section class="panel" id="setlistPanel" aria-label="セットリスト">
-    <div class="row"><h2>セットリスト</h2>
-    <input type="text" id="setlistName" placeholder="セットリスト名（例: 2026-12-26 ライブ）" aria-label="セットリスト名">
-    <button type="button" id="newSetlistBtn" title="空のセットリストを作る（保存済みの曲設定は残ります）">新規</button></div>
+    <div class="row" id="setlistNameRow"><h2>セットリスト</h2>
+    <span id="setlistNameWrap"><input type="text" id="setlistName" placeholder="セットリスト名（例: 2026-12-26 ライブ）" aria-label="セットリスト名（タップで名前変更）"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" aria-label="保存したセットリスト一覧を開く" title="保存したセットリストを選ぶ">∨</button></span></div>
+    <div id="setlistDropdown" hidden>
+      <ul id="setlistDropdownList"></ul>
+      <div id="setlistDropdownFoot">
+        <div class="row"><button type="button" id="newSetlistBtn">新規</button>
+        <button type="button" id="libraryImportBtn">読み込み</button>
+        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.yoshu,.zip" hidden></div>
+        <p class="small" id="libraryNote"></p>
+        <p class="small" id="storageUsage"></p>
+      </div>
+    </div>
+    <div id="homeGuideBanner" hidden><span>iPhone・iPadでは、ホーム画面に追加すると保存が消えにくくなります。</span><button type="button" id="homeGuideBannerBtn">手順</button><button type="button" id="homeGuideBannerClose">閉じる</button></div>
     <div id="saveDest" style="display:none"></div>
     <div class="notice" id="iosNotice" style="display:none"></div>
     <div class="switchRow">
@@ -505,7 +574,7 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
       <button type="button" id="setlistLoopBtn" aria-pressed="false" aria-label="ループなし" title="ループ再生の切り替え（なし／全曲／1曲）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg><span class="loopOneBadge">1</span></button>
       <span id="setlistTotalTime" aria-label="セットリスト合計時間"></span>
     </div>
-    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
+    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。セクションは「＋セクションを追加」→終了位置で「終了」です。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
     
     
     
@@ -513,97 +582,45 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
     <ol id="trackList"></ol>
     <ul id="missingList"></ul>
     <div id="dropZone">
-      <div class="big dragText">ここへファイルをドラッグ</div>
+      <div class="big dragText" id="dropZoneText">ここへフォルダをドロップ</div>
       <div><span class="dragText">音声・動画ファイル（複数可） </span><button type="button" class="primary" id="addBtn">＋曲を追加</button></div>
       <input type="file" id="fileInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv" hidden>
     </div>
     <div id="savedNote" class="small" style="margin-top:6px"></div>
     <p id="restoreWrap" style="display:none;margin:6px 0 0"><button type="button" class="primary" id="restoreBtn">前回の音源を再読み込み</button></p>
 
-    <div class="manageGroup" id="appSaveGroup">
-      <h3>アプリ内保存</h3>
-      <div id="savedSetlistBox" aria-label="保存したセットリスト">
-        <div class="row"><strong class="small">保存したセットリスト</strong><span class="small" id="storageUsage"></span></div>
-        <div class="row">
-          <select id="savedSetlistSelect" aria-label="保存したセットリストを選ぶ"></select>
-          <button type="button" id="openSavedSetlistBtn">開く</button>
-          <button type="button" id="deleteSavedSetlistBtn">削除</button>
-        </div>
-        <div class="row">
-          <button type="button" id="saveSetlistBtn">このセットリストを保存</button>
-        </div>
-        <p class="small" id="libraryNote"></p>
-      </div>
-    </div>
-    <div class="manageGroup" id="backupGroup">
-      <h3>バックアップ・移行</h3>
-      <div class="row">
-        <button type="button" id="libraryExportBtn">音源込みZIPを書き出す</button>
-        <button type="button" id="libraryImportBtn">ZIP・音源を読み込む</button>
-        <button type="button" id="exportBtn">設定ファイル（.yoshu）を書き出す</button>
-        <input type="file" id="libraryInput" multiple accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.mp4,.mov,.m4v,.webm,.mkv,.json,.yoshu,.zip" hidden>
-      </div>
-    </div>
-    <div class="manageGroup" id="folderGroup">
-      <h3>資料フォルダ連携</h3>
-      <div class="row">
-        <button type="button" id="settingsDirBtn">資料フォルダを開く</button>
-        <button type="button" id="quitBtn" style="display:none">アプリを終了</button>
-        <input type="file" id="importInput" accept=".yoshu,.json,application/json" hidden>
-      </div>
-      <div class="row" style="margin-top:8px"><strong class="small">最近開いたセットリスト</strong><span class="proBadge">Pro</span></div>
-      <ul id="recentList"></ul>
-      <p class="small" id="recentNote"></p>
-    </div>
-    <div id="prevSettingsBox">
-      <div class="row"><strong class="small">以前の設定</strong></div>
-      <div class="row">
-        <button type="button" id="findPrevSettingsBtn">選択中の曲の以前の設定を探す</button>
-      </div>
-      <ul id="prevSettingsList"></ul>
-    </div>
+    <button type="button" id="quitBtn" style="display:none">アプリを終了</button>
+    <input type="file" id="importInput" accept=".yoshu,.json,application/json" hidden>
   </section>
   <div id="panelSplitter" role="separator" aria-orientation="vertical" aria-label="セットリストとセクションの境目" title="ドラッグで幅を変更"></div>
   <section class="panel" id="playerPanel" aria-label="プレイヤー">
     <div class="notice" id="engineNotice"></div>
-    <h2 id="nowTitle">曲が選ばれていません</h2>
     <div class="ctrlBox" id="adjustBox" aria-label="曲ごとの設定">
-      <div class="adjRow stepper" aria-label="ピッチ（半音）">
-        <span class="adjCenterGroup"><button type="button" id="pitchDown" disabled>−1半音<kbd>[</kbd></button>
-        <input type="number" id="pitchInput" min="-12" max="12" step="1" value="0" aria-label="ピッチ（半音、タイプ入力）" disabled><span class="small">半音</span>
-        <button type="button" id="pitchUp" disabled>+1半音<kbd>]</kbd></button></span>
-        <button type="button" id="pitchResetBtn" disabled title="ピッチを±0半音・±0 centに戻す">リセット</button>
+      <div id="adjustGroups">
+      <div class="adjGroup" aria-label="ピッチ（半音）">
+        <span class="adjLabel">ピッチ</span>
+        <span class="adjBtns" id="pitchBtns"></span>
+        <span class="adjResult"><input type="number" id="pitchInput" min="-12" max="12" step="1" value="0" aria-label="ピッチ（半音、タイプ入力）" disabled><span class="adjUnit">半音</span></span>
+        <button type="button" class="adjReset" id="pitchResetBtn" disabled title="ピッチを±0半音に戻す">リセット</button>
       </div>
-      <div class="adjRow stepper" id="centRow" aria-label="ピッチ微調整（cent）">
-        <span class="adjCenterGroup"><button type="button" data-cent="-10" disabled>−10</button>
-        <button type="button" data-cent="-1" disabled>−1</button>
-        <input type="number" id="centInput" min="-99" max="99" step="1" value="0" aria-label="ピッチ微調整（cent、タイプ入力）" disabled>
-        <button type="button" data-cent="1" disabled>+1</button>
-        <button type="button" data-cent="10" disabled>+10</button>
-        <span class="small">cent</span></span>
+      <div class="adjGroup" aria-label="ピッチ微調整（cent）">
+        <span class="adjLabel"></span>
+        <span class="adjBtns" id="centBtns"></span>
+        <span class="adjResult"><input type="number" id="centInput" min="-99" max="99" step="1" value="0" aria-label="ピッチ微調整（cent、タイプ入力）" disabled><span class="adjUnit">cent</span></span>
+        <button type="button" class="adjReset" id="centResetBtn" disabled title="centを±0に戻す">リセット</button>
       </div>
-      <div class="adjRow stepper" aria-label="再生速度">
-        <span class="adjCenterGroup"><button type="button" id="speedDown" disabled>−5%<kbd>-</kbd></button>
-        <span class="val" id="speedVal">100%</span>
-        <button type="button" id="speedUp" disabled>+5%<kbd>+</kbd></button>
-        <input type="range" id="speedRange" min="50" max="150" step="5" value="100" disabled aria-label="再生速度（5%単位）"></span>
-        <button type="button" id="speedResetBtn" disabled title="再生速度を100%に戻す">リセット</button>
+      <div class="adjGroup" aria-label="再生速度">
+        <span class="adjLabel">速度</span>
+        <span class="adjBtns" id="speedBtns"></span>
+        <span class="adjResult"><span class="adjResultNum" id="speedVal">100%</span></span>
+        <button type="button" class="adjReset" id="speedResetBtn" disabled title="再生速度を100%に戻す">リセット</button>
       </div>
-      <div class="adjRow" aria-label="テンポ" style="display:none" aria-hidden="true">
-        <input type="number" id="bpmInput" class="proLocked" data-pro="BPM関連" min="20" max="300" step="0.1" placeholder="BPM" aria-label="BPM（表示・指定兼用）" disabled>
-        <span class="small">BPM</span>
-        <button type="button" id="bpmBtn" class="proLocked" data-pro="BPM関連" disabled>BPMを推定<span class="proBadge">Pro</span></button>
-        <button type="button" id="bpmHalf" class="proLocked" data-pro="BPM関連" disabled title="倍のBPMを半分にする">÷2<span class="proBadge">Pro</span></button>
-        <button type="button" id="bpmDouble" class="proLocked" data-pro="BPM関連" disabled title="半分のBPMを2倍にする">×2<span class="proBadge">Pro</span></button>
-        <span class="small" id="bpmProNote" style="display:none">BPM関連はProで使えます</span>
-        <button type="button" id="clickBtn" class="proLocked" data-pro="クリック再生" aria-pressed="false" title="BPMに合わせてクリック音を鳴らす">クリック OFF<span class="proBadge">Pro</span></button>
-        <button type="button" id="beatBtn" class="proLocked" data-pro="クリック再生" title="今の再生位置を1拍目に合わせる">ここを1拍目に<span class="proBadge">Pro</span></button>
       </div>
     </div>
     <div id="videoWrap"><video id="videoEl" muted playsinline></video>
     <div id="videoBtns"><button type="button" id="videoHideBtn">映像を消す</button><button type="button" id="videoFullBtn">全画面</button></div></div>
     <div id="waveSticky">
-    <div id="waveTopInfo"><span id="waveNowTitle">曲が選ばれていません</span><div id="status" role="status" aria-live="polite">音声・動画ファイルを追加してください（アップロードなし）。</div></div>
+    <div id="waveTopInfo"><div id="status" role="status" aria-live="polite">音声・動画ファイルを追加してください（アップロードなし）。</div></div>
     <div id="waveWrap">
       <canvas id="wave" aria-label="波形。選ぶとその位置へ移動"></canvas>
       <button type="button" id="waveMarkerDeleteBtn" title="選択中のセクションを削除（undoで戻せます）">削除</button>
@@ -630,7 +647,6 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
       <div class="sectionHeadRow">
         <h3>セクション</h3>
         <span id="addMarkerWrap"><button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<span class="proBadge">Pro</span><kbd>M</kbd></button><button type="button" id="finishMarkerBtn" class="primary" style="display:none">終了</button><button type="button" id="finishNextMarkerBtn" style="display:none">終了して次へ</button><button type="button" id="rangeConfirmBtn" class="primary" style="display:none">セクションにする</button><button type="button" id="rangeCancelBtn" style="display:none">やめる</button></span>
-        <button type="button" id="splitMarkerBtn" class="iphone-hide" disabled title="再生位置で2つに分割">再生位置で分割</button>
         <span id="sectionFreeNote" style="display:none">セクションは2個まで。Proで無制限</span>
         <span class="sectionUndoCtl"><button type="button" id="undoBtn" disabled title="undo（⌘Z）" aria-label="undo">undo</button><button type="button" id="redoBtn" disabled title="redo（⌘⇧Z）" aria-label="redo">redo</button></span>
       </div>
@@ -663,13 +679,14 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
     </div>
 
   </section>
-  <section class="panel" id="settingsPanel" aria-label="設定">
-    <div id="settingsCloseRow"><strong>設定</strong><span class="small" id="settingsStorageUsage"></span><button type="button" id="settingsCloseBtn">閉じる</button></div>
+  <section class="panel" id="settingsPanel" aria-label="その他">
+    <div id="settingsCloseRow"><strong>その他</strong><span class="small" id="settingsStorageUsage"></span><button type="button" id="settingsCloseBtn">閉じる</button></div>
     <details class="fold" id="licenseBox">
       <summary>Pro・ライセンス</summary>
       <p class="small" id="licenseStatus"></p>
+      <p class="small">Proで解除される制限: 保存できるセットリスト（現在と直前の合計2件まで→無制限）、1セットリストの曲数（15曲まで→無制限）、1曲のセクション数（2つまで→無制限）。最近開いた資料フォルダも一覧から開けます。Proは¥1,500／$10の買い切りで、5台まで有効化できます。使わなくなった環境は<a href="https://polar.sh/nozkum/portal" target="_blank" rel="noopener">購入者ポータル</a>で解除でき、枠が戻ります。</p>
       <div class="row">
-        <button type="button" id="trialBtn">Proを1週間試す</button>
+        <button type="button" id="trialBtn">Proを30日試す（メールでキー受け取り）</button>
         <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
       </div>
       <div class="row">
@@ -717,6 +734,33 @@ canvas#wave{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
     <p id="licenseFooterNote">ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。</p>
   </section>
 </main>
+<dialog id="exportChoiceDialog" aria-label="書き出し方法">
+  <p><strong>書き出し</strong></p>
+  <p class="small">iOS用は音源込みZIP、そうでない場合は設定だけ（.yoshu）を書き出します。</p>
+  <div class="row">
+    <button type="button" id="exportIosBtn" class="primary">iOS用</button>
+    <button type="button" id="exportSettingsOnlyBtn">そうでない</button>
+    <button type="button" id="exportCancelBtn">キャンセル</button>
+  </div>
+</dialog>
+<dialog id="homeGuideDialog" aria-label="ホーム画面への追加">
+  <p><strong>先にホーム画面に追加してください</strong></p>
+  <p class="small" id="homeGuideZipNote" hidden>すでに曲が入っています。先に一覧の「書き出し」でiOS用ZIPを書き出してから追加し、ホーム画面の夜愁で読み込んでください。</p>
+  <p class="small">Safariのタブのままだと、しばらく使わない間に、保存した曲やライセンスが消えることがあります。</p>
+  <ol class="small">
+    <li>共有ボタン（□に↑）をタップ</li>
+    <li>「ホーム画面に追加」を選ぶ</li>
+    <li>「追加」をタップ</li>
+    <li>ホーム画面の夜愁を開いて始める</li>
+  </ol>
+  <p class="small">曲の追加・トライアルキーやProキーの入力は、ホーム画面の夜愁から始めてください。Safariのタブとは保存場所が別です。</p>
+  <div class="row"><button type="button" id="homeGuideContinueBtn" class="primary">このまま使う（消えることがあります）</button></div>
+</dialog>
+<dialog id="inAppBrowserDialog" aria-label="Safariで開く">
+  <p><strong>Safariで開いてください</strong></p>
+  <p class="small">この画面のままだと、保存が消えたり、ホーム画面に追加できなかったりします。メニューから「Safariで開く」を選ぶか、URLをコピーしてSafariで開いてください。</p>
+  <div class="row"><button type="button" id="inAppBrowserCloseBtn" class="primary">わかった</button></div>
+</dialog>
 <div id="bottomBar">
   <div id="adjustToggleRow"><span id="bottomNowTitle"></span><span id="adjustSummary"></span><button type="button" id="adjustToggleBtn" aria-expanded="false" aria-controls="adjustBox" aria-label="ピッチ・速度の調整を開く">ピッチ・速度 ^</button></div>
 </div>
@@ -1459,6 +1503,9 @@ const LICENSE_CONFIG={
   benefitIds:["98352c82-b3c4-4c15-b565-7e91e610d765", // Pro（期限なし）
               "5ad0513b-0f03-4a27-8d6c-026ae9dfe0c9"], // 招待30日
   checkoutUrl:"https://buy.polar.sh/polar_cl_Q1tI5ijio4dnaqnn8TyZkwSaBXbUY4N0UyNGe3RU4Or",
+  // トライアル30日キー（Polar無料・公開商品 a57fb362-bb08-44d3-9d7d-3f320d4ced02）。
+  trialCheckoutUrl:"https://buy.polar.sh/polar_cl_pIPkg2y56fThpQsHypGn2hVPl6z7dFTArMxxP0dBtnH",
+  trialBenefitId:"831ce318-3e2b-47f5-a480-72c7d0cfd6e4", // 夜愁 Yoshu トライアル30日（YOSHUTRIAL、受け取り時点から30日、1台、自己解除オン）
   extensionBenefitId:"7b9f2b4e-591e-4d5f-98b3-4a89ba052233" // Pro ＋30日特典（YOSHUEXT、期限60日、使用回数上限2回）
 };
 const LICENSE_STORE_KEY="yoshu-license-v1";
@@ -1475,7 +1522,7 @@ function settingsFileName(setlistName){
 function naturalCompare(a,b){
   return String(a).localeCompare(String(b),"ja",{numeric:true,sensitivity:"base"});
 }
-const TRIAL_MS=7*24*60*60*1000;
+const TRIAL_MS=30*24*60*60*1000; // 旧ボタン式トライアルの残り期間表示用（新規開始はしない）
 const LICENSE_OFFLINE_GRACE_MS=30*24*60*60*1000;
 const LICENSE_REVALIDATE_MS=24*60*60*1000;
 const EXTENSION_MS=30*24*60*60*1000;
@@ -1495,6 +1542,7 @@ function trialActive(now=Date.now()){
 function trialUsed(){ return !!licenseState.trialStartedAt; }
 function licenseActive(now=Date.now()){
   return !!(licenseState.key&&licenseState.activationId&&!licenseState.invalid&&
+    (!licenseState.keyExpiresAt||now<licenseState.keyExpiresAt)&&
     licenseState.lastValidatedAt&&now-licenseState.lastValidatedAt<=LICENSE_OFFLINE_GRACE_MS);
 }
 function extensionActive(now=Date.now()){
@@ -1555,14 +1603,12 @@ function renderLicense(){
     status.textContent="保存されているキーは現在有効ではありません。返金・無効化・期限切れの可能性があります。別のキーを入力するか、購入先で確認してください。";
   }else if(licenseState.key&&licenseState.activationId){
     status.textContent="キーは保存されていますが、最終確認から30日を過ぎています。インターネットに接続して「キーを再確認」を押してください。";
-  }else if(trialUsed()){
-    status.textContent="1週間トライアルは終了しています。Proで制限が外れて、自由に使えます。";
   }else{
-    status.textContent="Proを1週間試すか、購入したライセンスキーを入力してください。";
+    status.textContent="メールで受け取る30日トライアルキーか、購入したライセンスキーを入力してください。";
   }
   const trialBtn=$("trialBtn");
-  trialBtn.disabled=trialUsed()||perpetualProActive(now);
-  trialBtn.textContent=trialActive(now)?"トライアル中":(trialUsed()?"トライアル終了":"Proを1週間試す");
+  trialBtn.disabled=perpetualProActive(now)||licenseActive(now);
+  trialBtn.textContent=licenseActive(now)&&licenseState.keyExpiresAt?"トライアル／期限付きPro中":"Proを30日試す（メールでキー受け取り）";
   const purchaseBtn=$("purchaseBtn");
   purchaseBtn.disabled=!LICENSE_CONFIG.checkoutUrl;
   purchaseBtn.textContent=LICENSE_CONFIG.checkoutUrl?"Proを購入":"Proを購入（準備中）";
@@ -1574,8 +1620,7 @@ function renderLicense(){
   document.body.classList.toggle("paid",hasPaidAccess());
   if(typeof updateControls==="function") updateControls();
   if(typeof renderMarkerPanel==="function") renderMarkerPanel();
-  if(typeof renderRecentList==="function") renderRecentList();
-  if(typeof renderLibraryList==="function") renderLibraryList();
+  if(typeof renderSetlistDropdown==="function") renderSetlistDropdown();
   if(typeof updateSectionCreateButtons==="function") updateSectionCreateButtons();
 }
 function openLicenseBox(){
@@ -1586,19 +1631,50 @@ function openLicenseBox(){
 }
 function requirePaid(feature){
   if(hasPaidAccess()) return true;
-  openLicenseBox();
-  setStatus(feature+"は、Proで制限が外れて使えます。1週間トライアルか、ライセンスキーをどうぞ。");
+  setStatus(feature+"はProで使えます（Proで制限が外れます）。");
   return false;
 }
-function startTrial(){
+async function requestTrialKey(){
   if(perpetualProActive()){ setStatus("すでにProです。"); return false; }
-  if(trialUsed()){ setStatus("1週間トライアルは終了しています。"); openLicenseBox(); return false; }
-  const now=Date.now();
-  licenseState.trialStartedAt=now;
-  licenseState.trialEndsAt=now+TRIAL_MS;
-  saveLicenseState(); renderLicense();
-  setStatus("Proの1週間トライアルを開始しました。終了後もデータは消えません。");
+  await maybeShowHomeGuideBeforeKey();
+  if(!LICENSE_CONFIG.trialCheckoutUrl){
+    setStatus("30日トライアルキーの受け取りは準備中です。");
+    return false;
+  }
+  window.open(LICENSE_CONFIG.trialCheckoutUrl,"_blank","noopener");
+  setStatus("メールアドレスを入れて30日トライアルキーを受け取り、ここへ入力してください。キーは受け取った時点から30日有効です。");
   return true;
+}
+function activationLabel(){
+  const ua=navigator.userAgent||"";
+  let device="Web";
+  if(/iPhone/.test(ua)) device="iPhone";
+  else if(/iPad/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)) device="iPad";
+  else if(/Mac/.test(navigator.platform||ua)) device="Mac";
+  else if(/Win/.test(navigator.platform||ua)) device="Windows";
+  else if(/Android/.test(ua)) device="Android";
+  const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const env=standalone?"ホーム画面版":(/CriOS/.test(ua)?"Chrome":/EdgiOS|Edg\//.test(ua)?"Edge":/Safari/.test(ua)?"Safari":"ブラウザ");
+  const d=new Date();
+  const date=d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+  return device+" "+env+" "+date;
+}
+function isStandaloneApp(){
+  return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+}
+function isInAppBrowser(){
+  const ua=navigator.userAgent||"";
+  return /Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger/.test(ua);
+}
+let homeGuideResolver=null;
+function maybeShowHomeGuideBeforeKey(){
+  return new Promise(resolve=>{
+    if(!isIOSDevice()||isStandaloneApp()){ resolve(); return; }
+    const dlg=$("homeGuideDialog"); if(!dlg||typeof dlg.showModal!=="function"){ resolve(); return; }
+    const zipNote=$("homeGuideZipNote"); if(zipNote) zipNote.hidden=!tracks.length;
+    homeGuideResolver=resolve;
+    try{ dlg.showModal(); }catch(e){ resolve(); }
+  });
 }
 function polarApiBase(){
   return LICENSE_CONFIG.environment==="sandbox"?"https://sandbox-api.polar.sh":"https://api.polar.sh";
@@ -1623,7 +1699,7 @@ function licenseConfigReady(){
   return !!(LICENSE_CONFIG.organizationId&&LICENSE_CONFIG.benefitIds&&LICENSE_CONFIG.benefitIds.length);
 }
 async function validateLicenseKey(key,activationId,benefitId){
-  const candidates=benefitId?[benefitId]:LICENSE_CONFIG.benefitIds;
+  const candidates=benefitId?[benefitId]:[...LICENSE_CONFIG.benefitIds,LICENSE_CONFIG.trialBenefitId].filter(Boolean);
   let lastError=null;
   for(const candidate of candidates){
     const body={key,organization_id:LICENSE_CONFIG.organizationId,benefit_id:candidate};
@@ -1636,6 +1712,7 @@ async function validateLicenseKey(key,activationId,benefitId){
   throw lastError;
 }
 async function activateLicense(){
+  await maybeShowHomeGuideBeforeKey();
   const input=$("licenseKeyInput");
   const key=(input.value||"").trim();
   if(/^YOSHUEXT/i.test(key)) return applyExtensionKey(); // 特典キーも同じ入力欄で受ける
@@ -1650,14 +1727,14 @@ async function activateLicense(){
   try{
     let activationId=(oldKey===key)?oldActivationId:"";
     if(!activationId){
-      const label="夜愁 Yoshu ("+(navigator.platform||"Web")+")";
+      const label=activationLabel();
       const activation=await polarRequest("/v1/customer-portal/license-keys/activate",{
         key,organization_id:LICENSE_CONFIG.organizationId,label
       });
       activationId=activation&&activation.id;
       const benefitId=activation&&activation.license_key&&activation.license_key.benefit_id;
       if(!activationId) throw new Error("有効化の結果を受け取れませんでした。");
-      if(benefitId&&!LICENSE_CONFIG.benefitIds.includes(benefitId)){
+      if(benefitId&&![...LICENSE_CONFIG.benefitIds,LICENSE_CONFIG.trialBenefitId].filter(Boolean).includes(benefitId)){
         try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
           key,organization_id:LICENSE_CONFIG.organizationId,activation_id:activationId}); }catch(e){}
         throw new Error("このキーは夜愁 Yoshu Proのキーではありません。");
@@ -1675,7 +1752,7 @@ async function activateLicense(){
     licenseState.lastValidatedAt=Date.now();
     licenseState.invalid=false;
     saveLicenseState(); input.value=""; renderLicense();
-    setStatus("Proをこの端末で有効化しました。");
+    setStatus(licenseState.keyExpiresAt?"キーをこの端末で有効化しました。終了: "+new Date(licenseState.keyExpiresAt).toLocaleString("ja-JP")+"。":"Proをこの端末で有効化しました。");
     return true;
   }catch(e){
     if(e&&e.status===403) setStatus("キーを有効化できませんでした。無効なキーか、使える端末数の上限に達しています。");
@@ -2219,7 +2296,6 @@ async function readSettingsFromDir(){
     const data=JSON.parse(await file.text());
     if(!data||typeof data.tracks!=="object") return false;
     applyPlaybackSettings(data);
-    captureSettingsSnapshot(data.setlistName||"",settingsDirHandle?settingsDirHandle.name:"",data.tracks,data.exportedAt);
     saved.tracks=Object.assign({},saved.tracks,data.tracks);
     if(Array.isArray(data.order)&&data.order.length) saved.order=data.order;
     if(data.setlistName){ saved.setlistName=data.setlistName; const el=document.getElementById("setlistName"); if(el) el.value=data.setlistName; }
@@ -2247,9 +2323,9 @@ async function activateSettingsDir(handle,requestPermission){
   if(perm!=="granted"&&requestPermission&&handle.requestPermission)
     perm=await handle.requestPermission({mode:"readwrite"});
   settingsDirReady=(perm==="granted");
-  const btn=document.getElementById("settingsDirBtn");
-  if(btn){ btn.textContent="資料フォルダを開く";
-    btn.title=settingsDirReady?("自動保存先: "+handle.name+"／"+settingsFileName()):"資料フォルダへの許可を確認します"; }
+  const btn=document.getElementById("addBtn");
+  if(btn&&!isIOSDevice()&&window.showDirectoryPicker){ btn.textContent="フォルダ選択";
+    btn.title=settingsDirReady?("自動保存先: "+handle.name+"／"+settingsFileName()):"フォルダを選ぶと設定もそのフォルダへ保存されます"; }
   updateSaveDest();
   if(settingsDirReady&&handle.resolve){
     for(const t of tracks){
@@ -2280,7 +2356,7 @@ async function chooseSettingsDir(){
   }
   try{
     const handle=await window.showDirectoryPicker({mode:"readwrite"});
-    captureCurrentSnapshot();
+    
     await idbPutRecord("__settings_directory__",{kind:"directory",name:handle.name,handle});
     if(await activateSettingsDir(handle,true)){
       setCurrentLibraryId(null);
@@ -2304,7 +2380,7 @@ async function importSettingsFolder(droppedHandle){
   if(!droppedHandle) setStatus("セットリスト名.yoshu（旧・夜愁設定.json）を含むフォルダを指定してください。同じ階層の音源も読み込みます。");
   try{
     const handle=droppedHandle||await window.showDirectoryPicker({mode:"readwrite"});
-    captureCurrentSnapshot();
+    
     await idbPutRecord("__settings_directory__",{kind:"directory",name:handle.name,handle});
     if(await activateSettingsDir(handle,true)){
       setCurrentLibraryId(null);
@@ -2334,7 +2410,7 @@ async function importSettingsFolder(droppedHandle){
                       :"このフォルダに設定ファイル（.yoshu）がありません。自動保存先として設定しました。")+
         (r.restored?"音源"+r.restored+"曲を読み込みました。":"")+
         (missing?"未読込の曲が"+missing+"曲あります。":""));
-    }else setStatus("フォルダへの許可が得られませんでした。");
+    }else setStatus("フォルダを開けませんでした。移動・改名・未接続・許可切れの可能性があります。フォルダを選び直してください。");
   }catch(e){
     if(e&&e.name==="AbortError") return;
     console.warn("settings folder import failed",e);
@@ -2356,7 +2432,7 @@ let tracks=[];           // {id,key,file,name,size,isVideo,url,buffer,peaks,dura
 let selectedId=null;
 let nextId=1, nextMarkerId=1;
 let audioCtx=null, engine=null, engineKind=null; // "worklet" | "fallback"
-let analyzing=false, adding=false;
+let adding=false;
 let selectedMarkerId=null, selectionAnchorId=null;
 const selected=()=>tracks.find(t=>t.id===selectedId)||null;
 
@@ -2609,7 +2685,12 @@ async function loadSelectedIntoEngine(){
   return true;
 }
 async function addFiles(fileList){ return addEntries([...fileList].map(file=>({file,handle:null}))); }
-async function addEntries(entryList,opts={}){
+function maybeShowHomeBanner(){
+  if(!isIOSDevice()||isStandaloneApp()) return;
+  try{ if(sessionStorage.getItem("yoshu-home-banner-closed")==="1") return; }catch(e){}
+  const b=$("homeGuideBanner"); if(b) b.hidden=false;
+}
+async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBanner();
   let entries=[...entryList];
   if(!opts.preserveOrder&&!opts.restored){
     entries.sort((a,b)=>naturalCompare(a.relPath||a.file.name,b.relPath||b.file.name));
@@ -2650,10 +2731,6 @@ async function addEntries(entryList,opts={}){
         }
         t.duration=duration;
         let sv=(relinkKey&&saved.tracks[relinkKey])?saved.tracks[relinkKey]:findSaved(t.name,t.size,t.duration);
-        if(!sv&&!opts.restored){
-          const cand=prevSettingsCandidates(t)[0];
-          if(cand) sv=cand.sv;
-        }
         if(sv){
           t.settings=settingsFromSaved(sv,t.duration);
           for(const m of t.settings.markers) nextMarkerId=Math.max(nextMarkerId,(m.id||0)+1);
@@ -2692,7 +2769,7 @@ async function addEntries(entryList,opts={}){
     if(opts.restored) setStatus(okCount+"曲を復元しました。曲を選んで「再生」を押してください。");
     else setStatus(okCount+"曲を追加しました。曲を選んで「再生」を押してください。設定は自動保存されます。"+
       (skippedByFreeLimit?"1セットリスト"+FREE_TRACK_LIMIT+"曲までのため、"+skippedByFreeLimit+"曲は追加しませんでした。Proでは無制限です。":"")+
-      (saveNote||(noRef&&!isIOSDevice()?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「資料フォルダを開く」でフォルダを指定してください。":"")));
+      (saveNote||(noRef&&!isIOSDevice()?"ただし"+noRef+"曲は、この開き方では元のファイルの場所を覚えられません。次回は入れ直すか、「フォルダ選択」でフォルダを指定してください。":"")));
   }finally{
     adding=false; $("addBtn").disabled=false; setProgress(null);
   }
@@ -3000,8 +3077,6 @@ function updateVideoVisibility(){
 }
 function refreshPlayer(){
   const t=selected();
-  $("nowTitle").textContent=t?t.name:"曲が選ばれていません";
-  const wn=$("waveNowTitle"); if(wn) wn.textContent=t?t.name:"曲が選ばれていません";
   const bn=$("bottomNowTitle"); if(bn) bn.textContent=t?t.name:"曲が選ばれていません";
   const v=$("videoEl");
   if(t&&t.isVideo&&t.url){ v.style.display="block"; if(v.src!==t.url)v.src=t.url; }
@@ -3011,29 +3086,24 @@ function refreshPlayer(){
 }
 function updateControls(){
   const t=selected(), usable=!!(t&&!t.error&&!t.loading);
-  $("bpmProNote").style.display=hasPaidAccess()?"none":"";
-  for(const id of ["backBtn","playBtn","fwdBtn","pitchDown","pitchUp","pitchResetBtn","speedDown","speedUp","speedResetBtn","speedRange","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","finishNextMarkerBtn","rangeConfirmBtn","rangeCancelBtn"])
-    $(id).disabled=!usable;
-  document.querySelectorAll("[data-cent]").forEach(b=>b.disabled=!usable);
+  for(const id of ["backBtn","playBtn","fwdBtn","pitchResetBtn","centResetBtn","speedResetBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","rangeConfirmBtn","rangeCancelBtn"])
+    { const el=$(id); if(el) el.disabled=!usable; }
+  document.querySelectorAll("#pitchBtns button,#centBtns button,#speedBtns button").forEach(b=>b.disabled=!usable);
+  const fnb=$("finishNextMarkerBtn");
+  if(fnb){
+    const pending=!!(pendingSection&&t&&pendingSection.trackId===t.id);
+    const wouldExceed=pending&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT-1;
+    fnb.disabled=!usable||wouldExceed;
+    fnb.innerHTML=wouldExceed?'終了して次へ <span class="proBadge" style="display:inline-block">(Pro)</span>':"終了して次へ";
+    fnb.title=wouldExceed?"セクションは2個まで。Proで無制限":"";
+  }
   if(t){
     if(document.activeElement!==$("pitchInput")) $("pitchInput").value=t.settings.pitch;
     if(document.activeElement!==$("centInput")) $("centInput").value=t.settings.pitchCents||0;
     $("speedVal").textContent=Math.round(t.settings.speed*100)+"%";
-    if(document.activeElement!==$("speedRange")) $("speedRange").value=Math.round(t.settings.speed*100);
-    $("pitchResetBtn").disabled=!usable||(t.settings.pitch===0&&!t.settings.pitchCents);
+    $("pitchResetBtn").disabled=!usable||t.settings.pitch===0;
+    $("centResetBtn").disabled=!usable||!t.settings.pitchCents;
     $("speedResetBtn").disabled=!usable||t.settings.speed===1;
-    const paid=hasPaidAccess(); // BPM関連は全てPro（保存済みBPMは消さない）。無料でも見せ、Pro印＋薄表示でタップ時に案内する
-    $("bpmBtn").disabled=!usable;
-    $("bpmHalf").disabled=!usable||(paid&&!t.settings.bpm);
-    $("bpmDouble").disabled=!usable||(paid&&!t.settings.bpm);
-    const bi=$("bpmInput"); bi.disabled=!usable; bi.readOnly=!paid;
-    if(document.activeElement!==bi) bi.value=paid?(t.settings.bpm||""):"";
-    $("bpmProNote").style.display=paid?"none":"";
-    const cb=$("clickBtn");
-    cb.disabled=!usable;
-    cb.setAttribute("aria-pressed",t.settings.clickOn?"true":"false");
-    cb.childNodes[0].textContent=t.settings.clickOn?"クリック ON":"クリック OFF";
-    $("beatBtn").disabled=!usable;
   }
   const sum=$("adjustSummary");
   if(sum) sum.textContent=t?((t.settings.pitch>0?"+":"")+t.settings.pitch+"半音・"+Math.round(t.settings.speed*100)+"%"):"0半音・100%";
@@ -3055,7 +3125,6 @@ async function play(){
   updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   preloadNextTrack();
-  ensureClickTimer();
   engine.play();
   requestWakeLock();
   syncVideo(true);
@@ -3069,8 +3138,7 @@ async function play(){
   },400);
 }
 function pause(){
-  stopScheduledClicks();
-  releaseWakeLock();
+    releaseWakeLock();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -3079,8 +3147,7 @@ function pause(){
 function togglePlay(){ if(engine&&engine.playing) pause(); else play(); }
 function seekTo(sec,keepLoopState){
   const t=selected(); if(!t) return;
-  stopScheduledClicks();
-  currentPos=clamp(sec,0,Math.max(0,t.duration-0.01));
+    currentPos=clamp(sec,0,Math.max(0,t.duration-0.01));
   if(!keepLoopState) updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   lastEnginePos=currentPos;
@@ -3306,245 +3373,6 @@ function waveSeekEvent(e){
   const [va,vb]=waveRangeOf(t);
   seekTo(va+clamp((e.clientX-rect.left)/rect.width,0,1)*(vb-va));
 }
-/* ---------- セクション推定（自前解析） ---------- */
-function fft(re,im){
-  const n=re.length;
-  for(let i=1,j=0;i<n;i++){
-    let bit=n>>1;
-    for(;j&bit;bit>>=1) j^=bit;
-    j^=bit;
-    if(i<j){ [re[i],re[j]]=[re[j],re[i]]; [im[i],im[j]]=[im[j],im[i]]; }
-  }
-  for(let len=2;len<=n;len<<=1){
-    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
-    for(let i=0;i<n;i+=len){
-      let cwr=1,cwi=0;
-      for(let k=0;k<len/2;k++){
-        const ur=re[i+k],ui=im[i+k];
-        const vr=re[i+k+len/2]*cwr-im[i+k+len/2]*cwi;
-        const vi=re[i+k+len/2]*cwi+im[i+k+len/2]*cwr;
-        re[i+k]=ur+vr; im[i+k]=ui+vi;
-        re[i+k+len/2]=ur-vr; im[i+k+len/2]=ui-vi;
-        const nwr=cwr*wr-cwi*wi; cwi=cwr*wi+cwi*wr; cwr=nwr;
-      }
-    }
-  }
-}
-const FRAME_SEC=0.5;
-async function extractFeatures(buffer,onProgress){
-  const sr=buffer.sampleRate, ch0=buffer.getChannelData(0);
-  const ch1=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
-  const frameCount=Math.max(1,Math.floor(buffer.duration/FRAME_SEC));
-  const N=4096, re=new Float64Array(N), im=new Float64Array(N);
-  const win=new Float64Array(N);
-  for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
-  const features=[];
-  let prevMag=null, prevMagBuf=new Float64Array(4096/2);
-  for(let f=0;f<frameCount;f++){
-    const center=Math.floor((f+0.5)*FRAME_SEC*sr);
-    // RMS（フレーム全体）
-    const segStart=Math.floor(f*FRAME_SEC*sr), segEnd=Math.min(buffer.length,Math.floor((f+1)*FRAME_SEC*sr));
-    let sum=0,cnt=0;
-    for(let i=segStart;i<segEnd;i+=16){ const v=ch1?(ch0[i]+ch1[i])/2:ch0[i]; sum+=v*v; cnt++; }
-    const rms=Math.sqrt(sum/Math.max(1,cnt));
-    // クロマ（中心の窓をFFT）
-    re.fill(0); im.fill(0);
-    for(let i=0;i<N;i++){
-      const idx=center-N/2+i;
-      let v=0;
-      if(idx>=0&&idx<buffer.length) v=ch1?(ch0[idx]+ch1[idx])/2:ch0[idx];
-      re[i]=v*win[i];
-    }
-    fft(re,im);
-    const chroma=new Array(12).fill(0);
-    const mel=new Array(16).fill(0);
-    let magSum=0,freqSum=0,flux=0;
-    const melLo=2595*Math.log10(1+55/700), melHi=2595*Math.log10(1+8000/700);
-    for(let bin=1;bin<N/2;bin++){
-      const freq=bin*sr/N;
-      if(freq<55||freq>8000) continue;
-      const mag=Math.sqrt(re[bin]*re[bin]+im[bin]*im[bin]);
-      if(freq<=4000){
-        const midi=Math.round(69+12*Math.log2(freq/440));
-        chroma[((midi%12)+12)%12]+=Math.sqrt(mag);
-      }
-      const mb=Math.min(15,Math.floor((2595*Math.log10(1+freq/700)-melLo)/(melHi-melLo)*16));
-      mel[mb]+=mag*mag;
-      if(prevMag) flux+=Math.max(0,mag-prevMag[bin]);
-      if(prevMagBuf) prevMagBuf[bin]=mag;
-      magSum+=mag; freqSum+=mag*freq;
-    }
-    prevMag=prevMagBuf; prevMagBuf=new Float64Array(N/2);
-    const norm=Math.sqrt(chroma.reduce((a,c)=>a+c*c,0))||1;
-    for(let i=0;i<12;i++) chroma[i]/=norm;
-    const centroid=magSum?freqSum/magSum:440;
-    const rmsN=clamp((Math.log10(rms+1e-6)+3)/3,0,1);
-    const centN=clamp(Math.log2(centroid/440)/3,-1,1)*0.5+0.5;
-    const melLog=mel.map(v=>Math.log10(v+1e-9));
-    const melMean=melLog.reduce((a,v)=>a+v,0)/16;
-    const melNorm=melLog.map(v=>clamp((v-melMean)/4,-1,1));
-    features.push({chroma,mel:melNorm,rms:rmsN,cent:centN,flux,
-      vec:chroma.concat(melNorm.map(v=>v*0.45),[rmsN*0.35,centN*0.25])});
-    if(f%20===19){ onProgress(f/frameCount); await new Promise(r=>setTimeout(r,0)); }
-  }
-  onProgress(1);
-  // 3フレームのメディアンで平滑化し、単発の音で区切らないようにする
-  const dim=features[0].vec.length;
-  const smoothed=features.map((f,i)=>{
-    const vec=new Array(dim);
-    for(let d=0;d<dim;d++){
-      const vals=[features[Math.max(0,i-1)].vec[d],f.vec[d],features[Math.min(features.length-1,i+1)].vec[d]].sort((a,b)=>a-b);
-      vec[d]=vals[1];
-    }
-    return Object.assign({},f,{vec});
-  });
-  return smoothed;
-}
-function meanVec(features,a,b){
-  const dim=features[0].vec.length, out=new Array(dim).fill(0);
-  let n=0;
-  for(let i=Math.max(0,a);i<Math.min(features.length,b);i++){ for(let d=0;d<dim;d++) out[d]+=features[i].vec[d]; n++; }
-  if(n) for(let d=0;d<dim;d++) out[d]/=n;
-  return out;
-}
-function vecDist(a,b){ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); }
-function cosine(a,b){
-  let dot=0,na=0,nb=0;
-  for(let i=0;i<a.length;i++){ dot+=a[i]*b[i]; na+=a[i]*a[i]; nb+=b[i]*b[i]; }
-  return dot/(Math.sqrt(na*nb)||1);
-}
-function segmentAndGroup(features,duration){
-  // Foote (2000) のチェッカーボード・カーネルによる自己類似度noveltyと、
-  // 前後平均の距離（多スケール）を合成して区切り候補を出す。
-  const n=features.length;
-  if(n<8) return [{time:0,end:duration,name:"A",auto:true}];
-  const vecs=features.map(f=>{
-    const norm=Math.sqrt(f.vec.reduce((a,v)=>a+v*v,0))||1;
-    return f.vec.map(v=>v/norm);
-  });
-  const sim=(i,j)=>{ let d=0; const a=vecs[i],b=vecs[j]; for(let k=0;k<a.length;k++)d+=a[k]*b[k]; return d; };
-  const L=Math.max(6,Math.min(16,Math.floor(n/4))); // カーネル半幅（最大8秒）
-  const taper=[];
-  for(let a=-L;a<L;a++) taper.push(Math.exp(-(a*a)/(2*(L/2)*(L/2))));
-  const foote=new Array(n).fill(0);
-  for(let i=2;i<n-2;i++){
-    let sum=0,weight=0;
-    for(let a=-L;a<L;a++){
-      if(i+a<0||i+a>=n) continue;
-      for(let b=-L;b<L;b++){
-        if(i+b<0||i+b>=n) continue;
-        const sign=(a<0)===(b<0)?1:-1;
-        const w=taper[a+L]*taper[b+L];
-        sum+=sign*w*sim(i+a,i+b); weight+=w;
-      }
-    }
-    foote[i]=sum;
-  }
-  const distNovelty=(W)=>{
-    const out=new Array(n).fill(0);
-    for(let i=W;i<n-W;i++) out[i]=vecDist(meanVec(features,i-W,i),meanVec(features,i,i+W));
-    return out;
-  };
-  const zscore=(arr,lo,hi)=>{
-    const vals=arr.slice(lo,hi);
-    const mean=vals.reduce((a,v)=>a+v,0)/Math.max(1,vals.length);
-    const sd=Math.sqrt(vals.reduce((a,v)=>a+(v-mean)*(v-mean),0)/Math.max(1,vals.length))||1;
-    return arr.map(v=>(v-mean)/sd);
-  };
-  const zF=zscore(foote,2,n-2), z4=zscore(distNovelty(4),4,n-4), z12=zscore(distNovelty(12),12,n-12);
-  const novelty=new Array(n).fill(0);
-  for(let i=0;i<n;i++) novelty[i]=zF[i]*1.2+z4[i]*0.8+z12[i]*0.8;
-  // 適応しきい値（中央値＋MAD）と突出度でピークを選ぶ
-  const sorted=[...novelty.slice(2,n-2)].sort((a,b)=>a-b);
-  const median=sorted[Math.floor(sorted.length/2)]||0;
-  const mad=sorted.map(v=>Math.abs(v-median)).sort((a,b)=>a-b)[Math.floor(sorted.length/2)]||1;
-  const threshold=median+Math.max(1.2,2.2*1.4826*mad*0.5);
-  const minGap=duration<90?8:16; // 最小セクション: 短い曲4秒、通常8秒
-  const maxMarkers=Math.min(24,Math.max(2,Math.floor(duration/8)));
-  const candidates=[];
-  for(let i=2;i<n-2;i++){
-    if(novelty[i]<threshold) continue;
-    if(novelty[i]<novelty[i-1]||novelty[i]<novelty[i+1]) continue;
-    // 突出度: 前後minGap/2の範囲で一番高いこと
-    let prominent=true;
-    for(let j=Math.max(0,i-minGap/2);j<Math.min(n,i+minGap/2);j++)
-      if(j!==i&&novelty[j]>novelty[i]){ prominent=false; break; }
-    if(prominent) candidates.push({frame:i,score:novelty[i]});
-  }
-  candidates.sort((a,b)=>b.score-a.score);
-  const chosen=[];
-  for(const c of candidates){
-    if(chosen.length>=maxMarkers-1) break;
-    if(chosen.every(o=>Math.abs(o.frame-c.frame)>=minGap)) chosen.push(c);
-  }
-  // 区切り位置を近くの「変化が一番大きいフレーム境界」へ寄せる
-  const refine=(frame)=>{
-    // noveltyのピーク自体が本命。隣の境界の変化がはっきり大きいときだけ1フレーム寄せる
-    const scoreAt=(i)=>vecDist(features[i-1].vec,features[i].vec);
-    let best=frame,bestScore=scoreAt(frame);
-    for(const i of [frame-1,frame+1]){
-      if(i<1||i>n-1) continue;
-      const score=scoreAt(i);
-      if(score>bestScore*1.3){ bestScore=score; best=i; }
-    }
-    return best;
-  };
-  const boundaries=[0,...chosen.map(c=>refine(c.frame)).sort((a,b)=>a-b)
-    .filter((v,i,arr)=>v>2&&(i===0||v-arr[i-1]>=4))];
-  // セクション特徴（中央値）とグループ化（似たセクションは同じ文字）
-  const segmentVec=(a,b)=>{
-    const dim=features[0].vec.length, out=new Array(dim);
-    for(let d=0;d<dim;d++){
-      const vals=[];
-      for(let i=a;i<b;i++) vals.push(features[i].vec[d]);
-      vals.sort((x,y)=>x-y);
-      out[d]=vals[Math.floor(vals.length/2)]||0;
-    }
-    return out;
-  };
-  const groups=[];
-  const letterOf=(idx)=>idx<26?String.fromCharCode(65+idx):"A"+(idx-25);
-  const markers=[];
-  for(let sIdx=0;sIdx<boundaries.length;sIdx++){
-    const a=boundaries[sIdx], b=sIdx+1<boundaries.length?boundaries[sIdx+1]:n;
-    const vec=segmentVec(a,b);
-    let best=-1,bestSim=0;
-    groups.forEach((g,gi)=>{ const simv=cosine(vec,g.vec); if(simv>bestSim){bestSim=simv;best=gi;} });
-    let letter,count;
-    if(best>=0&&bestSim>=0.90){ letter=groups[best].letter; groups[best].count++; count=groups[best].count; }
-    else{ letter=letterOf(groups.length); groups.push({letter,vec,count:1}); count=1; }
-    markers.push({time:Math.round(a*FRAME_SEC*10)/10,
-      end:Math.round(Math.min(duration,b*FRAME_SEC)*10)/10,
-      name:count>1?letter+count:letter,auto:true});
-  }
-  return markers;
-}
-async function analyzeSelected(){
-  const t=selected();
-  if(!t||analyzing) return;
-  if(!t.buffer){ try{ await ensureTrackBuffer(t); }catch(e){ setStatus("音声を読み取れませんでした。"); return; } }
-  if(!requirePaid("セクション推定")) return;
-  if(t.settings.markers.some(m=>!m.auto||m.renamed)){
-    if(!confirm("手で直したセクションがあります。セクション推定で置き換えますか？")) return;
-  }
-  analyzing=true; updateControls();
-  setStatus("セクション推定中… "+t.name); setProgress(0);
-  try{
-    const features=await extractFeatures(t.buffer,(f)=>setProgress(f));
-    const found=segmentAndGroup(features,t.duration);
-    pushUndo("セクション推定");
-    t.settings.markers=found.map(m=>({id:nextMarkerId++,time:m.time,end:m.end,name:m.name,auto:true}));
-    setLoopIds(t,[],false); t.settings.checkedIds=[]; checkedMarkerIds.clear(); loopCurrentId=null;
-    selectedMarkerId=t.settings.markers.length?t.settings.markers[0].id:null;
-    persist(); renderMarkers(); renderTrackList(); drawWave(); applyEngineParams();
-    setStatus("セクション推定が終わりました。"+found.length+"セクション（"+found.map(m=>m.name).join(" / ")+"）。名前は変更できます。");
-  }catch(e){
-    setStatus("セクション推定に失敗しました: "+e.message);
-  }finally{
-    analyzing=false; setProgress(null); updateControls();
-  }
-}
-
 /* ---------- セクション表示・操作（SongSplitter方式） ---------- */
 function sortedMarkers(t){ return t?[...t.settings.markers].sort((a,b)=>a.time-b.time||markerEnd(t,a)-markerEnd(t,b)):[]; }
 function markerEnd(t,m){ return isFinite(m.end)?m.end:(t?t.duration:m.time+0.1); }
@@ -3617,11 +3445,14 @@ function setMarkerEnd(m,time,announce=true){
   persist(); applyEngineParams(); renderMarkers(); drawWave();
   if(announce) setStatus("セクション「"+m.name+"」の終了: "+fmtTimeInput(m.end));
 }
+function svgNumLabel(label){
+  return '<svg width="48" height="30" viewBox="0 0 48 30" aria-hidden="true"><text x="24" y="22" text-anchor="middle">'+label+'</text></svg>';
+}
 function adjGridHtml(which){
   const vals=[-10,-1,-0.1,0.1,1,10];
   return '<span class="adjGrid">'+vals.map((d,i)=>
     (i===3?'<span class="adjBaseLine" aria-hidden="true"></span>':"")+
-    '<button type="button" data-adj="'+which+'" data-delta="'+d+'" title="'+Math.abs(d)+'秒'+(d>0?"進める":"戻す")+'">'+(d>0?"+":"")+d+'</button>').join("")+"</span>";
+    '<button type="button" class="svgNumBtn" data-adj="'+which+'" data-delta="'+d+'" aria-label="'+Math.abs(d)+'秒'+(d>0?"進める":"戻す")+'" title="'+Math.abs(d)+'秒'+(d>0?"進める":"戻す")+'">'+svgNumLabel((d>0?"+":"−")+Math.abs(d))+'</button>').join("")+"</span>";
 }
 function renderMarkerPanel(){
   const t=selected(), panel=$("markerPanel");
@@ -3635,37 +3466,10 @@ function renderMarkerPanel(){
   if(document.activeElement!==$("editMarkerEnd")) $("editMarkerEnd").value=fmtTimeInput(end);
   $("editMarkerEnd").disabled=false;
   $("adjStart").innerHTML=adjGridHtml("start");
+  for(const id of ["markerNowBtn","markerEndNowBtn"]){ const b=$(id); if(b&&!b.dataset.svgDone){ b.dataset.svgDone="1"; b.classList.add("nowBtn"); b.innerHTML='<svg width="64" height="30" viewBox="0 0 64 30" aria-hidden="true"><text x="32" y="22" text-anchor="middle" style="fill:currentColor;font-weight:700;font-size:18px">Now</text></svg>'; } }
   $("adjEnd").innerHTML=adjGridHtml("end");
-  const sp=$("splitMarkerBtn"); if(sp) sp.disabled=false;
-}
-const checkedMarkerIds=new Set(); // 旧設定互換のため残す（UIでは使わない）
-let bulkMode=false, checkedSyncKey=null;
-function ensureCheckedSync(t){ checkedMarkerIds.clear(); checkedSyncKey=t?t.key:null; }
-function saveChecked(t){ if(t) t.settings.checkedIds=[]; }
-function updateMarkerCheckUI(){
-  const sp=$("splitMarkerBtn"); if(sp) sp.disabled=!selectedMarkerId;
-  updateSectionLoopButton();
-}
-function splitSelectedMarker(){
-  const t=selected(), m=selectedMarker(); if(!t||!m) return;
-  if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
-    requirePaid("セクションを"+(FREE_SECTION_LIMIT+1)+"つ以上作ること"); return;
   }
-  const pos=Math.round(currentPos*10)/10, end=markerEnd(t,m);
-  if(pos<m.time+0.1||pos>end-0.1){
-    setStatus("分割する位置（再生位置）を「"+m.name+"」の中に置いてください（"+fmtTimeInput(m.time)+"〜"+fmtTimeInput(end)+"）。");
-    return;
-  }
-  pushUndo("セクション分割");
-  const used=new Set(t.settings.markers.map(x=>x.name));
-  let name=m.name+"2"; for(let i=3;used.has(name);i++) name=m.name+i;
-  const second={id:nextMarkerId++,time:pos,end,name,auto:false};
-  m.end=pos; m.auto=false;
-  t.settings.markers.push(second);
-  selectedMarkerId=second.id;
-  persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
-  setStatus("「"+m.name+"」を "+fmtTimeInput(pos)+" で分割し、「"+name+"」を作りました。undoで戻せます。");
-}
+function updateMarkerCheckUI(){ updateSectionLoopButton(); }
 function newSetlist(){
   if((tracks.length||(saved.order&&saved.order.length))&&
      !confirm("新しいセットリストを作りますか？今の曲一覧は空になります（保存済みの曲ごとの設定は残るので、同じファイルを入れ直すと復元されます）。")) return;
@@ -3673,7 +3477,7 @@ function newSetlist(){
   for(const t of tracks) if(t.url) URL.revokeObjectURL(t.url);
   for(const t of tracks) releaseTrackBuffer(t);
   tracks.length=0; selectedId=null; selectedMarkerId=null; currentPos=0; waveView=null; loopCurrentId=null; setCurrentLibraryId(null); pendingSection=null; rangeSelection=null;
-  checkedMarkerIds.clear(); checkedSyncKey=null; releaseWakeLock();
+  releaseWakeLock();
   saved.order=[]; $("setlistName").value="";
   persist(); renderTrackList(); refreshPlayer(); updateSavedNote();
   setStatus("新しいセットリストを作りました。曲を追加してください。");
@@ -3713,7 +3517,7 @@ function renderMarkers(){
     loopBtn.type="button";
     const isLoop=!!(lr&&lr.id===m.id);
     loopBtn.className="loopIconBtn"+(isLoop?(held?" loop-held":" loop-on"):"");
-    loopBtn.textContent="↻";
+    loopBtn.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     loopBtn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
     loopBtn.setAttribute("aria-label","セクション「"+m.name+"」のループ"+(isLoop?(held?"（設定あり・今は無効）":"中"):"なし"));
     loopBtn.title=isLoop?(held?"ループ設定あり（今は無効）。タップで解除":"ループ中。タップで解除"):"タップでこのセクションをループ";
@@ -3762,6 +3566,7 @@ function updateSectionCreateButtons(){
     add.disabled=!t||!!t.error||!!t.loading||limit;
     add.classList.toggle("limit-reached",!!limit);
     add.title=limit?"セクションは2個まで。Proで無制限":"";
+    add.innerHTML=limit?'＋セクションを追加 <span class="proBadge" style="display:inline-block">(Pro)</span>':'＋セクションを追加<kbd>M</kbd>';
   }
   const note=$("sectionFreeNote");
   if(note) note.style.display=limit?"":"none";
@@ -3815,8 +3620,7 @@ function finishPendingSection(next){
   if(next){
     if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
       updateSectionCreateButtons();
-      setStatus("セクション「"+m.name+"」を作りました。");
-      requirePaid("セクションを"+(FREE_SECTION_LIMIT+1)+"つ以上作ること");
+      setStatus("セクション「"+m.name+"」を作りました。セクションは2個までです。Proで無制限です。");
       return;
     }
     pendingSection={trackId:t.id,start:end};
@@ -3873,8 +3677,7 @@ function applyMarkerSnapshot(snap){
   setLoopIds(t,snap.loopId?[snap.loopId]:[]);
   sectionLoopSuppressed=false; loopApplySuspended=false; loopCurrentId=null;
   activeLoopRange=null; pendingLoopRange=null;
-  if(selectedId!==t.id) selectTrack(t.id,false);
-  selectedMarkerId=snap.selectedMarkerId;
+  if(selectedId===t.id) selectedMarkerId=snap.selectedMarkerId;
   persist(); applyEngineParams(true); renderMarkers(); renderTrackList(); drawWave();
   return true;
 }
@@ -3968,59 +3771,6 @@ function clearLoop(){
   persist(); applyEngineParams(true); renderMarkers(); drawWave();
   setStatus("ループを解除しました。");
 }
-/* ---------- セクションの長さコピペ・小節数指定 ---------- */
-let copiedLength=null; // 廃止済み（旧テスト互換のため変数だけ残す）
-/* ---------- テンポ判別 ---------- */
-async function estimateBpm(buffer){
-  // アタックの強さ（オンセット包絡）の周期を自己相関で探す。40〜220 BPM。
-  const sr=buffer.sampleRate, hop=512, frame=1024;
-  const ch0=buffer.getChannelData(0), ch1=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
-  const nFrames=Math.floor((buffer.length-frame)/hop);
-  if(nFrames<200) return null;
-  const onset=new Float32Array(nFrames);
-  let prevE=0;
-  for(let i=0;i<nFrames;i++){
-    let e=0; const start=i*hop;
-    for(let j=0;j<frame;j+=4){ const v=ch0[start+j]+(ch1?ch1[start+j]:0); e+=v*v; }
-    e=Math.log(1+e*1000);
-    onset[i]=Math.max(0,e-prevE); prevE=e;
-    if(i%4000===3999) await new Promise(r=>setTimeout(r,0));
-  }
-  const fps=sr/hop;
-  const minLag=Math.floor(fps*60/220), maxLag=Math.ceil(fps*60/40);
-  let bestLag=0,bestScore=-1;
-  const scores=new Float32Array(maxLag+2);
-  for(let lag=minLag;lag<=maxLag;lag++){
-    let sum=0;
-    for(let i=0;i+lag<nFrames;i++) sum+=onset[i]*onset[i+lag];
-    // 遅いテンポ側へ寄りすぎないよう、周期の長さで軽く割る
-    scores[lag]=sum/Math.pow(lag,0.5);
-    if(scores[lag]>bestScore){ bestScore=scores[lag]; bestLag=lag; }
-  }
-  if(!bestLag||bestScore<=0) return null;
-  // 放物線補間で細かく
-  const a=scores[bestLag-1]||0,b=scores[bestLag],c=scores[bestLag+1]||0;
-  const shift=(a-c)/(2*(a-2*b+c)||1);
-  const bpm=60*fps/(bestLag+clamp(shift,-0.5,0.5));
-  return Math.round(bpm*10)/10;
-}
-async function detectBpm(){
-  if(!requirePaid("BPM関連")) return;
-  const t=selected(); if(!t) return;
-  if(!t.buffer){ try{ await ensureTrackBuffer(t); }catch(e){ setStatus("音声を読み取れませんでした。"); return; } }
-  setStatus("BPMを推定中… "+t.name);
-  const bpm=await estimateBpm(t.buffer);
-  if(bpm){ t.settings.bpm=bpm; persist(); updateControls(); renderTrackList();
-    setStatus("推定BPM: "+bpm+" BPM（倍・半分の場合は÷2／×2で調整してください）"); }
-  else setStatus("BPMを推定できませんでした。");
-}
-function adjustBpm(factor){
-  if(!requirePaid("BPM関連")) return;
-  const t=selected(); if(!t||!t.settings.bpm) return;
-  t.settings.bpm=Math.round(t.settings.bpm*factor*10)/10;
-  persist(); updateControls(); renderTrackList();
-  setStatus("テンポ: "+t.settings.bpm+" BPM");
-}
 /* ---------- ピッチ・スピード ---------- */
 function setPitch(v){
   const t=selected(); if(!t) return;
@@ -4070,7 +3820,6 @@ async function importSettings(file){
     if(data.setlistName){ saved.setlistName=data.setlistName; $("setlistName").value=data.setlistName; }
     // 旧設定の pitchEngine は無視する（Bungee固定）
     applyPlaybackSettings(data);
-    captureSettingsSnapshot(data.setlistName||"","設定ファイル",data.tracks,data.exportedAt);
     // 音源込みなら、まず音源を復元する
     let restoredFiles=0;
     if(data.files&&typeof data.files==="object"){
@@ -4254,68 +4003,11 @@ function cycleSetlistLoopMode(){
   updatePlaybackSwitches(); persist();
   setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode]+"（"+playbackNote()+"）");
 }
-/* ---------- クリック再生（Pro） ---------- */
-const clickState={timer:null,scheduled:new Map(),count:0};
-function clickBeatInterval(t){ return t&&t.settings.bpm?60/t.settings.bpm:0; }
-function stopScheduledClicks(){
-  for(const node of clickState.scheduled.values()){ try{node.stop();}catch(e){} }
-  clickState.scheduled.clear();
-}
-function scheduleClicks(){
-  const t=selected();
-  if(!t||!engine||!engine.playing||!t.settings.clickOn||!hasPaidAccess()||!audioCtx) return;
-  const interval=clickBeatInterval(t); if(!interval) return;
-  const offset=isFinite(t.settings.beatOffset)?t.settings.beatOffset:0;
-  const speed=t.settings.speed||1;
-  const beatsPerBar=parseInt((t.settings.timeSig||"4/4").split("/")[0],10)||4;
-  const horizon=currentPos+0.35*speed;
-  let n=Math.ceil((currentPos-offset)/interval-0.001);
-  for(;offset+n*interval<=horizon;n++){
-    const beatPos=offset+n*interval;
-    if(beatPos<0||beatPos>t.duration) continue;
-    const key=t.key+"|"+n+"|"+interval.toFixed(4)+"|"+offset.toFixed(3);
-    if(clickState.scheduled.has(key)) continue;
-    const when=audioCtx.currentTime+Math.max(0,(beatPos-currentPos)/speed);
-    const accent=((n%beatsPerBar)+beatsPerBar)%beatsPerBar===0;
-    const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
-    osc.frequency.value=accent?1568:1046;
-    gain.gain.setValueAtTime(accent?0.25:0.16,when);
-    gain.gain.exponentialRampToValueAtTime(0.001,when+0.06);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(when); osc.stop(when+0.08);
-    clickState.scheduled.set(key,osc); clickState.count++;
-    osc.onended=()=>clickState.scheduled.delete(key);
-  }
-}
-function ensureClickTimer(){
-  if(clickState.timer) return;
-  clickState.timer=setInterval(scheduleClicks,40);
-}
-function toggleClick(){
-  if(!requirePaid("クリック再生")) return;
-  const t=selected(); if(!t) return;
-  if(!t.settings.bpm){ setStatus("先にBPMを推定するか、手動で指定してください。"); return; }
-  t.settings.clickOn=!t.settings.clickOn;
-  if(!t.settings.clickOn) stopScheduledClicks();
-  ensureClickTimer(); persist(); updateControls();
-  setStatus(t.settings.clickOn?"クリックを鳴らします（"+t.settings.bpm+" BPM、速度変更に追随します）。":"クリックを止めました。");
-}
-function setBeatOffsetHere(){
-  if(!requirePaid("クリック再生")) return;
-  const t=selected(); if(!t) return;
-  if(!t.settings.bpm){ setStatus("先にBPMを推定するか、手動で指定してください。"); return; }
-  t.settings.beatOffset=Math.round(currentPos*1000)/1000;
-  stopScheduledClicks(); persist();
-  setStatus(fmtTimeInput(currentPos)+" を1拍目に合わせました（曲ごとに保存）。");
-}
-
-/* ---------- 最近開いたセットリスト（Pro）・以前の設定候補 ---------- */
+/* ---------- 最近開いた資料フォルダ（Pro） ---------- */
 let recentSetlists=[];
-let settingsSnapshots=[]; // {setlistName,dirName,savedAt,tracks}
 async function loadRecentAndSnapshots(){
   try{ const r=await idbGetRecord("__recent_setlists__"); if(r&&Array.isArray(r.items)) recentSetlists=r.items; }catch(e){}
-  try{ const r=await idbGetRecord("__settings_snapshots__"); if(r&&Array.isArray(r.items)) settingsSnapshots=r.items; }catch(e){}
-  renderRecentList();
+  renderSetlistDropdown();
 }
 async function recordRecentSetlist(handle){
   if(!handle) return;
@@ -4328,28 +4020,106 @@ async function recordRecentSetlist(handle){
   }
   recentSetlists=[entry,...rest].slice(0,10);
   try{ await idbPutRecord("__recent_setlists__",{kind:"recent",items:recentSetlists}); }catch(e){}
-  renderRecentList();
+  renderSetlistDropdown();
 }
-function renderRecentList(){
-  const ul=$("recentList"); if(!ul) return;
+function renderLibraryList(){ renderSetlistDropdown(); }
+function renderSetlistDropdown(){
+  const ul=$("setlistDropdownList"); if(!ul) return;
   ul.innerHTML="";
-  const note=$("recentNote");
-  if(note) note.textContent=recentSetlists.length&&!hasPaidAccess()
-    ?"最近開いたセットリストは、Proで制限が外れて使えます。":"";
-  recentSetlists.forEach((r,i)=>{
+  const paid=hasPaidAccess();
+  const note=$("libraryNote");
+  if(note) note.textContent=!opfsAvailable()
+    ?"このブラウザではアプリ内保存が使えません。"
+    :paid?"":"保存は現在のセットリストと直前のセットリストの合計2件まで。Proで無制限です。";
+  for(const meta of libraryEntries){
     const li=document.createElement("li");
-    const btn=document.createElement("button"); btn.type="button";
-    btn.className="proLocked"; btn.dataset.pro="最近開いたセットリスト";
-    btn.textContent=(r.name||r.dirName)+"（"+r.dirName+"） "+new Date(r.openedAt).toLocaleDateString("ja-JP");
-    const badge=document.createElement("span"); badge.className="proBadge"; badge.textContent="Pro"; btn.appendChild(badge);
-    btn.addEventListener("click",()=>openRecentSetlist(i));
-    li.appendChild(btn); ul.appendChild(li);
-  });
+    if(meta.id===currentLibraryId) li.className="current";
+    const nameBtn=document.createElement("button"); nameBtn.type="button"; nameBtn.className="ddName";
+    nameBtn.textContent=(meta.name||"セットリスト")+(meta.id===currentLibraryId?"（使用中）":"");
+    nameBtn.addEventListener("click",async()=>{ closeSetlistDropdown(); await openLibrarySetlist(meta.id); });
+    const size=meta.sizeBytes||(meta.files||[]).reduce((x,f)=>x+(f.size||0),0);
+    const metaSpan=document.createElement("span"); metaSpan.className="ddMeta";
+    metaSpan.textContent=(meta.files||[]).length+"曲・"+formatBytes(size);
+    const exp=document.createElement("button"); exp.type="button"; exp.textContent="書き出し";
+    exp.addEventListener("click",()=>openExportChoice({libraryId:meta.id,name:meta.name||"セットリスト"}));
+    li.append(nameBtn,metaSpan,exp);
+    if(paid){
+      const del=document.createElement("button"); del.type="button"; del.textContent="削除";
+      del.addEventListener("click",()=>deleteLibrarySetlist(meta.id));
+      li.appendChild(del);
+    }
+    ul.appendChild(li);
+  }
+  if(recentSetlists.length){
+    const head=document.createElement("li");
+    head.innerHTML='<span class="ddMeta">資料フォルダ（最近開いた）'+(paid?"":' <span class="proBadge" style="display:inline-block">(Pro)</span>')+'</span>';
+    ul.appendChild(head);
+    recentSetlists.forEach((r,i)=>{
+      const li=document.createElement("li");
+      const nameBtn=document.createElement("button"); nameBtn.type="button"; nameBtn.className="ddName";
+      nameBtn.textContent="📁 "+(r.name||r.dirName)+"（"+r.dirName+"）";
+      nameBtn.disabled=!paid;
+      nameBtn.title=paid?"":"最近開いた資料フォルダはProで開けます";
+      nameBtn.addEventListener("click",async()=>{ closeSetlistDropdown(); await openRecentSetlist(i); });
+      const exp=document.createElement("button"); exp.type="button"; exp.textContent="書き出し";
+      exp.disabled=!paid; exp.title=paid?"":"Proで使えます";
+      exp.addEventListener("click",()=>openExportChoice({recentIndex:i,name:r.name||r.dirName}));
+      li.append(nameBtn,exp);
+      ul.appendChild(li);
+    });
+  }
+  if(!libraryEntries.length&&!recentSetlists.length){
+    const li=document.createElement("li");
+    li.innerHTML='<span class="ddMeta">保存はありません</span>';
+    ul.appendChild(li);
+  }
+  updateStorageUsage();
+}
+function toggleSetlistDropdown(force){
+  const dd=$("setlistDropdown"); if(!dd) return;
+  const show=force!==undefined?force:dd.hidden;
+  dd.hidden=!show;
+  const b=$("setlistListBtn"); if(b){ b.setAttribute("aria-expanded",show?"true":"false"); b.textContent=show?"∧":"∨"; }
+  if(show) renderSetlistDropdown();
+}
+function closeSetlistDropdown(){ toggleSetlistDropdown(false); }
+let exportTarget=null;
+function openExportChoice(target){
+  exportTarget=target||{current:true,name:saved.setlistName||"セットリスト"};
+  const dlg=$("exportChoiceDialog");
+  if(dlg&&typeof dlg.showModal==="function"){ try{ dlg.showModal(); return; }catch(e){} }
+  exportChosen(true);
+}
+async function exportChosen(iosUse){
+  const target=exportTarget||{current:true};
+  exportTarget=null;
+  if(iosUse) await exportLibraryZip(target);
+  else await exportSettingsOnly(target);
+}
+async function exportSettingsOnly(target){
+  if(target&&target.libraryId){
+    const meta=libraryEntries.find(m=>m.id===target.libraryId);
+    if(!meta||!meta.settings){ setStatus("設定を書き出せませんでした。"); return; }
+    downloadBlob(new Blob([JSON.stringify(meta.settings,null,2)],{type:"application/json"}),
+      settingsFileName(meta.name||"セットリスト"));
+    setStatus("設定ファイル（.yoshu）を書き出しました。");
+    return;
+  }
+  if(target&&target.recentIndex!==undefined){
+    setStatus("資料フォルダの設定は、そのフォルダ内の.yoshuです。開いてから書き出してください。");
+    return;
+  }
+  exportSettings();
+}
+function downloadBlob(blob,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 async function openRecentSetlist(index){
-  if(!requirePaid("最近開いたセットリスト")) return;
+  if(!hasPaidAccess()){ setStatus("最近開いた資料フォルダはProで開けます。"); return; }
   const r=recentSetlists[index]; if(!r||!r.handle) return;
-  captureCurrentSnapshot();
+  
   await idbPutRecord("__settings_directory__",{kind:"directory",name:r.handle.name,handle:r.handle});
   if(await activateSettingsDir(r.handle,true)){
     setCurrentLibraryId(null);
@@ -4361,77 +4131,6 @@ async function openRecentSetlist(index){
       (res.restored?"音源"+res.restored+"曲を読み込みました。":""));
   }else setStatus("フォルダへの許可が得られませんでした。");
 }
-function captureSettingsSnapshot(setlistName,dirName,tracksData,exportedAt){
-  if(!tracksData||typeof tracksData!=="object"||!Object.keys(tracksData).length) return;
-  const snap={setlistName:setlistName||"",dirName:dirName||"",
-    savedAt:exportedAt?Date.parse(exportedAt)||Date.now():Date.now(),
-    tracks:JSON.parse(JSON.stringify(tracksData))};
-  settingsSnapshots=settingsSnapshots.filter(s=>!(s.setlistName===snap.setlistName&&s.dirName===snap.dirName));
-  settingsSnapshots.unshift(snap);
-  settingsSnapshots=settingsSnapshots.slice(0,20);
-  idbPutRecord("__settings_snapshots__",{kind:"snapshots",items:settingsSnapshots}).catch(()=>{});
-}
-function captureCurrentSnapshot(){
-  if(!saved.tracks||!Object.keys(saved.tracks).length) return;
-  captureSettingsSnapshot(saved.setlistName||"",
-    settingsDirHandle?settingsDirHandle.name:(currentLibraryId?"ライブラリ":"ブラウザ内"),
-    saved.tracks,new Date().toISOString());
-}
-function prevSettingsCandidates(track){
-  if(!track) return [];
-  const out=[];
-  for(const snap of settingsSnapshots){
-    for(const key of Object.keys(snap.tracks||{})){
-      const sv=snap.tracks[key];
-      if(sv&&sv.name===track.name) out.push({snap,sv,exact:sv.size===track.size});
-    }
-  }
-  out.sort((a,b)=>(b.exact-a.exact)||(b.snap.savedAt-a.snap.savedAt));
-  // 内容が同じ候補はまとめる
-  const seen=new Set(), dedup=[];
-  for(const c of out){
-    const sig=JSON.stringify([c.sv.pitch,c.sv.pitchCents,c.sv.speed,c.sv.bpm,(c.sv.markers||[]).length]);
-    if(seen.has(sig)) continue;
-    seen.add(sig); dedup.push(c);
-  }
-  return dedup;
-}
-function applyPrevSettings(candidate){
-  const t=selected(); if(!t||!candidate) return;
-  t.settings=settingsFromSaved(candidate.sv,t.duration);
-  for(const m of t.settings.markers) nextMarkerId=Math.max(nextMarkerId,(m.id||0)+1);
-  if(t.settings.position>=t.duration-0.5) t.settings.position=0;
-  selectedMarkerId=null; currentPos=t.settings.position||0;
-  persist(); // 現在のフォルダ／ライブラリへ保存。元のフォルダは変更しない
-  if(engine&&!t.error){ engine.seek(currentPos); applyEngineParams(); }
-  refreshPlayer(); renderTrackList();
-  setStatus("「"+(candidate.snap.setlistName||candidate.snap.dirName||"以前")+"」の設定を読み込みました。今の保存先へ保存されます。");
-}
-function renderPrevSettingsList(){
-  const ul=$("prevSettingsList"); if(!ul) return;
-  ul.innerHTML="";
-  const t=selected();
-  if(!t){ setStatus("曲を選んでから探してください。"); return; }
-  const cands=prevSettingsCandidates(t);
-  if(!cands.length){
-    const li=document.createElement("li"); li.className="small";
-    li.textContent="「"+t.name+"」の以前の設定は見つかりませんでした。別の資料フォルダを開くと候補に残ります。";
-    ul.appendChild(li); return;
-  }
-  cands.forEach((c,i)=>{
-    const li=document.createElement("li");
-    const btn=document.createElement("button"); btn.type="button";
-    const sv=c.sv;
-    btn.textContent=(i===0?"最新（既定）: ":"")+(c.snap.setlistName||"（名前なし）")+
-      "／"+(c.snap.dirName||"")+"／"+new Date(c.snap.savedAt).toLocaleDateString("ja-JP")+
-      "／セクション"+((sv.markers||[]).length)+"／ピッチ"+(sv.pitch>0?"+":"")+(sv.pitch||0)+"半音"+
-      "／速度"+Math.round((sv.speed||1)*100)+"%";
-    btn.addEventListener("click",()=>applyPrevSettings(c));
-    li.appendChild(btn); ul.appendChild(li);
-  });
-  setStatus("「"+t.name+"」の以前の設定が"+cands.length+"件あります。選ぶと読み込みます。");
-}
-
 /* ---------- ZIP（無圧縮store書き出し・読み込み。deflateはDecompressionStream対応時） ---------- */
 const CRC_TABLE=(()=>{ const tab=new Int32Array(256);
   for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; tab[n]=c; }
@@ -4551,11 +4250,6 @@ function setCurrentLibraryId(id){
     else localStorage.removeItem("yoshu-current-setlist-id");
   }catch(e){}
   updateSaveDest();
-  updateSaveSetlistButton();
-}
-function updateSaveSetlistButton(){
-  const b=document.getElementById("saveSetlistBtn"); if(!b) return;
-  b.textContent=currentLibraryId?"保存済み（自動保存）":"このセットリストを保存";
 }
 function opfsAvailable(){ return !!(navigator.storage&&navigator.storage.getDirectory); }
 async function libraryRoot(create){
@@ -4584,7 +4278,7 @@ async function updateStorageUsage(){
 }
 async function listLibraryEntries(){
   libraryEntries=[];
-  if(!opfsAvailable()){ renderLibraryList(); return libraryEntries; }
+  if(!opfsAvailable()){ renderSetlistDropdown(); return libraryEntries; }
   try{
     const lib=await libraryRoot(false);
     for await(const handle of lib.values()){
@@ -4598,41 +4292,8 @@ async function listLibraryEntries(){
     }
   }catch(e){ /* まだ無い */ }
   libraryEntries.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  renderLibraryList();
+  renderSetlistDropdown();
   return libraryEntries;
-}
-function renderLibraryList(){
-  const sel=$("savedSetlistSelect");
-  const note=$("libraryNote");
-  if(sel){
-    const keep=sel.value||currentLibraryId||"";
-    sel.innerHTML="";
-    if(!libraryEntries.length){
-      const opt=document.createElement("option"); opt.value=""; opt.textContent="保存はありません";
-      sel.appendChild(opt);
-    }
-    for(const meta of libraryEntries){
-      const opt=document.createElement("option");
-      opt.value=meta.id;
-      const size=meta.sizeBytes||(meta.files||[]).reduce((x,f)=>x+(f.size||0),0);
-      opt.textContent=(meta.name||"セットリスト")+"（"+(meta.files||[]).length+"曲・"+formatBytes(size)+"）"
-        +(meta.id===currentLibraryId?"　使用中":"");
-      sel.appendChild(opt);
-    }
-    if(libraryEntries.some(m=>m.id===keep)) sel.value=keep;
-    else if(currentLibraryId&&libraryEntries.some(m=>m.id===currentLibraryId)) sel.value=currentLibraryId;
-  }
-  const has=libraryEntries.length>0;
-  for(const id of ["openSavedSetlistBtn","deleteSavedSetlistBtn"]){
-    const b=$(id); if(b) b.disabled=!has;
-  }
-  if(note){
-    note.textContent=!opfsAvailable()
-      ?"このブラウザではセットリスト保存が使えません。"
-      :hasPaidAccess()?"":"保存できるセットリストは2件までです。Proでは無制限です。ZIPの書き出しはいつでもできます。";
-  }
-  updateSaveSetlistButton();
-  updateStorageUsage();
 }
 async function writeOpfsFile(dir,name,blob){
   const fh=await dir.getFileHandle(name,{create:true});
@@ -4655,6 +4316,24 @@ async function writeOpfsFile(dir,name,blob){
     throw e;
   }
 }
+async function ensureFreeSetlistSlot(){
+  // 無料は現在のセットリストと直前のセットリストの合計2件。新しい保存で押し出すときだけ確認する。
+  if(hasPaidAccess()) return true;
+  await listLibraryEntries();
+  const others=libraryEntries.filter(m=>m.id!==currentLibraryId)
+    .sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+  while(libraryEntries.length>=FREE_SAVED_SETLIST_LIMIT&&others.length){
+    const victim=others[0];
+    if(!confirm("保存できるセットリストは、現在のセットリストと直前のセットリストの合計2件までです。\n直前の「"+(victim.name||"セットリスト")+"」を消して進めますか？（消しますよ）")) return false;
+    try{
+      const lib=await libraryRoot(false);
+      await lib.removeEntry(victim.id,{recursive:true});
+    }catch(e){ setStatus("古いセットリストを消せませんでした。"); return false; }
+    await listLibraryEntries();
+    others.shift();
+  }
+  return true;
+}
 function savedSetlistLimitReached(exceptId){
   if(hasPaidAccess()) return false;
   return libraryEntries.filter(m=>m.id!==exceptId).length>=FREE_SAVED_SETLIST_LIMIT;
@@ -4671,9 +4350,9 @@ async function saveCurrentSetlistToOpfs(opts={}){
   await listLibraryEntries();
   let id=currentLibraryId;
   const isNew=!id||!libraryEntries.some(m=>m.id===id);
-  if(isNew&&savedSetlistLimitReached(null)){
-    renderLibraryList();
-    if(!opts.auto) requirePaid("セットリストを3件以上保存すること");
+  if(isNew&&!(await ensureFreeSetlistSlot())){
+    renderSetlistDropdown();
+    if(!opts.auto) setStatus("保存を取りやめました。保存は現在のセットリストと直前のセットリストの合計2件までです。Proで無制限です。");
     return {ok:false,blocked:true};
   }
   if(isNew) id="lib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4765,9 +4444,8 @@ async function importLibraryFiles(fileList){
   if(!audioFiles.length){ setStatus("音源ファイルがありません。音源と設定ファイル（.yoshu）をまとめて選ぶか、ZIPを選んでください。"); return false; }
   audioFiles.sort((a,b)=>naturalCompare(a.name,b.name));
   await listLibraryEntries();
-  if(savedSetlistLimitReached(null)){
-    requirePaid("セットリストを3件以上保存すること");
-    setStatus("保存できるセットリストは2件までです。Proでは無制限です。ZIPの書き出しはいつでもできます。不要な保存を削除してから読み込んでください。");
+  if(!(await ensureFreeSetlistSlot())){
+    setStatus("読み込みを取りやめました。保存は現在のセットリストと直前のセットリストの合計2件までです。Proで無制限です。");
     return false;
   }
   const id="lib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -4807,19 +4485,17 @@ async function importLibraryFiles(fileList){
 function clearTracksForReplace(){
   if(engine) engine.pause();
   releaseWakeLock(); activeLoopRange=null; pendingLoopRange=null;
-  stopScheduledClicks();
-  for(const t of tracks){ if(t.url) URL.revokeObjectURL(t.url); releaseTrackBuffer(t); }
+    for(const t of tracks){ if(t.url) URL.revokeObjectURL(t.url); releaseTrackBuffer(t); }
   engineLoadedTrackId=null;
   tracks.length=0; selectedId=null; selectedMarkerId=null; currentPos=0; waveView=null; loopCurrentId=null;
   pendingSection=null; rangeSelection=null;
-  checkedMarkerIds.clear(); checkedSyncKey=null;
-}
+  }
 async function openLibrarySetlist(id){
   if(!opfsAvailable()){ setStatus("このブラウザではセットリスト保存（OPFS）が使えません。"); return false; }
   try{
     clearTimeout(librarySaveTimer);
     for(let i=0;i<40&&librarySaving;i++) await new Promise(r=>setTimeout(r,50));
-    captureCurrentSnapshot();
+    
     const lib=await libraryRoot(false);
     const dir=await lib.getDirectoryHandle(id);
     const meta=JSON.parse(await (await (await dir.getFileHandle("meta.json")).getFile()).text());
@@ -4843,7 +4519,7 @@ async function openLibrarySetlist(id){
       entries.sort((a,b)=>((idx.get(trackKey(a.file.name,a.file.size))??1e9)-(idx.get(trackKey(b.file.name,b.file.size))??1e9)));
     }
     await addEntries(entries,{restored:true,preserveOrder:true});
-    persist(); updateSavedNote(); updateSaveDest(); renderLibraryList();
+    persist(); updateSavedNote(); updateSaveDest(); renderSetlistDropdown();
     setStatus("保存したセットリスト「"+(meta.name||"")+"」を開きました。設定は自動保存されます。"
       +(missing.length?"ただし「"+missing.join("」「")+"」は見つかりませんでした。":""));
     return true;
@@ -4890,24 +4566,38 @@ function scheduleLibrarySave(){
       await writeOpfsFile(dir,settingsFileName(meta.name),new Blob([settingsJsonText()],{type:"application/json"}));
       const found=libraryEntries.find(m=>m.id===currentLibraryId);
       if(found){ found.name=meta.name; found.updatedAt=meta.updatedAt; }
-      renderLibraryList();
+      renderSetlistDropdown();
     }catch(e){ console.warn("library save failed",e); }
     librarySaving=false;
   },400);
 }
-async function exportLibraryZip(){
-  if(!tracks.length){ setStatus("曲がありません。"); return; }
-  persist();
-  const entries=[{name:settingsFileName(),blob:new Blob([settingsJsonText()],{type:"application/json"})}];
-  for(const t of tracks) if(t.file) entries.push({name:t.name,blob:t.file});
+async function exportLibraryZip(target){
+  let entries=[], name=saved.setlistName||"yoshu-setlist";
+  if(target&&target.libraryId){
+    const meta=libraryEntries.find(m=>m.id===target.libraryId);
+    if(!meta){ setStatus("書き出すセットリストが見つかりません。"); return; }
+    name=meta.name||name;
+    entries=[{name:settingsFileName(name),blob:new Blob([JSON.stringify(meta.settings||{},null,2)],{type:"application/json"})}];
+    try{
+      const lib=await libraryRoot(false);
+      const dir=await lib.getDirectoryHandle(meta.id);
+      for(const f of meta.files||[]){
+        try{ entries.push({name:f.name,blob:await (await dir.getFileHandle(f.storedName||f.name)).getFile()}); }catch(e){}
+      }
+    }catch(e){ setStatus("音源を読み出せませんでした。"); return; }
+  }else if(target&&target.recentIndex!==undefined){
+    setStatus("資料フォルダは、開いてから書き出してください。");
+    return;
+  }else{
+    if(!tracks.length){ setStatus("曲がありません。"); return; }
+    persist();
+    entries=[{name:settingsFileName(),blob:new Blob([settingsJsonText()],{type:"application/json"})}];
+    for(const t of tracks) if(t.file) entries.push({name:t.name,blob:t.file});
+  }
   setStatus("ZIPを作成中…");
   const blob=await makeZipBlob(entries);
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=sanitizeFileName(saved.setlistName||"yoshu-setlist")+".zip";
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  setStatus("音源込みZIPを書き出しました。読み込むときは「ZIP・音源を読み込む」で選んでください。");
+  downloadBlob(blob,sanitizeFileName(name)+".zip");
+  setStatus("音源込みZIPを書き出しました。読み込むときは一覧下の「読み込み」で選んでください。");
 }
 async function restoreLastSavedSetlist(){
   if(!opfsAvailable()) return false;
@@ -4925,8 +4615,10 @@ function isIOSDevice(){
 function applyPlatformUI(){
   const ios=isIOSDevice();
   document.body.classList.toggle("ios",ios);
-  const folder=$("folderGroup");
-  if(folder) folder.style.display=ios?"none":"";
+  const add=$("addBtn");
+  if(add) add.textContent=(!ios&&window.showDirectoryPicker)?"フォルダ選択":"＋曲を追加";
+  const dzText=$("dropZoneText");
+  if(dzText) dzText.textContent=ios?"ここへファイルをドラッグ":"ここへフォルダをドロップ";
   showIosNoticeIfNeeded();
 }
 function showIosNoticeIfNeeded(){
@@ -4935,10 +4627,44 @@ function showIosNoticeIfNeeded(){
 }
 
 /* ---------- 初期化・イベント ---------- */
+function buildAdjustButtons(){
+  const mk=(hostId,vals,unit,onClick)=>{
+    const host=$(hostId); if(!host) return;
+    host.innerHTML="";
+    vals.forEach((d,i)=>{
+      if(i===vals.length/2){
+        const line=document.createElement("span"); line.className="adjBaseLine"; line.setAttribute("aria-hidden","true");
+        line.style.cssText="width:3px;height:26px;background:var(--accent);margin:0 3px;border-radius:2px;align-self:center";
+        host.appendChild(line);
+      }
+      const b=document.createElement("button"); b.type="button"; b.className="svgNumBtn";
+      b.innerHTML=svgNumLabel((d>0?"+":"−")+Math.abs(d));
+      b.setAttribute("aria-label",Math.abs(d)+unit+(d>0?"上げる":"下げる"));
+      b.title=b.getAttribute("aria-label");
+      b.addEventListener("click",()=>onClick(d));
+      host.appendChild(b);
+    });
+  };
+  mk("pitchBtns",[-1,1],"半音",d=>{ const t=selected(); if(t)setPitch(t.settings.pitch+d); });
+  mk("centBtns",[-10,-1,1,10],"cent",d=>{ const t=selected(); if(t)setPitchCents((t.settings.pitchCents||0)+d); });
+  mk("speedBtns",[-5,5],"%",d=>{ const t=selected(); if(t)setSpeed(t.settings.speed+d/100); });
+}
+function applyDefaultPanelRatio(){
+  try{ if(localStorage.getItem("yoshu-panel-width")) return; }catch(e){}
+  const mainEl=document.querySelector("main"); if(!mainEl) return;
+  const w=mainEl.getBoundingClientRect().width;
+  if(window.innerWidth<=600) return;
+  const ratio=window.innerWidth<=1100?0.5:1/3; // 微調整が下:1:1、右:1:2
+  document.documentElement.style.setProperty("--setlistW",Math.round(w*ratio)+"px");
+}
 function init(){
   $("setlistName").value=saved.setlistName||"";
   $("setlistName").addEventListener("change",persist);
   $("addBtn").addEventListener("click",async()=>{
+    if(!isIOSDevice()&&window.showDirectoryPicker){
+      await importSettingsFolder(null);
+      return;
+    }
     if(window.showOpenFilePicker){
       try{
         const handles=await window.showOpenFilePicker({multiple:true,types:[{description:"音源・動画",accept:{"audio/*":[".mp3",".m4a",".aac",".wav",".aiff",".aif",".flac",".ogg"],"video/*":[".mp4",".mov",".m4v",".webm",".mkv"]}}]});
@@ -4993,7 +4719,11 @@ function init(){
     const audioEntries=fileEntries.filter(en=>!/\.(json|yoshu|zip)$/i.test(en.file.name));
     for(const en of jsonEntries) await importSettings(en.file);
     for(const en of zipEntries) await importLibraryFiles([en.file]);
-    if(audioEntries.length) await addEntries(audioEntries);
+    if(audioEntries.length){
+      if(!isIOSDevice()&&window.showDirectoryPicker){
+        setStatus("音源ファイル単体では受け付けません。フォルダごとドロップしてください（設定もそのフォルダへ保存されます）。");
+      }else await addEntries(audioEntries);
+    }
   });
   document.addEventListener("dragover",(e)=>e.preventDefault());
   document.addEventListener("drop",(e)=>e.preventDefault());
@@ -5002,32 +4732,26 @@ function init(){
   document.addEventListener("keydown",()=>unlockAudioSync());
   $("backBtn").addEventListener("click",()=>seekTo(currentPos-5));
   $("fwdBtn").addEventListener("click",()=>seekTo(currentPos+5));
-  $("pitchDown").addEventListener("click",()=>{ const t=selected(); if(t)setPitch(t.settings.pitch-1); });
-  $("pitchUp").addEventListener("click",()=>{ const t=selected(); if(t)setPitch(t.settings.pitch+1); });
-  $("speedDown").addEventListener("click",()=>{ const t=selected(); if(t)setSpeed(t.settings.speed-0.05); });
-  $("speedUp").addEventListener("click",()=>{ const t=selected(); if(t)setSpeed(t.settings.speed+0.05); });
   $("pitchResetBtn").addEventListener("click",()=>{
     const t=selected(); if(!t) return;
-    t.settings.pitch=0; t.settings.pitchCents=0;
-    persist(); applyEngineParams(); updateControls(); renderTrackList();
-    setStatus("ピッチを±0半音・±0 centに戻しました（曲ごとに保存）。");
+    setPitch(0);
+    setStatus("ピッチを±0半音に戻しました（曲ごとに保存）。");
+  });
+  $("centResetBtn").addEventListener("click",()=>{
+    const t=selected(); if(!t) return;
+    setPitchCents(0);
+    setStatus("centを±0に戻しました（曲ごとに保存）。");
   });
   $("speedResetBtn").addEventListener("click",()=>{
     const t=selected(); if(!t) return;
     setSpeed(1);
     setStatus("再生速度を100%に戻しました（曲ごとに保存）。");
   });
-  document.querySelectorAll("[data-cent]").forEach(btn=>
-    btn.addEventListener("click",()=>{ const t=selected(); if(t)setPitchCents((t.settings.pitchCents||0)+parseInt(btn.dataset.cent,10)); }));
-  $("speedRange").addEventListener("input",(e)=>setSpeed(parseFloat(e.target.value)/100));
   $("waveZoomOut").addEventListener("click",()=>waveZoomBy(2));
   $("waveZoomIn").addEventListener("click",()=>waveZoomBy(0.5));
   $("waveZoomAll").addEventListener("click",()=>{ waveView=null; drawWave(); });
   $("undoBtn").addEventListener("click",undoMarkers);
   $("redoBtn").addEventListener("click",redoMarkers);
-  $("bpmBtn").addEventListener("click",detectBpm);
-  $("bpmHalf").addEventListener("click",()=>adjustBpm(0.5));
-  $("bpmDouble").addEventListener("click",()=>adjustBpm(2));
   $("addMarkerBtn").addEventListener("click",addManualMarker);
   $("editMarkerStart").addEventListener("change",()=>{
     const m=selectedMarker(); if(!m) return;
@@ -5072,18 +4796,8 @@ function init(){
     e.stopPropagation();
     if(selectedMarkerId!==null) deleteMarkerById(selectedMarkerId);
   });
-  $("bpmInput").addEventListener("change",()=>{
-    if(!requirePaid("BPM関連")){ updateControls(); return; }
-    const t=selected(); if(!t) return;
-    const v=parseFloat($("bpmInput").value);
-    if(!isFinite(v)||v<=0){ setStatus("BPMは数字で入れてください（例: 120）。"); updateControls(); return; }
-    t.settings.bpm=Math.round(clamp(v,20,300)*10)/10;
-    persist(); updateControls(); renderTrackList(); renderMarkerPanel();
-    setStatus("テンポを "+t.settings.bpm+" BPM に指定しました（曲ごとに保存）。");
-  });
-  $("splitMarkerBtn").addEventListener("click",splitSelectedMarker);
   $("newSetlistBtn").addEventListener("click",newSetlist);
-  $("trialBtn").addEventListener("click",startTrial);
+  $("trialBtn").addEventListener("click",requestTrialKey);
   $("purchaseBtn").addEventListener("click",()=>{
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
@@ -5097,13 +4811,12 @@ function init(){
     saveLicenseState(); renderLicense();
     setStatus("開発用表示を"+(licenseState.devPlan==="free"?"通常":"Pro")+"に切り替えました。");
   });
+  buildAdjustButtons();
   renderLicense();
   if(licenseState.key&&licenseState.activationId&&
      Date.now()-licenseState.lastValidatedAt>LICENSE_REVALIDATE_MS){
     revalidateLicense(false);
   }
-  $("settingsDirBtn").addEventListener("click",chooseSettingsDir);
-  $("exportBtn").addEventListener("click",exportSettings);
   $("quitBtn").addEventListener("click",async()=>{
     persist();
     try{ await fetch("/api/quit",{method:"POST"}); }catch(e){}
@@ -5276,7 +4989,7 @@ function init(){
     b.addEventListener("click",()=>setAreaTab(b.dataset.tabBtn)));
   applyPlatformUI();
   relocateBottomBar();
-  window.addEventListener("resize",relocateBottomBar);
+  window.addEventListener("resize",()=>{ relocateBottomBar(); applyDefaultPanelRatio(); });
   $("prevTrackBtn").addEventListener("click",()=>stepTrack(-1));
   $("nextTrackBtn").addEventListener("click",()=>stepTrack(1));
   $("prevMarkerBtn").addEventListener("click",()=>jumpMarker(-1));
@@ -5287,21 +5000,10 @@ function init(){
   $("rangeCancelBtn").addEventListener("click",()=>{ cancelPendingSection(); setStatus("範囲選択を取り消しました。"); });
   $("settingsTabBtn").addEventListener("click",toggleSettingsDrawer);
   $("settingsCloseBtn").addEventListener("click",closeSettingsDrawer);
-  $("saveSetlistBtn").addEventListener("click",()=>saveCurrentSetlistToOpfs());
-  $("openSavedSetlistBtn").addEventListener("click",()=>{
-    const id=$("savedSetlistSelect").value; if(id) openLibrarySetlist(id);
-  });
-  $("deleteSavedSetlistBtn").addEventListener("click",()=>{
-    const id=$("savedSetlistSelect").value; if(id) deleteLibrarySetlist(id);
-  });
   $("pitchInput").addEventListener("change",(e)=>setPitch(parseFloat(e.target.value)||0));
   $("centInput").addEventListener("change",(e)=>setPitchCents(parseFloat(e.target.value)||0));
-  $("clickBtn").addEventListener("click",toggleClick);
-  $("beatBtn").addEventListener("click",setBeatOffsetHere);
-  $("findPrevSettingsBtn").addEventListener("click",renderPrevSettingsList);
   $("libraryImportBtn").addEventListener("click",()=>{ $("libraryInput").click(); });
   $("libraryInput").addEventListener("change",(e)=>{ importLibraryFiles(e.target.files); e.target.value=""; });
-  $("libraryExportBtn").addEventListener("click",exportLibraryZip);
   // 無料状態のPro機能は、タップで理由とトライアル案内を出す（入力欄含む）
   document.querySelectorAll("[data-pro]").forEach(el=>{
     el.addEventListener("click",()=>{ if(!hasPaidAccess()) requirePaid(el.dataset.pro); });
@@ -5327,7 +5029,8 @@ function init(){
   // iPad・Mac: セットリスト部とセクション部の境目をドラッグ移動（位置を保存）
   try{
     const savedW=parseFloat(localStorage.getItem("yoshu-panel-width"));
-    if(isFinite(savedW)) document.documentElement.style.setProperty("--setlistW",clamp(savedW,230,620)+"px");
+    if(isFinite(savedW)) document.documentElement.style.setProperty("--setlistW",clamp(savedW,230,900)+"px");
+    else applyDefaultPanelRatio();
   }catch(e){}
   const splitter=$("panelSplitter");
   if(splitter){
@@ -5365,8 +5068,33 @@ function init(){
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState==="visible"&&engine&&engine.playing) requestWakeLock();
   });
+  $("setlistListBtn").addEventListener("click",(e)=>{ e.stopPropagation(); toggleSetlistDropdown(); });
+  document.addEventListener("click",(e)=>{
+    const dd=$("setlistDropdown");
+    if(dd&&!dd.hidden&&!dd.contains(e.target)&&e.target.id!=="setlistListBtn") closeSetlistDropdown();
+  });
+  $("exportIosBtn").addEventListener("click",()=>{ $("exportChoiceDialog").close(); exportChosen(true); });
+  $("exportSettingsOnlyBtn").addEventListener("click",()=>{ $("exportChoiceDialog").close(); exportChosen(false); });
+  $("exportCancelBtn").addEventListener("click",()=>{ exportTarget=null; $("exportChoiceDialog").close(); });
+  $("homeGuideContinueBtn").addEventListener("click",()=>{
+    $("homeGuideDialog").close();
+    if(homeGuideResolver){ homeGuideResolver(); homeGuideResolver=null; }
+  });
+  $("homeGuideBannerBtn").addEventListener("click",()=>maybeShowHomeGuideBeforeKey());
+  $("homeGuideBannerClose").addEventListener("click",()=>{
+    $("homeGuideBanner").hidden=true;
+    try{ sessionStorage.setItem("yoshu-home-banner-closed","1"); }catch(e){}
+  });
+  $("inAppBrowserCloseBtn").addEventListener("click",()=>$("inAppBrowserDialog").close());
+  if(isInAppBrowser()){
+    const d=$("inAppBrowserDialog");
+    if(d&&typeof d.showModal==="function") setTimeout(()=>{ try{d.showModal();}catch(e){} },600);
+  }
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
   loadRecentAndSnapshots();
-  listLibraryEntries().then(renderLibraryList);
+  listLibraryEntries().then(renderSetlistDropdown);
   normalizeAllSaved();
   updateSavedNote(); refreshPlayer(); showEngineNotice(); updateSaveDest();
   (async()=>{
@@ -5415,15 +5143,15 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get engineKind(){return engineKind;},get currentPos(){return currentPos;},
   get playing(){return !!(engine&&engine.playing);},get selectedMarkerId(){return selectedMarkerId;},
   get pitchEngineKind(){return pitchEngineKind;},get waveView(){return waveView;},
-  get undoDepth(){return undoStack.length;},get redoDepth(){return redoStack.length;},get loopCurrentId(){return loopCurrentId;},get bulkMode(){return bulkMode;},
-  segmentAndGroup,extractFeatures,analyzeSelected,parseTimeInput,fmtTimeInput,addFiles,addEntries,
-  estimateBpm,renderEngineOffline,toggleSectionLoop,undoMarkers,waveZoomBy,seekTo,loopSegments,loopIdsOf,
+  get undoDepth(){return undoStack.length;},get redoDepth(){return redoStack.length;},get loopCurrentId(){return loopCurrentId;},
+  parseTimeInput,fmtTimeInput,addFiles,addEntries,
+  renderEngineOffline,toggleSectionLoop,undoMarkers,waveZoomBy,seekTo,loopSegments,loopIdsOf,
   restoreSavedFiles,idbGetRecord,idbPutFile,get saved(){return saved;},
   get copiedLength(){return copiedLength;},
-  splitSelectedMarker,newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
+  newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
   entriesFromSettingsDir,renderMissingTracks,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
-  startTrial,activateLicense,revalidateLicense,deactivateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
+  requestTrialKey,activateLicense,revalidateLicense,deactivateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
   setReportConfigForTest(cfg){ Object.assign(REPORT_CONFIG,cfg||{}); },
   setDevPlanForTest(plan){ licenseState.devPlan=plan==="free"?"free":"paid"; saveLicenseState(); renderLicense(); },
@@ -5435,11 +5163,10 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get sectionLoopSuppressed(){return sectionLoopSuppressed;},
   isIOSDevice,applyPlatformUI,setIOSForTest(v){ iosOverride=v===null?null:!!v; applyPlatformUI(); },
   toggleAdjust,openReportBox,relocateBottomBar,
-  get areaTab(){return areaTab;},toggleClick,setBeatOffsetHere,
+  get areaTab(){return areaTab;},
   get clickCount(){return clickState.count;},get clickScheduled(){return clickState.scheduled.size;},
-  prevSettingsCandidates,renderPrevSettingsList,captureSettingsSnapshot,
   get settingsSnapshots(){return settingsSnapshots;},get recentSetlists(){return recentSetlists;},
-  recordRecentSetlist,openRecentSetlist,renderRecentList,
+  recordRecentSetlist,openRecentSetlist,renderSetlistDropdown,openExportChoice,exportChosen,ensureFreeSetlistSlot,activationLabel,
   makeZipBlob,readZipEntries,importLibraryFiles,openLibrarySetlist,listLibraryEntries,
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportLibraryZip,stepTrack,jumpMarker,playTrackById,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
