@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612250304 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612250308 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -580,6 +580,30 @@ button:disabled{opacity:.55}
 .adjBtns .svgNumBtn{padding:0}
 #markerPanel .editRow .svgNumBtn svg{width:100%;height:30px}
 .adjBtns .svgNumBtn svg{width:100%;height:30px}
+
+/* 2026-12-25 横長表示の調整群修正 */
+#pitchResetBtn,#centResetBtn,#speedResetBtn{position:static}
+#bottomBar #adjustBox{max-width:1440px}
+.adjGroup{min-width:0}
+.adjResult{min-width:0;margin-left:8px}
+.adjResult input{width:46px}
+.adjReset{margin-left:6px;padding:0 8px}
+@media (min-width:900px){
+  #adjustGroups{flex-direction:row;flex-wrap:wrap;gap:4px 18px}
+  .adjGroup{flex:1 1 380px}
+  .adjLabel{width:38px}
+}
+@media (min-width:1280px){
+  .adjGroup{flex:1 1 0}
+}
+.adjGroup{justify-content:flex-start}
+.adjLabel{width:48px}
+.adjBtns{flex:none}
+.adjBtns .svgNumBtn{flex:none;width:44px;max-width:44px}
+@media (max-width:600px){
+  .adjLabel{width:34px}
+  .adjBtns .svgNumBtn{width:32px;max-width:32px}
+}
 </style>
 </head>
 <body data-tab="setlist">
@@ -2620,20 +2644,29 @@ document.addEventListener("visibilitychange",()=>{
     audioCtx.resume().catch(()=>{});
   }
 });
+let enginePromise=null;
+function withTimeout(promise,ms,label){
+  return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label||"timeout")),ms))]);
+}
 async function ensureEngine(){
   if(engine) return engine;
-  if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
-  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.audioWorklet){
-    try{
-      engine=await BungeeEngine.create(audioCtx); engineKind="worklet";
-    }catch(e){ console.warn("Bungee load failed",e); engine=null; }
-  }
-  if(!engine){ engine=new FallbackEngine(audioCtx); engineKind="fallback"; }
-  engine.onPosition=onEnginePosition;
-  engine.onEnded=onEngineEnded;
-  showEngineNotice();
-  return engine;
+  if(enginePromise) return enginePromise;
+  enginePromise=(async()=>{
+    if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.audioWorklet){
+      try{
+        engine=await withTimeout(BungeeEngine.create(audioCtx),10000,"engine timeout"); engineKind="worklet";
+      }catch(e){ console.warn("Bungee load failed",e); engine=null; }
+    }
+    if(!engine){ engine=new FallbackEngine(audioCtx); engineKind="fallback"; }
+    engine.onPosition=onEnginePosition;
+    engine.onEnded=onEngineEnded;
+    showEngineNotice();
+    return engine;
+  })();
+  try{ return await enginePromise; }
+  finally{ enginePromise=null; }
 }
 /* ---------- ファイル追加・デコード ---------- */
 const VIDEO_EXT=/\.(mp4|mov|m4v|webm|mkv)$/i;
@@ -2661,8 +2694,9 @@ let engineLoadedTrackId=null;
 function cacheBuffer(t,buffer){
   if(bufferCache.has(t.id)) bufferCache.delete(t.id);
   bufferCache.set(t.id,buffer);
-  t.buffer=buffer;
+  t.buffer=buffer; t.waveError=null;
   if(!t.peaks) t.peaks=computePeaks(buffer,2000);
+  if(t.id===selectedId&&typeof drawWave==="function") drawWave();
   if(!t.duration) t.duration=buffer.duration;
   while(bufferCache.size>2){
     let evicted=false;
@@ -2701,16 +2735,32 @@ async function ensureTrackBuffer(t){
   if(!t||t.error) return null;
   if(t.buffer&&bufferCache.has(t.id)) return t.buffer;
   if(t.decodePromise) return t.decodePromise;
-  t.decodePromise=(async()=>{
+  if(!t.file||!t.file.arrayBuffer){
+    t.waveError="音源ファイルへアクセスできません。ファイルを指定し直してください。";
+    if(t.id===selectedId) drawWave();
+    throw new Error("track file unavailable");
+  }
+  t.waveError=null;
+  if(t.id===selectedId) drawWave();
+  const work=(async()=>{
     await ensureEngine();
     const buf=await t.file.arrayBuffer();
-    const buffer=await Promise.race([audioCtx.decodeAudioData(buf),
-      new Promise((_,rej)=>setTimeout(()=>rej(new Error("decode timeout")),20000))]);
+    const buffer=await audioCtx.decodeAudioData(buf);
     cacheBuffer(t,buffer);
     return buffer;
   })();
+  // arrayBuffer取得・デコードのどちらで止まっても、表示が「読み込み中」のまま残らないよう全体に上限を付ける。
+  // 上限後に完了した場合は cacheBuffer 側で波形を描き直す。
+  t.decodePromise=withTimeout(work,30000,"decode timeout");
   try{ return await t.decodePromise; }
-  finally{ t.decodePromise=null; }
+  catch(e){
+    if(!t.peaks) t.waveError="波形を読み込めませんでした。曲を選ぶと再試行します。";
+    throw e;
+  }
+  finally{
+    t.decodePromise=null;
+    if(t.id===selectedId) drawWave();
+  }
 }
 function preloadNextTrack(){
   const i=tracks.findIndex(t=>t.id===selectedId);
@@ -2771,7 +2821,7 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
         if(!duration){
           // メタデータで取れない形式だけ、その1曲をデコードして長さ・波形を取り、すぐ解放する
           await ensureEngine();
-          const buffer=await audioCtx.decodeAudioData(await file.arrayBuffer());
+          const buffer=await withTimeout((async()=>audioCtx.decodeAudioData(await file.arrayBuffer()))(),30000,"decode timeout");
           duration=buffer.duration;
           t.peaks=computePeaks(buffer,2000);
         }
@@ -3109,6 +3159,7 @@ async function selectTrack(id,autoplay,opts={}){
     return;
   }
   engine.seek(currentPos);
+  drawWave();
   syncVideo(true);
   preloadNextTrack();
   if(autoplay) play();
@@ -3336,7 +3387,12 @@ function drawWave(){
     if(rangeEl) rangeEl.textContent="全体";
     ctx.fillStyle=styles.getPropertyValue("--muted");
     ctx.font="14px sans-serif"; ctx.textAlign="center";
-    ctx.fillText(t&&t.error?"この曲は読み取れませんでした":(t?"波形を読み込み中…":"ファイルを追加すると波形が表示されます"),w/2,h/2);
+    const waveMsg=!t?"ファイルを追加すると波形が表示されます"
+      :t.error?"この曲は読み取れませんでした。ファイルを指定し直してください"
+      :t.waveError?t.waveError
+      :(t.loading||t.decodePromise)?"波形を読み込み中…"
+      :"波形は曲を選ぶと読み込みます";
+    ctx.fillText(waveMsg,w/2,h/2);
     return;
   }
   const [va,vb]=waveRangeOf(t), span=Math.max(0.001,vb-va);
