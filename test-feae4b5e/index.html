@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612251700 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612252322 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -698,6 +698,20 @@ button:disabled{opacity:.55}
 @media (max-width:1100px){
   #markerPanel{position:sticky;bottom:8px;z-index:5;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
 }
+
+/* 2026-12-25 修正リスト: 詳細は波形上固定・一覧だけスクロール・プリセット・文言分離 */
+body.ios .browserOnly{display:none!important}
+body:not(.ios) .iosOnly{display:none!important}
+#playerPanel{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+#sectionBox{flex:1;min-height:0;display:flex;flex-direction:column}
+.sectionSplit{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#sectionBox{overflow:hidden}
+.sectionListCol{min-height:0}
+.sectionListCol{overflow-y:auto;overscroll-behavior:contain;max-height:100%;height:100%;min-height:0}
+.sectionSplit{overflow:hidden}
+#bottomBar #markerPanel{position:static;max-width:1500px;margin:4px auto 0;box-shadow:none}
+.sectionNameCandidates.show{position:fixed;left:8px;right:8px;z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+@media (max-width:1100px){#markerPanel{position:static;box-shadow:none}}
 </style>
 </head>
 <body data-tab="setlist">
@@ -718,7 +732,7 @@ button:disabled{opacity:.55}
 <main>
   <section class="panel" id="setlistPanel" aria-label="セットリスト">
     <div class="row" id="setlistNameRow"><h2>セットリスト</h2>
-    <span id="setlistNameWrap"><input type="text" id="setlistName" placeholder="セットリスト名（例: 2026-12-26 ライブ）" aria-label="セットリスト名（タップで名前変更）"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" aria-label="保存したセットリスト一覧を開く" title="保存したセットリストを選ぶ">∨</button></span></div>
+    <span id="setlistNameWrap"><input type="text" id="setlistName" placeholder="セットリスト名（例: 2026-12-26 ライブ）" aria-label="セットリスト名"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" aria-label="保存したセットリスト一覧を開く" title="保存したセットリストを選ぶ">∨</button></span></div>
     <div id="setlistDropdown" hidden>
       <ul id="setlistDropdownList"></ul>
       <div id="setlistDropdownFoot">
@@ -737,7 +751,7 @@ button:disabled{opacity:.55}
       <button type="button" id="setlistLoopBtn" aria-pressed="false" aria-label="ループなし" title="ループ再生の切り替え（なし／全曲／1曲）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg><span class="loopOneBadge">1</span></button>
       <span id="setlistTotalTime" aria-label="セットリスト合計時間"></span>
     </div>
-    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。セクションは「+Point」で境界を順に置いて作ります。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
+    <div id="firstGuide"><span class="iosOnly">曲・セクションは、タップで選択、ダブルタップで再生します。セクションは「+Point」で境界を順に置いて作ります。</span><span class="browserOnly">曲・セクションは、クリックで選択、ダブルクリックで再生します。セクションは「+Point」で境界を順に置いて作ります。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
     
     
     
@@ -849,17 +863,13 @@ button:disabled{opacity:.55}
       <p class="small" id="licenseStatus"></p>
       <p class="small">Proで解除される制限: 保存できるセットリスト（現在と直前の合計2件まで→無制限）、1セットリストの曲数（15曲まで→無制限）、1曲のセクション数（2つまで→無制限）。最近開いた資料フォルダも一覧から開けます。Proは¥1,500／$10の買い切りで、5台まで有効化できます。使わなくなった環境は<a href="https://polar.sh/nozkum/portal" target="_blank" rel="noopener">購入者ポータル</a>で解除でき、枠が戻ります。</p>
       <div class="row">
-        <button type="button" id="trialBtn">Proを30日試す（メールでキー受け取り）</button>
+        <button type="button" id="trialBtn">Proを7日間試す（登録なし）</button>
         <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
       </div>
-      <p class="small">トライアル・購入の際に入力したメールアドレスは、キー送付と連絡のためにこちらにも届きます。それ以外の用途には使いません。</p>
+      <p class="small">購入の際に入力したメールアドレスは、キー送付と連絡のためにこちらにも届きます。それ以外の用途には使いません。</p>
       <div class="row">
         <input type="text" id="licenseKeyInput" placeholder="キー" aria-label="キー" autocomplete="off" spellcheck="false">
         <button type="button" id="activateLicenseBtn" class="primary" disabled>有効化</button>
-      </div>
-      <div class="row">
-        <button type="button" id="validateLicenseBtn" style="display:none">キーを再確認</button>
-        <button type="button" id="deactivateLicenseBtn" style="display:none">この端末の有効化を解除</button>
       </div>
       <div class="row" id="devPlanRow" style="display:none">
         <label class="small">開発用表示
@@ -903,12 +913,15 @@ button:disabled{opacity:.55}
         <li>&gt;|| 次の曲</li>
       </ul>
       <h4>曲・セクションの操作</h4>
-      <p class="small">曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。「+Point」は今の再生位置にセクションの境界を置きます。置くたびに前のセクションの終了と次のセクションの開始が決まります。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。</p>
+      <p class="small iosOnly">曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。「+Point」は今の再生位置にセクションの境界を置きます。置くたびに前のセクションの終了と次のセクションの開始が決まります。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。</p>
+      <p class="small browserOnly">曲・セクションはクリックで選択、ダブルクリックで再生します（曲は曲頭から、セクションは開始位置から）。「+Point」は今の再生位置にセクションの境界を置きます。置くたびに前のセクションの終了と次のセクションの開始が決まります。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。</p>
       <h4>波形の操作</h4>
-      <p class="small">波形をタップするとその位置へ移動します。拡大中はスワイプで表示場所を移動できます。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をタップすると範囲選択は外れます。ピンチで波形を拡大・縮小でき、波形の下の −／＋／All でも波形ズームできます。</p>
+      <p class="small iosOnly">波形をタップするとその位置へ移動します。拡大中はスワイプで表示場所を移動できます。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をタップすると範囲選択は外れます。ピンチで波形を拡大・縮小でき、波形の下の −／＋／All でも波形ズームできます。</p>
+      <p class="small browserOnly">波形をクリックするとその位置へ移動します。拡大中はドラッグで表示場所を移動できます。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をクリックすると範囲選択は外れます。波形の下の −／＋／All で波形ズームできます。</p>
       <h4>取り消し・やり直し</h4>
       <p class="small">undo／redo はセクション操作と曲削除の取り消し・やり直しです。</p>
-      <p class="small">設定は自動保存されます。資料フォルダを開くと、そのフォルダ内の設定ファイル（セットリスト名.yoshu、旧・夜愁設定.json）と音源を読み込みます。音源ファイルはコピーせず、そのまま参照します。共有するときは資料フォルダごと圧縮してください。iPhone・iPadでは資料フォルダへ直接保存できないため、曲を追加するとこのブラウザ内に自動で保存され、次回も復元されます。外へ出すときは音源込みZIPを書き出してください。movは中身により読めない場合があります。</p>
+      <p class="small browserOnly">設定は自動保存されます。資料フォルダを開くと、そのフォルダ内の設定ファイル（セットリスト名.yoshu、旧・夜愁設定.json）と音源を読み込みます。音源ファイルはコピーせず、そのまま参照します。共有するときは資料フォルダごと圧縮してください。movは中身により読めない場合があります。</p>
+      <p class="small iosOnly">設定は自動保存されます。曲を追加するとこのブラウザ内に自動で保存され、次回も復元されます。外へ出すときは音源込みZIPを書き出してください。movは中身により読めない場合があります。</p>
     </details>
     <p id="licenseFooterNote">ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。</p>
   </section>
@@ -932,7 +945,7 @@ button:disabled{opacity:.55}
     <li>「追加」をタップ</li>
     <li>ホーム画面の夜愁を開いて始める</li>
   </ol>
-  <p class="small">曲の追加・トライアルキーやProキーの入力は、ホーム画面の夜愁から始めてください。Safariのタブとは保存場所が別です。</p>
+  <p class="small">曲の追加・トライアル開始やProキーの入力は、ホーム画面の夜愁から始めてください。Safariのタブとは保存場所が別です。</p>
   <div class="row"><button type="button" id="homeGuideContinueBtn" class="primary">このまま使う（消えることがあります）</button></div>
 </dialog>
 <dialog id="inAppBrowserDialog" aria-label="Safariで開く">
@@ -1682,9 +1695,6 @@ const LICENSE_CONFIG={
   benefitIds:["98352c82-b3c4-4c15-b565-7e91e610d765", // Pro（期限なし）
               "5ad0513b-0f03-4a27-8d6c-026ae9dfe0c9"], // 招待30日
   checkoutUrl:"https://buy.polar.sh/polar_cl_Q1tI5ijio4dnaqnn8TyZkwSaBXbUY4N0UyNGe3RU4Or",
-  // トライアル30日キー（Polar無料・公開商品 a57fb362-bb08-44d3-9d7d-3f320d4ced02）。
-  trialCheckoutUrl:"https://buy.polar.sh/polar_cl_pIPkg2y56fThpQsHypGn2hVPl6z7dFTArMxxP0dBtnH",
-  trialBenefitId:"831ce318-3e2b-47f5-a480-72c7d0cfd6e4", // 夜愁 Yoshu トライアル30日（YOSHUTRIAL、受け取り時点から30日、1台、自己解除オン）
   extensionBenefitId:"7b9f2b4e-591e-4d5f-98b3-4a89ba052233" // Pro ＋30日特典（YOSHUEXT、期限60日、使用回数上限2回）
 };
 const LICENSE_STORE_KEY="yoshu-license-v1";
@@ -1701,7 +1711,8 @@ function settingsFileName(setlistName){
 function naturalCompare(a,b){
   return String(a).localeCompare(String(b),"ja",{numeric:true,sensitivity:"base"});
 }
-const TRIAL_MS=30*24*60*60*1000; // 旧ボタン式トライアルの残り期間表示用（新規開始はしない）
+const TRIAL_MS=7*24*60*60*1000; // アプリ内トライアル7日（登録なし）
+const CAMPAIGNS=[]; // キャンペーン期間（例 {start:"2027-03-01T00:00:00+09:00",end:"2027-03-15T00:00:00+09:00"}）。期間中は全機能解放
 const LICENSE_OFFLINE_GRACE_MS=30*24*60*60*1000;
 const LICENSE_REVALIDATE_MS=24*60*60*1000;
 const EXTENSION_MS=30*24*60*60*1000;
@@ -1719,6 +1730,13 @@ function trialActive(now=Date.now()){
   return !!(licenseState.trialEndsAt&&now<licenseState.trialEndsAt);
 }
 function trialUsed(){ return !!licenseState.trialStartedAt; }
+function campaignEndsAt(now=Date.now()){
+  let end=0;
+  for(const c of CAMPAIGNS){ const st=Date.parse(c.start), en=Date.parse(c.end);
+    if(now>=st&&now<en) end=Math.max(end,en); }
+  return end;
+}
+function campaignActive(now=Date.now()){ return campaignEndsAt(now)>now; }
 function licenseActive(now=Date.now()){
   return !!(licenseState.key&&licenseState.activationId&&!licenseState.invalid&&
     (!licenseState.keyExpiresAt||now<licenseState.keyExpiresAt)&&
@@ -1744,12 +1762,13 @@ function computeExtensionEnd(now=Date.now()){
   return base+EXTENSION_MS;
 }
 function hasPaidAccess(now=Date.now()){
-  if(licenseActive(now)||trialActive(now)||extensionActive(now)) return true;
+  if(licenseActive(now)||trialActive(now)||extensionActive(now)||campaignActive(now)) return true;
   return IS_LOCAL_DEV&&licenseState.devPlan!=="free";
 }
 function planLabel(now=Date.now()){
   if(perpetualProActive(now)) return "Pro";
   const end=proEndsAt(now);
+  if(campaignActive(now)&&end<=now) return "キャンペーン中";
   if(end>now){
     const days=Math.max(1,Math.ceil((end-now)/(24*60*60*1000)));
     if(extensionActive(now)||(licenseActive(now)&&licenseState.keyExpiresAt)) return "Pro残り"+days+"日";
@@ -1781,18 +1800,18 @@ function renderLicense(){
   }else if(licenseState.key&&licenseState.invalid){
     status.textContent="保存されているキーは現在有効ではありません。返金・無効化・期限切れの可能性があります。別のキーを入力するか、購入先で確認してください。";
   }else if(licenseState.key&&licenseState.activationId){
-    status.textContent="キーは保存されていますが、最終確認から30日を過ぎています。インターネットに接続して「キーを再確認」を押してください。";
+    status.textContent="キーは保存されていますが、最終確認から30日を過ぎています。インターネットに接続して再起動してください。";
+  }else if(campaignActive(now)){
+    status.textContent="キャンペーン中です。"+new Date(campaignEndsAt(now)).toLocaleString("ja-JP")+"まで全機能を使えます。終了後もデータは消えません。";
   }else{
-    status.textContent="メールで受け取る30日トライアルキーか、購入したライセンスキーを入力してください。";
+    status.textContent="Proを7日間、登録なしで試せます。購入したライセンスキーは下へ入力してください。";
   }
   const trialBtn=$("trialBtn");
-  trialBtn.disabled=perpetualProActive(now)||licenseActive(now);
-  trialBtn.textContent=licenseActive(now)&&licenseState.keyExpiresAt?"トライアル／期限付きPro中":"Proを30日試す（メールでキー受け取り）";
+  trialBtn.disabled=perpetualProActive(now)||trialActive(now)||trialUsed()||campaignActive(now);
+  trialBtn.textContent=trialActive(now)?"Proトライアル中":(trialUsed()?"トライアル終了":"Proを7日間試す（登録なし）");
   const purchaseBtn=$("purchaseBtn");
   purchaseBtn.disabled=!LICENSE_CONFIG.checkoutUrl;
   purchaseBtn.textContent=LICENSE_CONFIG.checkoutUrl?"Proを購入":"Proを購入（準備中）";
-  $("validateLicenseBtn").style.display=licenseState.key?"":"none";
-  $("deactivateLicenseBtn").style.display=licenseState.key&&licenseState.activationId?"":"none";
   const devRow=$("devPlanRow");
   devRow.style.display=IS_LOCAL_DEV?"":"none";
   if(IS_LOCAL_DEV) $("devPlanSel").value=licenseState.devPlan==="free"?"free":"paid";
@@ -1813,15 +1832,16 @@ function requirePaid(feature){
   setStatus(feature+"はProで使えます（Proで制限が外れます）。");
   return false;
 }
-async function requestTrialKey(){
+async function startTrial(){
   if(perpetualProActive()){ setStatus("すでにProです。"); return false; }
+  if(trialActive()){ setStatus("Proトライアル中です。"); return false; }
+  if(trialUsed()){ setStatus("トライアルは終了しています。"); return false; }
   await maybeShowHomeGuideBeforeKey();
-  if(!LICENSE_CONFIG.trialCheckoutUrl){
-    setStatus("30日トライアルキーの受け取りは準備中です。");
-    return false;
-  }
-  window.open(LICENSE_CONFIG.trialCheckoutUrl,"_blank","noopener");
-  setStatus("メールアドレスを入れて30日トライアルキーを受け取り、ここへ入力してください。キーは受け取った時点から30日有効です。");
+  const now=Date.now();
+  licenseState.trialStartedAt=now;
+  licenseState.trialEndsAt=now+TRIAL_MS;
+  saveLicenseState(); renderLicense();
+  setStatus("Proトライアルを開始しました。終了: "+new Date(licenseState.trialEndsAt).toLocaleString("ja-JP")+"。");
   return true;
 }
 function activationLabel(){
@@ -1878,7 +1898,7 @@ function licenseConfigReady(){
   return !!(LICENSE_CONFIG.organizationId&&LICENSE_CONFIG.benefitIds&&LICENSE_CONFIG.benefitIds.length);
 }
 async function validateLicenseKey(key,activationId,benefitId){
-  const candidates=benefitId?[benefitId]:[...LICENSE_CONFIG.benefitIds,LICENSE_CONFIG.trialBenefitId].filter(Boolean);
+  const candidates=benefitId?[benefitId]:[...LICENSE_CONFIG.benefitIds].filter(Boolean);
   let lastError=null;
   for(const candidate of candidates){
     const body={key,organization_id:LICENSE_CONFIG.organizationId,benefit_id:candidate};
@@ -1913,7 +1933,7 @@ async function activateLicense(){
       activationId=activation&&activation.id;
       const benefitId=activation&&activation.license_key&&activation.license_key.benefit_id;
       if(!activationId) throw new Error("有効化の結果を受け取れませんでした。");
-      if(benefitId&&![...LICENSE_CONFIG.benefitIds,LICENSE_CONFIG.trialBenefitId].filter(Boolean).includes(benefitId)){
+      if(benefitId&&![...LICENSE_CONFIG.benefitIds].filter(Boolean).includes(benefitId)){
         try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
           key,organization_id:LICENSE_CONFIG.organizationId,activation_id:activationId}); }catch(e){}
         throw new Error("このキーは夜愁 Yoshu Proのキーではありません。");
@@ -1966,38 +1986,6 @@ async function revalidateLicense(showStatus=true){
       setStatus("キー確認に接続できませんでした。最終確認から30日間はProのまま使えます。");
     }
     return false;
-  }
-}
-async function deactivateLicense(){
-  if(!licenseState.key||!licenseState.activationId) return false;
-  if(!confirm("この端末の有効化を解除しますか？別の端末で使える枠が1つ戻ります。")) return false;
-  if(!licenseConfigReady()){
-    setStatus("購入とキー照合の準備中です。");
-    return false;
-  }
-  const btn=$("deactivateLicenseBtn");
-  btn.disabled=true;
-  try{
-    await polarRequest("/v1/customer-portal/license-keys/deactivate",{
-      key:licenseState.key,
-      organization_id:LICENSE_CONFIG.organizationId,
-      activation_id:licenseState.activationId
-    });
-    licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false; licenseState.keyExpiresAt=0;
-    saveLicenseState(); renderLicense();
-    setStatus("この端末の有効化を解除しました。");
-    return true;
-  }catch(e){
-    if(e&&e.status===404){
-      licenseState.key=""; licenseState.activationId=""; licenseState.lastValidatedAt=0; licenseState.invalid=false; licenseState.keyExpiresAt=0;
-      saveLicenseState(); renderLicense();
-      setStatus("この端末の有効化はすでに解除されていました。");
-      return true;
-    }
-    setStatus("有効化を解除できませんでした。インターネット接続を確認してください。");
-    return false;
-  }finally{
-    btn.disabled=false; renderLicense();
   }
 }
 async function hashExtensionKey(key){
@@ -3847,8 +3835,8 @@ function renderMarkerPanel(){
   const t=selected(), panel=$("markerPanel");
   let m=selectedMarker();
   if(t&&!m&&t.settings.markers.length){ m=sortedMarkers(t)[0]; selectedMarkerId=m.id; }
-  if(!t||!m){ panel.style.display="none"; return; }
-  panel.style.display="block";
+  if(!t||!m){ panel.style.display="none"; if(typeof updateBottomBarHeight==="function") updateBottomBarHeight(); return; }
+  panel.style.display="block"; if(typeof updateBottomBarHeight==="function") updateBottomBarHeight();
   const end=markerEnd(t,m);
   $("editMarkerDur").textContent="「"+m.name+"」長さ "+fmtTimeInput(Math.max(0,end-m.time));
   if(document.activeElement!==$("editMarkerStart")) $("editMarkerStart").value=fmtTimeInput(m.time);
@@ -3881,6 +3869,14 @@ function updateStickyOffsets(){
   document.documentElement.style.setProperty("--sectionStickyTop",sectionTop+"px");
   document.documentElement.style.setProperty("--markerPanelTop",(sectionTop+head.offsetHeight+6)+"px");
 }
+function positionNameCandidates(){
+  const cand=document.querySelector(".sectionNameCandidates");
+  if(!cand||!cand.classList.contains("show")) return;
+  const vv=window.visualViewport;
+  const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+  cand.style.bottom=(kb+8)+"px";
+}
+if(window.visualViewport) window.visualViewport.addEventListener("resize",positionNameCandidates);
 const lastMarkerTapAt=new Map();
 function renderMarkers(){
   const t=selected(), ul=$("markerList");
@@ -3910,7 +3906,7 @@ function renderMarkers(){
     loopBtn.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     loopBtn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
     loopBtn.setAttribute("aria-label","セクション「"+m.name+"」のループ"+(isLoop?(held?"（設定あり・今は無効）":"中"):"なし"));
-    loopBtn.title=isLoop?(held?"ループ設定あり（今は無効）。タップで解除":"ループ中。タップで解除"):"タップでこのセクションをループ";
+    const tapWord=isIOSDevice()?"タップ":"クリック"; loopBtn.title=isLoop?(held?"ループ設定あり（今は無効）。"+tapWord+"で解除":"ループ中。"+tapWord+"で解除"):tapWord+"でこのセクションをループ";
     loopBtn.addEventListener("click",(e)=>{ e.stopPropagation(); toggleMarkerLoop(m); });
     const dot=document.createElement("span"); dot.className="dot"; dot.style.background=markerColor(m.name);
     const num=document.createElement("span"); num.textContent=(i+1)+".";
@@ -3920,7 +3916,7 @@ function renderMarkers(){
     nameInp.addEventListener("click",(e)=>e.stopPropagation());
     nameInp.addEventListener("focus",()=>{ selectedMarkerId=m.id;
       const cand=document.querySelector(".sectionNameCandidates");
-      if(cand) cand.classList.add("show"); });
+      if(cand){ cand.classList.add("show"); positionNameCandidates(); } });
     nameInp.addEventListener("blur",()=>{
       setTimeout(()=>{ const cand=document.querySelector(".sectionNameCandidates");
         if(cand&&!cand.contains(document.activeElement)) cand.classList.remove("show"); },150); });
@@ -4308,12 +4304,18 @@ function setAreaTab(name){
 }
 let adjustHome=null, waveHome=null; // {parent,next}
 function relocateBottomBar(){
-  const bar=$("bottomBar"), adj=$("adjustBox"), wave=$("waveSticky"), vid=$("videoWrap");
+  const bar=$("bottomBar"), adj=$("adjustBox"), wave=$("waveSticky"), vid=$("videoWrap"), panel=$("markerPanel");
   if(!bar||!adj||!wave) return;
   // 全プラットフォームで下部バーに集約（調整→映像→波形の順）
   if(adj.parentNode!==bar) bar.appendChild(adj);
   if(vid&&vid.parentNode!==bar) bar.appendChild(vid);
   if(wave.parentNode!==bar) bar.appendChild(wave);
+  // 微調整（詳細）は波形の上に固定。広い画面では一覧の右へ戻す
+  if(panel){
+    if(window.innerWidth<=1100){ if(panel.parentNode!==bar) bar.insertBefore(panel,wave); }
+    else { const split=document.querySelector(".sectionSplit");
+      if(split&&panel.parentNode!==split) split.appendChild(panel); }
+  }
   updateBottomBarHeight(); updateVideoVisibility(); drawWave();
 }
 function updateBottomBarHeight(){
@@ -5207,7 +5209,7 @@ function init(){
     if(selectedMarkerId!==null) deleteMarkerById(selectedMarkerId);
   });
   $("newSetlistBtn").addEventListener("click",newSetlist);
-  $("trialBtn").addEventListener("click",requestTrialKey);
+  $("trialBtn").addEventListener("click",startTrial);
   $("purchaseBtn").addEventListener("click",()=>{
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
@@ -5215,8 +5217,6 @@ function init(){
   $("licenseKeyInput").addEventListener("input",e=>{ $("activateLicenseBtn").disabled=!e.target.value.trim(); });
   $("sendReportBtn").addEventListener("click",sendReport);
   $("licenseKeyInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") activateLicense(); });
-  $("validateLicenseBtn").addEventListener("click",()=>revalidateLicense(true));
-  $("deactivateLicenseBtn").addEventListener("click",deactivateLicense);
   $("devPlanSel").addEventListener("change",(e)=>{
     licenseState.devPlan=e.target.value==="free"?"free":"paid";
     saveLicenseState(); renderLicense();
@@ -5392,7 +5392,7 @@ function init(){
           setStatus("範囲が短すぎます。長押ししてなぞってください。");
         }else{
           updateSectionCreateButtons();
-          setStatus("範囲を選択しました。「範囲を追加」でセクションにします。別の場所をタップすると外れます。");
+          setStatus("範囲を選択しました。「範囲を追加」でセクションにします。別の場所を"+(isIOSDevice()?"タップ":"クリック")+"すると外れます。");
         }
         drawWave();
       }
@@ -5625,7 +5625,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,relinkTrack,normalizeMarkers,renderMarkers,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
   entriesFromSettingsDir,renderMissingTracks,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
-  requestTrialKey,activateLicense,revalidateLicense,deactivateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
+  startTrial,campaignActive,campaignEndsAt,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
   setReportConfigForTest(cfg){ Object.assign(REPORT_CONFIG,cfg||{}); },
   setDevPlanForTest(plan){ licenseState.devPlan=plan==="free"?"free":"paid"; saveLicenseState(); renderLicense(); },
