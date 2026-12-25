@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612260102 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612260128 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -4038,6 +4038,7 @@ function updateStickyOffsets(){
   document.documentElement.style.setProperty("--sectionStickyTop",sectionTop+"px");
   document.documentElement.style.setProperty("--markerPanelTop",(sectionTop+head.offsetHeight+6)+"px");
 }
+let nameCandidatesMarkerId=null;
 function positionNameCandidates(){
   const cand=document.querySelector(".sectionNameCandidates");
   if(!cand||!cand.classList.contains("show")) return;
@@ -4045,9 +4046,32 @@ function positionNameCandidates(){
   const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
   cand.style.bottom=(kb+8)+"px";
 }
-if(window.visualViewport) window.visualViewport.addEventListener("resize",positionNameCandidates);
+function showNameCandidates(markerId){
+  const cand=document.querySelector(".sectionNameCandidates");
+  if(!cand) return;
+  // 候補はbody直下に置く。詳細欄やタブの表示切替に巻き込まれて消えないようにする
+  if(cand.parentNode!==document.body) document.body.appendChild(cand);
+  nameCandidatesMarkerId=markerId;
+  cand.classList.add("show");
+  positionNameCandidates();
+  requestAnimationFrame(positionNameCandidates);
+}
+function hideNameCandidates(){
+  const cand=document.querySelector(".sectionNameCandidates");
+  if(cand) cand.classList.remove("show");
+  nameCandidatesMarkerId=null;
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",positionNameCandidates);
+  window.visualViewport.addEventListener("scroll",positionNameCandidates);
+}
 const lastMarkerTapAt=new Map();
 function renderMarkers(){
+  const candEl=document.querySelector(".sectionNameCandidates");
+  if(candEl&&candEl.classList.contains("show")
+     &&!(document.activeElement&&(document.activeElement.classList.contains("markerNameInput")
+        ||candEl.contains(document.activeElement))))
+    hideNameCandidates();
   const t=selected(), ul=$("markerList");
   ul.innerHTML="";
   const ms=sortedMarkers(t);
@@ -4082,13 +4106,16 @@ function renderMarkers(){
     const nameInp=document.createElement("input"); nameInp.type="text"; nameInp.className="markerNameInput";
     nameInp.value=m.name; nameInp.setAttribute("aria-label","セクション名");
     nameInp.title="セクション名（ここで修正できます）";
-    nameInp.addEventListener("click",(e)=>e.stopPropagation());
-    nameInp.addEventListener("focus",()=>{ selectedMarkerId=m.id;
-      const cand=document.querySelector(".sectionNameCandidates");
-      if(cand){ cand.classList.add("show"); positionNameCandidates(); } });
+    const showCands=()=>{ selectedMarkerId=m.id;
+      document.querySelectorAll("#markerList li").forEach(el=>el.classList.toggle("selected",el===li));
+      renderMarkerPanel(); showNameCandidates(m.id); };
+    nameInp.addEventListener("click",(e)=>{ e.stopPropagation(); showCands(); });
+    nameInp.addEventListener("focus",showCands);
     nameInp.addEventListener("blur",()=>{
       setTimeout(()=>{ const cand=document.querySelector(".sectionNameCandidates");
-        if(cand&&!cand.contains(document.activeElement)) cand.classList.remove("show"); },150); });
+        if(cand&&!cand.contains(document.activeElement)
+           &&!(document.activeElement&&document.activeElement.classList.contains("markerNameInput")))
+          hideNameCandidates(); },250); });
     nameInp.addEventListener("change",()=>{
       const v=nameInp.value.trim();
       if(!v||v===m.name){ nameInp.value=m.name; return; }
@@ -5654,16 +5681,23 @@ function init(){
   });
   $("settingsTabBtnMobile").addEventListener("click",toggleSettingsDrawer);
   document.querySelectorAll("[data-section-name]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      const t=selected(), m=selectedMarker(); if(!t||!m) return;
+    const applyName=()=>{
+      const t=selected(); if(!t) return;
+      const m=(nameCandidatesMarkerId&&t.settings.markers.find(x=>x.id===nameCandidatesMarkerId))
+        ||selectedMarker();
+      if(!m) return;
+      hideNameCandidates();
       if(m.name===btn.dataset.sectionName) return;
       pushUndo("セクション名の変更");
       m.name=btn.dataset.sectionName; m.renamed=true;
+      selectedMarkerId=m.id;
       persist(); renderMarkers(); drawWave();
       setStatus("セクション名を「"+m.name+"」にしました。");
-      const cand=document.querySelector(".sectionNameCandidates");
-      if(cand) cand.classList.remove("show");
-    });
+    };
+    // pointerdownで確定する。フォーカス外れの判定で候補が先に消えて
+    // clickが届かない、という出たり出なかったりを防ぐ
+    btn.addEventListener("pointerdown",(e)=>{ e.preventDefault(); applyName(); });
+    btn.addEventListener("click",applyName);
   });
   try{
     if(localStorage.getItem("yoshu-first-guide")!=="done") $("firstGuide").classList.add("show");
