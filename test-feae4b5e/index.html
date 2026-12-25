@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612260128 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612260143 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="yoshu-dev" content="2612260143">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -904,7 +905,7 @@ body:not(.ios) .iosOnly{display:none!important}
     </details>
     <details class="fold" id="analyticsBox" open>
       <summary>利用状況の集計</summary>
-      <p class="small">改善のため、開いた回数、初めて曲を追加・再生したこと、セクション作成、再生時間の節目（10分・30分・60分・120分）、トライアル開始、Pro購入ボタンの利用、レポート送信を、個人を特定しない形で数えています（GoatCounter）。曲名・セットリスト名・ファイル名・メールアドレス・ライセンスキーは送りません。</p>
+      <p class="small">改善のため、アプリの利用状況を匿名で集計しています。曲名・セットリスト名・ファイル名など、個人や演奏内容を特定できる情報は送信しません。</p>
       <div class="row">
         <label class="small"><input type="checkbox" id="analyticsEnabled" checked> 匿名の利用集計を送る</label>
       </div>
@@ -5272,6 +5273,42 @@ function applyDefaultPanelRatio(){
   const ratio=window.innerWidth<=1100?0.5:1/3; // 微調整が下:1:1、右:1:2
   document.documentElement.style.setProperty("--setlistW",Math.round(w*ratio)+"px");
 }
+// 起動時・復帰時に最新版を確認し、新しければ自動で読み直す（ホーム画面版に更新ボタンがないため）。
+// 再生中・入力中は読み直さない。オフラインや確認失敗時は今の版のまま使う。
+const YOSHU_DEV=Number((document.querySelector('meta[name="yoshu-dev"]')||{}).content||0);
+function parseLatestDev(text){
+  const m=String(text||"").match(/name="yoshu-dev" content="(\d+)"/)||String(text||"").match(/dev (\d{10})/);
+  return m?Number(m[1]):0;
+}
+function shouldReloadForUpdate(latest){
+  if(!(latest>YOSHU_DEV))return false;
+  if(engine&&engine.playing)return false;
+  const ae=document.activeElement;
+  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return false;
+  let guard="";
+  try{ guard=sessionStorage.getItem("yoshu-update-reloaded")||""; }catch(e){}
+  return guard!==String(latest);
+}
+let lastUpdateCheck=0,updateReloading=false;
+async function checkForUpdate(force){
+  if(!/^https?:$/.test(location.protocol))return false;
+  const now=Date.now();
+  if(!force&&now-lastUpdateCheck<60000)return false;
+  lastUpdateCheck=now;
+  try{
+    const res=await fetch(location.pathname+"?yoshu-check="+now,{cache:"no-store"});
+    if(!res.ok)return false;
+    const latest=parseLatestDev(await res.text());
+    if(!shouldReloadForUpdate(latest)||updateReloading)return false;
+    try{ sessionStorage.setItem("yoshu-update-reloaded",String(latest)); }catch(e){}
+    updateReloading=true;
+    location.reload();
+    return true;
+  }catch(e){ return false; }
+}
+setTimeout(()=>{ checkForUpdate(true); },1200);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible")checkForUpdate(false); });
+window.addEventListener("pageshow",(e)=>{ if(e.persisted)checkForUpdate(false); });
 function init(){
   analyticsInit();
   $("setlistName").value=saved.setlistName||"";
@@ -5866,6 +5903,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get analyticsState(){return {allowed:analyticsAllowed(),prefEnabled:analyticsPrefEnabled(),
     doNotTrack:analyticsDoNotTrack(),pagePath:analyticsPagePath(),pageviewSent:analyticsPageviewSent,
     playSeconds:analyticsPlaySeconds,milestones:[...analyticsMilestonesSent]};},
+  yoshuDev:YOSHU_DEV,parseLatestDevForTest:parseLatestDev,shouldReloadForUpdateForTest:shouldReloadForUpdate,checkForUpdateForTest:()=>checkForUpdate(true),
   setAnalyticsForTest(opts){ opts=opts||{};
     if("force" in opts) analyticsTestForce=!!opts.force;
     if("sender" in opts) analyticsTestSender=opts.sender||null;

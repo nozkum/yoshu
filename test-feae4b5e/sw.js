@@ -15,8 +15,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     try {
-      const res = await fetch(req);
-      if (res && res.ok) {
+      const isCheck = new URL(req.url).searchParams.has("yoshu-check");
+      const res = req.mode === "navigate"
+        ? await fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
+        : await fetch(req);
+      if (res && res.ok && !isCheck) {
         const cache = await caches.open(CACHE);
         cache.put(req, res.clone());
       }
