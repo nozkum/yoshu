@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612252322 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612252358 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -712,6 +712,8 @@ body:not(.ios) .iosOnly{display:none!important}
 #bottomBar #markerPanel{position:static;max-width:1500px;margin:4px auto 0;box-shadow:none}
 .sectionNameCandidates.show{position:fixed;left:8px;right:8px;z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 @media (max-width:1100px){#markerPanel{position:static;box-shadow:none}}
+/* 詳細調整はピッチ・速度の上。iPhoneではセクションタブだけに表示 */
+@media (max-width:600px){body:not([data-tab="section"]) #bottomBar #markerPanel{display:none!important}}
 </style>
 </head>
 <body data-tab="setlist">
@@ -1791,18 +1793,23 @@ function renderLicense(){
     const checked=licenseState.lastValidatedAt?new Date(licenseState.lastValidatedAt).toLocaleString("ja-JP"):"";
     status.textContent="Proです。キー "+maskLicenseKey(licenseState.key)+" をこの端末で有効化しています。"+
       (checked?"最終確認: "+checked+"。":"")+"オフラインでも最終確認から30日間使えます。";
-  }else if(proEndsAt(now)>now){
-    status.textContent="Proです。終了: "+new Date(proEndsAt(now)).toLocaleString("ja-JP")+
+  }else if((licenseActive(now)&&licenseState.keyExpiresAt)||extensionActive(now)){
+    const end=Math.max(licenseActive(now)?licenseState.keyExpiresAt||0:0,extensionActive(now)?licenseState.extensionEndsAt||0:0);
+    status.textContent="Proです。終了: "+new Date(end).toLocaleString("ja-JP")+
       "（このブラウザでの終了日です）。終了後もデータは消えません。";
   }else if(trialActive(now)){
-    status.textContent="Proトライアル中です。終了: "+
-      new Date(licenseState.trialEndsAt).toLocaleString("ja-JP")+"。終了後もデータは消えません。";
+    const days=Math.max(1,Math.ceil((licenseState.trialEndsAt-now)/(24*60*60*1000)));
+    status.textContent="Proトライアル中です（残り"+days+"日）。終了: "+
+      new Date(licenseState.trialEndsAt).toLocaleString("ja-JP")+"。終了後もデータは消えません。"+
+      (campaignActive(now)?"キャンペーンも実施中です（"+new Date(campaignEndsAt(now)).toLocaleString("ja-JP")+"まで）。":"");
   }else if(licenseState.key&&licenseState.invalid){
     status.textContent="保存されているキーは現在有効ではありません。返金・無効化・期限切れの可能性があります。別のキーを入力するか、購入先で確認してください。";
   }else if(licenseState.key&&licenseState.activationId){
     status.textContent="キーは保存されていますが、最終確認から30日を過ぎています。インターネットに接続して再起動してください。";
   }else if(campaignActive(now)){
     status.textContent="キャンペーン中です。"+new Date(campaignEndsAt(now)).toLocaleString("ja-JP")+"まで全機能を使えます。終了後もデータは消えません。";
+  }else if(trialUsed()){
+    status.textContent="トライアルは終了しています。購入したライセンスキーは下へ入力してください。終了後もデータは消えていません。";
   }else{
     status.textContent="Proを7日間、登録なしで試せます。購入したライセンスキーは下へ入力してください。";
   }
@@ -2102,7 +2109,21 @@ function sendReport(){
   form.submit();
   return true;
 }
-function trackKey(name,size){ return name+"|"+size; }
+function trackKey(name,size,relPath){ return (relPath||name)+"|"+size; }
+function rekeySavedTracks(){
+  // 旧キー（名前|サイズ）を相対パス入りキーへ移す。同名・同サイズの別フォルダ曲を区別するため。
+  if(!saved.tracks) return;
+  const orderMap=new Map();
+  for(const key of Object.keys(saved.tracks)){
+    const sv=saved.tracks[key];
+    if(!sv||!sv.name||!sv.relPath||sv.relPath===sv.name) continue;
+    const nk=trackKey(sv.name,sv.size,sv.relPath);
+    if(nk===key||saved.tracks[nk]) continue;
+    saved.tracks[nk]=sv; delete saved.tracks[key]; orderMap.set(key,nk);
+  }
+  if(orderMap.size&&Array.isArray(saved.order))
+    saved.order=saved.order.map(k=>orderMap.get(k)||k);
+}
 function persist(){
   // 現在読み込まれている曲の設定を保存側へ反映（未読込の保存分は残す）
   for(const t of tracks){
@@ -2168,6 +2189,7 @@ async function loadFolderSettings(){
     const quit=document.getElementById("quitBtn"); if(quit) quit.style.display="";
     if(data.settings&&typeof data.settings.tracks==="object"){
       saved={setlistName:data.settings.setlistName||"",order:Array.isArray(data.settings.order)?data.settings.order:[],tracks:data.settings.tracks||{}};
+      normalizeAllSaved();
       applyPlaybackSettings(data.settings);
       const nameEl=document.getElementById("setlistName"); if(nameEl) nameEl.value=saved.setlistName||"";
       return true;
@@ -2175,15 +2197,19 @@ async function loadFolderSettings(){
   }catch(e){ console.warn("folder settings load failed",e); }
   return false;
 }
-function findSaved(name,size,duration){
-  const k=trackKey(name,size);
+function findSaved(name,size,duration,relPath){
+  const k=trackKey(name,size,relPath);
   if(saved.tracks[k]) return saved.tracks[k];
-  // 名前と長さが合うものを探す（サイズが変わった場合の救済）
-  for(const key of Object.keys(saved.tracks)){
-    const s=saved.tracks[key];
-    if(s.name===name && duration && s.duration && Math.abs(s.duration-duration)<0.6) return s;
-  }
-  return null;
+  const old=saved.tracks[trackKey(name,size)];
+  // 旧キーで、相対パスが一致するか、パス情報が無い場合だけ使う（別フォルダの同名曲へ誤接続しない）
+  if(old&&(!relPath||relPath===name||!old.relPath||old.relPath===relPath)) return old;
+  // 名前・サイズ一致が1件だけなら救済。複数あれば自動で決めない
+  const sameSize=Object.values(saved.tracks).filter(s=>s.name===name&&s.size===size);
+  if(sameSize.length===1) return sameSize[0];
+  if(sameSize.length>1) return null;
+  // 名前と長さが合うものを探す（サイズが変わった場合の救済）。複数あれば決めない
+  const sameDur=Object.values(saved.tracks).filter(s=>s.name===name&&duration&&s.duration&&Math.abs(s.duration-duration)<0.6);
+  return sameDur.length===1?sameDur[0]:null;
 }
 function defaultSettings(){ return {pitch:0,pitchCents:0,speed:1,markers:[],position:0,loopId:null,loopIds:[],loopChecked:false,checkedIds:[],bpm:null,timeSig:"4/4",bars:8,clickOn:false,beatOffset:0}; }
 function normalizePitchSpeed(st){
@@ -2202,11 +2228,17 @@ function normalizeMarkers(markers,duration){
   const ms=markers.filter(m=>m&&isFinite(m.time)).map(m=>Object.assign({},m));
   ms.sort((a,b)=>a.time-b.time||((a.end??1e9)-(b.end??1e9)));
   ms.forEach((m,i)=>{
+    const dur=duration?Math.max(Math.floor(duration*10)/10,Math.min(duration,0.1)):0;
     m.time=Math.max(0,Math.round(m.time*10)/10);
+    if(dur) m.time=Math.min(m.time,Math.max(0,dur-0.1));
     if(!isFinite(m.end)) m.end=(i+1<ms.length?ms[i+1].time:(duration||m.time+0.1));
     m.end=Math.round(m.end*10)/10;
-    if(duration) m.end=Math.min(m.end,Math.round(duration*10)/10);
-    if(m.end<m.time+0.1) m.end=Math.round((m.time+0.1)*10)/10;
+    if(dur) m.end=Math.min(m.end,dur);
+    if(m.end<m.time+0.1){
+      if(duration&&duration<0.1){ m.time=0; m.end=Math.round(duration*100)/100; }
+      else if(dur){ m.end=Math.min(dur,Math.round((m.time+0.1)*10)/10); m.time=Math.max(0,Math.round((m.end-0.1)*10)/10); }
+      else m.end=Math.round((m.time+0.1)*10)/10;
+    }
   });
   return ms;
 }
@@ -2223,6 +2255,7 @@ function settingsFromSaved(sv,duration){
   return st;
 }
 function normalizeAllSaved(){
+  rekeySavedTracks();
   for(const k of Object.keys(saved.tracks||{})){
     const sv=saved.tracks[k];
     if(sv){ sv.markers=normalizeMarkers(sv.markers,sv.duration||0); normalizePitchSpeed(sv); }
@@ -2335,7 +2368,7 @@ async function entriesFromSettingsDir(keys,requestPermission){
     const sv=saved.tracks[key]||{};
     if(!sv.name) continue;
     if(!wanted.has(sv.name)) wanted.set(sv.name,[]);
-    wanted.get(sv.name).push(key);
+    wanted.get(sv.name).push({key,size:sv.size});
   }
   if(!wanted.size) return found;
   const candidates=new Map(); // key -> entries
@@ -2347,18 +2380,21 @@ async function entriesFromSettingsDir(keys,requestPermission){
       if(handle.kind!=="file"||!wanted.has(handle.name)) continue;
       try{
         const file=await handle.getFile();
-        const exact=trackKey(file.name,file.size);
-        if(!wanted.get(handle.name).includes(exact)) continue; // 名前・サイズ両方一致だけ候補
-        if(!candidates.has(exact)) candidates.set(exact,[]);
-        candidates.get(exact).push({file,handle,relPath:prefix+handle.name});
+        // 名前・サイズ両方一致だけ候補。同名・同サイズが複数キーあれば各キーへ候補として出し、選んでもらう
+        for(const w of wanted.get(handle.name)){
+          if(w.size!==file.size) continue;
+          if(!candidates.has(w.key)) candidates.set(w.key,[]);
+          candidates.get(w.key).push({file,handle,relPath:prefix+handle.name});
+        }
       }catch(e){ console.warn("settings dir file read failed",e); }
     }
   };
   try{ await scan(settingsDirHandle,"",0); }
   catch(e){ console.warn("settings dir scan failed",e); }
   for(const [key,list] of candidates){
-    if(list.length===1){ found.set(key,list[0]); pendingReconnectChoices.delete(key); }
-    else if(list.length>1) pendingReconnectChoices.set(key,list);
+    const shared=[...candidates.values()].filter(l=>l.some(e=>list.includes(e))).length>1;
+    if(list.length===1&&!shared){ found.set(key,list[0]); pendingReconnectChoices.delete(key); }
+    else if(list.length) pendingReconnectChoices.set(key,list);
   }
   return found;
 }
@@ -2370,20 +2406,21 @@ async function restoreSavedFiles(requestPermission=false){
   const fromDir=await entriesFromSettingsDir(keys,requestPermission);
   const restKeys=[];
   for(const key of keys){
-    if(fromDir.has(key)) entries.push(fromDir.get(key));
+    if(fromDir.has(key)) entries.push(Object.assign({savedKey:key},fromDir.get(key)));
     else restKeys.push(key);
   }
   for(const key of restKeys){
     try{
       const r=await fileFromRecord(await idbGetRecord(key),requestPermission);
-      if(r.file) entries.push({file:r.file,handle:r.handle||null});
+      if(r.file) entries.push({file:r.file,handle:r.handle||null,savedKey:key,
+        relPath:(saved.tracks[key]||{}).relPath||r.file.name});
       else if(r.pending) result.pending++;
       else result.missing++;
     }catch(e){ fileStoreOK=false; result.missing++; console.warn("file restore failed",e); }
   }
   if(entries.length){
     const idx=new Map(keys.map((k,i)=>[k,i]));
-    entries.sort((a,b)=>((idx.get(trackKey(a.file.name,a.file.size))??1e9)-(idx.get(trackKey(b.file.name,b.file.size))??1e9)));
+    entries.sort((a,b)=>((idx.get(a.savedKey)??1e9)-(idx.get(b.savedKey)??1e9)));
     await addEntries(entries,{restored:true});
   }
   result.restored=entries.length;
@@ -2468,7 +2505,7 @@ async function readSettingsFromDir(){
     if(data.setlistName){ saved.setlistName=data.setlistName; const el=document.getElementById("setlistName"); if(el) el.value=data.setlistName; }
     normalizeAllSaved();
     for(const t of tracks){
-      const sv=findSaved(t.name,t.size,t.duration);
+      const sv=findSaved(t.name,t.size,t.duration,t.relPath);
       if(sv) t.settings=settingsFromSaved(sv,t.duration);
     }
     if(saved.order&&saved.order.length){
@@ -3051,14 +3088,15 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
       const relinkKey=(opts.relinkKey&&i===0)?opts.relinkKey:null;
       setStatus("読み込み中 "+(i+1)+"/"+files.length+": "+file.name);
       setProgress(i/files.length);
-      const key=trackKey(file.name,file.size);
+      const relPath=entries[i].relPath||(relinkKey?(saved.tracks[relinkKey]||{}).relPath:null)||file.webkitRelativePath||file.name;
+      const key=trackKey(file.name,file.size,relPath);
       if(tracks.some(t=>t.key===key)&&!relinkKey){ setStatus("すでに入っているため飛ばしました: "+file.name); continue; }
       if(!hasPaidAccess()&&!opts.restored&&!relinkKey&&tracks.length>=FREE_TRACK_LIMIT){
         skippedByFreeLimit++; continue;
       }
       const isVideo=VIDEO_EXT.test(file.name)||file.type.startsWith("video/");
       const t={id:nextId++,key,file,handle,referenceSaved:false,name:file.name,size:file.size,isVideo,
-        relPath:entries[i].relPath||(relinkKey?(saved.tracks[relinkKey]||{}).relPath:null)||file.name,
+        relPath,
         url:isVideo?URL.createObjectURL(file):null,buffer:null,peaks:null,duration:0,error:null,loading:true,
         saveError:null,decodePromise:null,
         settings:defaultSettings()};
@@ -3074,7 +3112,7 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
           t.peaks=computePeaks(buffer,2000);
         }
         t.duration=duration;
-        let sv=(relinkKey&&saved.tracks[relinkKey])?saved.tracks[relinkKey]:findSaved(t.name,t.size,t.duration);
+        let sv=(relinkKey&&saved.tracks[relinkKey])?saved.tracks[relinkKey]:findSaved(t.name,t.size,t.duration,t.relPath);
         if(sv){
           t.settings=settingsFromSaved(sv,t.duration);
           for(const m of t.settings.markers) nextMarkerId=Math.max(nextMarkerId,(m.id||0)+1);
@@ -3809,7 +3847,7 @@ function setMarkerTime(m,time,announce=true){
   // 開始の変更。終了とは独立で、他のセクションと重なってよい
   const t=selected(); if(!t||!m) return;
   pushUndo("セクション時刻の変更");
-  m.time=Math.round(clamp(time,0,Math.max(0,markerEnd(t,m)-0.1))*10)/10;
+  m.time=Math.round(clamp(time,0,Math.max(0,Math.min(markerEnd(t,m)-0.1,t.duration?t.duration-0.1:markerEnd(t,m)-0.1)))*10)/10;
   m.auto=false;
   persist(); applyEngineParams(); renderMarkers(); drawWave();
   if(announce) setStatus("セクション「"+m.name+"」の開始: "+fmtTimeInput(m.time));
@@ -3817,7 +3855,7 @@ function setMarkerTime(m,time,announce=true){
 function setMarkerEnd(m,time,announce=true){
   const t=selected(); if(!t||!m) return;
   pushUndo("セクション時刻の変更");
-  m.end=Math.round(clamp(time,m.time+0.1,t.duration||time)*10)/10;
+  m.end=Math.round(clamp(time,Math.min(m.time+0.1,t.duration||m.time+0.1),t.duration||time)*10)/10;
   m.auto=false;
   persist(); applyEngineParams(); renderMarkers(); drawWave();
   if(announce) setStatus("セクション「"+m.name+"」の終了: "+fmtTimeInput(m.end));
@@ -3979,9 +4017,10 @@ function nextSectionName(t){
   return name;
 }
 function createSection(t,start,end){
-  start=Math.round(clamp(start,0,t.duration||start)*10)/10;
-  end=Math.round(clamp(end,start+0.1,t.duration||end)*10)/10;
-  if(end<start+0.1) end=Math.round((start+0.1)*10)/10;
+  const dur=t.duration?Math.max(Math.floor(t.duration*10)/10,Math.min(t.duration,0.1)):0;
+  start=Math.round(clamp(start,0,dur?Math.max(0,dur-0.1):start)*10)/10;
+  end=Math.round(clamp(end,Math.min(start+0.1,dur||start+0.1),dur||end)*10)/10;
+  if(end<start+0.1) start=Math.max(0,Math.round((end-0.1)*10)/10);
   pushUndo("セクション追加");
   const prev=t.settings.markers.filter(m=>m.time<start&&markerEnd(t,m)>start+0.05)
     .sort((a,b)=>b.time-a.time)[0];
@@ -4223,6 +4262,7 @@ async function importSettings(file){
     if(!data||typeof data.tracks!=="object") throw new Error("形式が違います");
     saved.tracks=Object.assign({},saved.tracks,data.tracks);
     if(Array.isArray(data.order)) saved.order=data.order;
+    rekeySavedTracks();
     if(data.setlistName){ saved.setlistName=data.setlistName; $("setlistName").value=data.setlistName; }
     // 旧設定の pitchEngine は無視する（Bungee固定）
     applyPlaybackSettings(data);
@@ -4235,17 +4275,17 @@ async function importSettings(file){
         if(!rec||!rec.data) continue;
         if(tracks.some(t=>t.key===key)) continue;
         const f=base64ToFile(rec.name||"audio",rec.type||"",rec.data);
-        embedded.push(f);
-        try{ await idbPutFile(trackKey(f.name,f.size),f); }catch(e){ fileStoreOK=false; }
+        embedded.push({file:f,handle:null,relPath:(saved.tracks[key]||{}).relPath||rec.name||f.name});
+        try{ await idbPutFile(key,f); }catch(e){ fileStoreOK=false; }
       }
-      if(embedded.length){ await addFiles(embedded); restoredFiles=embedded.length; }
+      if(embedded.length){ await addEntries(embedded); restoredFiles=embedded.length; }
     }
     // このブラウザに保存済みの音源があれば、それも復元する
     if(!restoredFiles) restoredFiles=(await restoreSavedFiles(true)).restored;
     normalizeAllSaved();
     let applied=0;
     for(const t of tracks){
-      const sv=findSaved(t.name,t.size,t.duration);
+      const sv=findSaved(t.name,t.size,t.duration,t.relPath);
       if(sv){
         t.settings=settingsFromSaved(sv,t.duration);
         applied++;
@@ -4310,9 +4350,10 @@ function relocateBottomBar(){
   if(adj.parentNode!==bar) bar.appendChild(adj);
   if(vid&&vid.parentNode!==bar) bar.appendChild(vid);
   if(wave.parentNode!==bar) bar.appendChild(wave);
-  // 微調整（詳細）は波形の上に固定。広い画面では一覧の右へ戻す
+  // 微調整（詳細）はピッチ・速度の上に固定。広い画面では一覧の右へ戻す
   if(panel){
-    if(window.innerWidth<=1100){ if(panel.parentNode!==bar) bar.insertBefore(panel,wave); }
+    if(window.innerWidth<=1100){ const row=$("adjustToggleRow");
+      if(panel.parentNode!==bar||panel.nextSibling!==row) bar.insertBefore(panel,row); }
     else { const split=document.querySelector(".sectionSplit");
       if(split&&panel.parentNode!==split) split.appendChild(panel); }
   }
@@ -4777,14 +4818,14 @@ async function saveCurrentSetlistToOpfs(opts={}){
     const dir=await lib.getDirectoryHandle(id,{create:true});
     let oldMeta=null;
     try{ oldMeta=JSON.parse(await (await (await dir.getFileHandle("meta.json")).getFile()).text()); }catch(e){}
-    const oldFiles=new Map((oldMeta&&oldMeta.files||[]).map(f=>[f.name+"|"+f.size,f]));
+    const oldFiles=new Map((oldMeta&&oldMeta.files||[]).map(f=>[trackKey(f.name,f.size,f.relPath),f]));
     const metaFiles=[];
     const keepStored=new Set(["meta.json"]);
     let sizeBytes=0;
     for(let i=0;i<tracks.length;i++){
       const t=tracks[i];
       if(!t.file) continue;
-      const old=oldFiles.get(t.name+"|"+t.size);
+      const old=oldFiles.get(t.key);
       const storedName=old&&old.storedName?old.storedName:(i+"-"+sanitizeFileName(t.name,"track"));
       try{
         let exists=false;
@@ -4792,7 +4833,7 @@ async function saveCurrentSetlistToOpfs(opts={}){
           try{ const f=await (await dir.getFileHandle(storedName)).getFile(); exists=f.size===t.size; }catch(e){}
         }
         if(!exists) await writeOpfsFile(dir,storedName,t.file);
-        metaFiles.push({name:t.name,size:t.size,type:t.file.type||"",storedName});
+        metaFiles.push({name:t.name,size:t.size,type:t.file.type||"",storedName,relPath:t.relPath||t.name});
         keepStored.add(storedName);
         sizeBytes+=t.size;
         t.saveError=null;
@@ -4833,36 +4874,38 @@ async function saveCurrentSetlistToOpfs(opts={}){
 async function importLibraryFiles(fileList){
   if(!opfsAvailable()){ setStatus("このブラウザではセットリスト保存（OPFS）が使えません。"); return false; }
   let files=[...fileList];
-  const expanded=[];
+  const expanded=[]; // {file,relPath}
   for(const file of files){
     if(/\.zip$/i.test(file.name)){
       try{
         const entries=await readZipEntries(file);
         for(const e of entries){
-          const base=e.name.split("/").pop();
-          expanded.push(new File([e.blob],base,{type:e.blob.type||""}));
+          const relPath=e.name.replace(/^\/+/, "");
+          const base=relPath.split("/").pop();
+          if(!base) continue;
+          expanded.push({file:new File([e.blob],base,{type:e.blob.type||""}),relPath});
         }
       }catch(err){ setStatus("ZIPを読み込めませんでした: "+err.message); return false; }
-    }else expanded.push(file);
+    }else expanded.push({file,relPath:file.webkitRelativePath||file.name});
   }
-  files=expanded;
   let settingsData=null;
   const audioFiles=[];
-  for(const file of files){
+  for(const entry of expanded){
+    const file=entry.file;
     if(/\.(json|yoshu)$/i.test(file.name)){
       try{ const data=JSON.parse(await file.text());
         if(data&&typeof data.tracks==="object") settingsData=data; }catch(e){}
-    }else audioFiles.push(file);
+    }else audioFiles.push(entry);
   }
   if(!audioFiles.length){ setStatus("音源ファイルがありません。音源と設定ファイル（.yoshu）をまとめて選ぶか、ZIPを選んでください。"); return false; }
-  audioFiles.sort((a,b)=>naturalCompare(a.name,b.name));
+  audioFiles.sort((a,b)=>naturalCompare(a.relPath,b.relPath));
   await listLibraryEntries();
   if(!(await ensureFreeSetlistSlot())){
     setStatus("読み込みを取りやめました。保存は現在のセットリストと直前のセットリストの合計2件までです。Proで無制限です。");
     return false;
   }
   const id="lib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const name=(settingsData&&settingsData.setlistName)||audioFiles[0].name.replace(/\.[^.]+$/,"");
+  const name=(settingsData&&settingsData.setlistName)||audioFiles[0].file.name.replace(/\.[^.]+$/,"");
   const failed=[];
   try{
     const lib=await libraryRoot(true);
@@ -4870,11 +4913,11 @@ async function importLibraryFiles(fileList){
     const metaFiles=[];
     let sizeBytes=0;
     for(let i=0;i<audioFiles.length;i++){
-      const file=audioFiles[i];
+      const file=audioFiles[i].file, relPath=audioFiles[i].relPath||file.name;
       const storedName=i+"-"+sanitizeFileName(file.name,"track");
       try{
         await writeOpfsFile(dir,storedName,file);
-        metaFiles.push({name:file.name,size:file.size,type:file.type||"",storedName});
+        metaFiles.push({name:file.name,size:file.size,type:file.type||"",storedName,relPath});
         sizeBytes+=file.size;
       }catch(e){ failed.push(file.name); }
     }
@@ -4924,12 +4967,12 @@ async function openLibrarySetlist(id){
     for(const f of meta.files||[]){
       try{
         const file=await (await dir.getFileHandle(f.storedName||f.name)).getFile();
-        entries.push({file:new File([file],f.name,{type:f.type||file.type||""}),handle:null,relPath:f.name});
+        entries.push({file:new File([file],f.name,{type:f.type||file.type||""}),handle:null,relPath:f.relPath||f.name});
       }catch(e){ missing.push(f.name); }
     }
     if(saved.order.length){
       const idx=new Map(saved.order.map((k,i)=>[k,i]));
-      entries.sort((a,b)=>((idx.get(trackKey(a.file.name,a.file.size))??1e9)-(idx.get(trackKey(b.file.name,b.file.size))??1e9)));
+      entries.sort((a,b)=>((idx.get(trackKey(a.file.name,a.file.size,a.relPath))??1e9)-(idx.get(trackKey(b.file.name,b.file.size,b.relPath))??1e9)));
     }
     await addEntries(entries,{restored:true,preserveOrder:true});
     persist(); updateSavedNote(); updateSaveDest(); renderSetlistDropdown();
@@ -4967,8 +5010,8 @@ function scheduleLibrarySave(){
       meta.updatedAt=Date.now();
       meta.settings=JSON.parse(settingsJsonText());
       // 曲の増減があれば音源も同期する
-      const metaKeys=new Set((meta.files||[]).map(f=>f.name+"|"+f.size));
-      const trackKeys=new Set(tracks.filter(t=>t.file).map(t=>t.name+"|"+t.size));
+      const metaKeys=new Set((meta.files||[]).map(f=>trackKey(f.name,f.size,f.relPath)));
+      const trackKeys=new Set(tracks.filter(t=>t.file).map(t=>t.key));
       const filesChanged=metaKeys.size!==trackKeys.size||[...trackKeys].some(k=>!metaKeys.has(k));
       if(filesChanged){
         librarySaving=false;
@@ -4995,7 +5038,7 @@ async function exportLibraryZip(target){
       const lib=await libraryRoot(false);
       const dir=await lib.getDirectoryHandle(meta.id);
       for(const f of meta.files||[]){
-        try{ entries.push({name:f.name,blob:await (await dir.getFileHandle(f.storedName||f.name)).getFile()}); }catch(e){}
+        try{ entries.push({name:f.relPath||f.name,blob:await (await dir.getFileHandle(f.storedName||f.name)).getFile()}); }catch(e){}
       }
     }catch(e){ setStatus("音源を読み出せませんでした。"); return; }
   }else if(target&&target.recentIndex!==undefined){
@@ -5005,7 +5048,7 @@ async function exportLibraryZip(target){
     if(!tracks.length){ setStatus("曲がありません。"); return; }
     persist();
     entries=[{name:settingsFileName(),blob:new Blob([settingsJsonText()],{type:"application/json"})}];
-    for(const t of tracks) if(t.file) entries.push({name:t.name,blob:t.file});
+    for(const t of tracks) if(t.file) entries.push({name:t.relPath||t.name,blob:t.file});
   }
   setStatus("ZIPを作成中…");
   const blob=await makeZipBlob(entries);
@@ -5329,7 +5372,7 @@ function init(){
       if(dragMarkerEdge==="start")
         dragMarker.time=Math.round(clamp(time,0,Math.max(0,markerEnd(t,dragMarker)-0.1))*10)/10;
       else
-        dragMarker.end=Math.round(clamp(time,dragMarker.time+0.1,t.duration)*10)/10;
+        dragMarker.end=Math.round(clamp(time,Math.min(dragMarker.time+0.1,t.duration),t.duration)*10)/10;
       dragMarker.auto=false;
       drawWave(); renderMarkerPanel();
       setStatus("セクション「"+dragMarker.name+"」の"+(dragMarkerEdge==="start"?"開始":"終了")+": "
@@ -5426,8 +5469,8 @@ function init(){
     if(e.metaKey||e.ctrlKey||e.altKey) return; // ブラウザ/ OSの操作を邪魔しない
     if(textLike) return;
     if(e.key==="Escape"&&rangeSelection){ e.preventDefault(); cancelPendingSection(); setStatus("範囲選択を取り消しました。"); return; }
-    // Enterはボタン等の本来の操作に任せる。Spaceは常に再生/停止（直前に押したボタンを発動させない）
-    if(e.key==="Enter"&&(tag==="BUTTON"||tag==="SUMMARY"||inputType==="checkbox"||inputType==="radio")) return;
+    // Enter/Spaceは、ボタン等にフォーカスがあるときは本来の操作に任せる。それ以外ではSpaceで再生/停止
+    if((e.key==="Enter"||e.key===" ")&&(tag==="BUTTON"||tag==="SUMMARY"||tag==="A"||inputType==="checkbox"||inputType==="radio"||inputType==="range")) return;
     if(e.key===" "){ e.preventDefault(); togglePlay(); }
     else if(e.key==="ArrowLeft"){ e.preventDefault(); seekTo(currentPos-5); }
     else if(e.key==="ArrowRight"){ e.preventDefault(); seekTo(currentPos+5); }
@@ -5445,12 +5488,7 @@ function init(){
       if(tracks[j]&&tracks[j].id!==selectedId) selectTrack(tracks[j].id,!!(engine&&engine.playing));
     }
   });
-  document.addEventListener("keyup",(e)=>{
-    // Spaceのキー離しでフォーカス中のボタンが押されたことにならないようにする
-    if(e.key!==" ") return;
-    const el=e.target, tag=(el&&el.tagName)||"", inputType=(el&&el.type)||"";
-    if(tag==="BUTTON"||tag==="SUMMARY"||inputType==="checkbox"||inputType==="radio"||inputType==="range") e.preventDefault();
-  });
+  // Spaceのキー離しは、ボタン等の本来の操作（キー離しで発動）を妨げない
   window.addEventListener("beforeunload",()=>{
     const t=selected(); if(t) t.settings.position=currentPos;
     persist();
@@ -5641,7 +5679,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get clickCount(){return clickState.count;},get clickScheduled(){return clickState.scheduled.size;},
   get settingsSnapshots(){return settingsSnapshots;},get recentSetlists(){return recentSetlists;},
   recordRecentSetlist,openRecentSetlist,renderSetlistDropdown,openExportChoice,exportChosen,ensureFreeSetlistSlot,activationLabel,
-  makeZipBlob,readZipEntries,importLibraryFiles,openLibrarySetlist,listLibraryEntries,
+  makeZipBlob,readZipEntries,importLibraryFiles,openLibrarySetlist,listLibraryEntries,trackKey,findSaved,rekeySavedTracks,createSection,setMarkerTime,setMarkerEnd,
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportLibraryZip,stepTrack,jumpMarker,playTrackById,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
   deleteLibrarySetlist,settingsFileName,sanitizeFileName,naturalCompare,ensureTrackBuffer,
