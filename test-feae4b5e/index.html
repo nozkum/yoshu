@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612251548 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612251700 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -180,7 +180,7 @@ body:not(.paid) .proLocked{opacity:.55}
   body[data-tab="section"] #setlistPanel,body[data-tab="section"] #settingsPanel{display:none}
   body[data-tab="settings"] #setlistPanel,body[data-tab="settings"] #playerPanel{display:none}
   /* 波形と基本コントロールは下部固定・全タブ常時表示 */
-  #bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 8px calc(4px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
+  #bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 8px calc(16px + env(safe-area-inset-bottom));max-height:72dvh;overflow-y:auto}
   #adjustToggleRow{display:flex;gap:6px;align-items:center}
   #bottomNowTitle{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #adjustToggleBtn{padding:5px 14px;font-weight:600}
@@ -221,7 +221,7 @@ main{min-width:0}
 #status{min-width:0}
 #trackList li{min-width:0}
 #trackList .tname{min-width:0;overflow-wrap:anywhere}
-#bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 10px calc(4px + env(safe-area-inset-bottom));max-height:78dvh;overflow-y:auto;overflow-x:hidden}
+#bottomBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:4px 10px calc(16px + env(safe-area-inset-bottom));max-height:78dvh;overflow-y:auto;overflow-x:hidden}
 body[data-tab="settings"] #bottomBar{display:none}
 body.settings-open #bottomBar{display:none}
 #adjustToggleRow{display:flex;gap:6px;align-items:center;max-width:1500px;margin:0 auto}
@@ -268,7 +268,7 @@ video#videoEl{width:auto;max-width:420px;max-height:24vh;margin:0 auto}
 #settingsPanel h2{display:none}
 @media (max-width:600px){
   body{padding-bottom:var(--bottomBarH,190px)}
-  #bottomBar{padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+  #bottomBar{padding:4px 6px calc(16px + env(safe-area-inset-bottom))}
   #bottomBar canvas#wave{height:58px}
   video#videoEl{width:100%;max-width:none;max-height:32vh}
   .iphone-hide{display:none!important}
@@ -362,7 +362,8 @@ main{grid-template-columns:minmax(260px,var(--setlistW,380px)) 8px minmax(0,1fr)
 #addMarkerBtn:disabled{opacity:.45}
 #addMarkerBtn .proBadge{display:none}
 body:not(.paid) #addMarkerBtn.limit-reached .proBadge{display:inline-block}
-.sectionNameCandidates{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.sectionNameCandidates{display:none;flex-wrap:wrap;gap:4px;margin:5px 0}
+.sectionNameCandidates.show{display:flex}
 .sectionNameCandidates button{padding:2px 8px;font-size:13px}
 #markerPanel .editRow{display:grid;grid-template-columns:34px 64px minmax(0,1fr) 48px;gap:4px;align-items:center}
 #markerPanel .editRow .timeInput{width:64px}
@@ -904,7 +905,7 @@ button:disabled{opacity:.55}
       <h4>曲・セクションの操作</h4>
       <p class="small">曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。「+Point」は今の再生位置にセクションの境界を置きます。置くたびに前のセクションの終了と次のセクションの開始が決まります。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。</p>
       <h4>波形の操作</h4>
-      <p class="small">波形をタップするとその位置へ移動します。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をタップすると範囲選択は外れます。ピンチで波形を拡大・縮小でき、波形の下の −／＋／All でも波形ズームできます。</p>
+      <p class="small">波形をタップするとその位置へ移動します。拡大中はスワイプで表示場所を移動できます。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をタップすると範囲選択は外れます。ピンチで波形を拡大・縮小でき、波形の下の −／＋／All でも波形ズームできます。</p>
       <h4>取り消し・やり直し</h4>
       <p class="small">undo／redo はセクション操作と曲削除の取り消し・やり直しです。</p>
       <p class="small">設定は自動保存されます。資料フォルダを開くと、そのフォルダ内の設定ファイル（セットリスト名.yoshu、旧・夜愁設定.json）と音源を読み込みます。音源ファイルはコピーせず、そのまま参照します。共有するときは資料フォルダごと圧縮してください。iPhone・iPadでは資料フォルダへ直接保存できないため、曲を追加するとこのブラウザ内に自動で保存され、次回も復元されます。外へ出すときは音源込みZIPを書き出してください。movは中身により読めない場合があります。</p>
@@ -2768,6 +2769,7 @@ document.addEventListener("visibilitychange",()=>{
 // ページ終了・タブを閉じる時は音を残さない。画面ロックではpagehideは発火しないのでロック再生は維持される
 window.addEventListener("pagehide",(e)=>{
   playGeneration++; wantPlaying=false;
+  stopSilentAudio();
   try{ if(engine) engine.pause(); }catch(err){}
   try{ const v=$("videoEl"); if(v) v.pause(); }catch(err){}
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -2824,7 +2826,58 @@ async function recoverAudio(forceRecreate){
   finally{ recoveringAudio=null; }
 }
 /* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
-let mediaSessionHandlersCleared=false;
+let mediaSessionHandlersRegistered=false;
+let silentAudio=null, silentAudioIntentionalStop=false;
+function silentWavUrl(sec=2,rate=8000){
+  const n=sec*rate, v=new DataView(new ArrayBuffer(44+n*2));
+  const str=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+  str(0,"RIFF"); v.setUint32(4,36+n*2,true); str(8,"WAVE");
+  str(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,1,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*2,true); v.setUint16(32,2,true);
+  v.setUint16(34,16,true); str(36,"data"); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([v],{type:"audio/wav"}));
+}
+function ensureSilentAudio(){
+  if(silentAudio) return silentAudio;
+  silentAudio=new Audio(silentWavUrl());
+  silentAudio.loop=true;
+  silentAudio.setAttribute("playsinline","");
+  // ハンドラは無音audioが実際に再生し始めてから登録する（iOS対策）
+  silentAudio.addEventListener("playing",()=>{ registerMediaSessionHandlers(); updateMediaSession(); });
+  // OS側で止められたら（ロック画面の停止等）エンジンも止める
+  silentAudio.addEventListener("pause",()=>{
+    if(!silentAudioIntentionalStop&&wantPlaying&&engine&&engine.playing) pause();
+  });
+  silentAudio.addEventListener("play",()=>{
+    if(!silentAudioIntentionalStop&&!wantPlaying&&selected()&&!selected().error) play();
+  });
+  return silentAudio;
+}
+function startSilentAudio(){
+  try{
+    const a=ensureSilentAudio();
+    silentAudioIntentionalStop=false;
+    const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{});
+  }catch(e){}
+}
+function stopSilentAudio(){
+  if(!silentAudio) return;
+  silentAudioIntentionalStop=true;
+  try{ silentAudio.pause(); }catch(e){}
+}
+function registerMediaSessionHandlers(){
+  try{
+    if(!("mediaSession" in navigator)||!navigator.mediaSession.setActionHandler) return;
+    // 再生／一時停止だけ効かせる。±秒・曲送りは出さない
+    navigator.mediaSession.setActionHandler("play",()=>{ play(); });
+    navigator.mediaSession.setActionHandler("pause",()=>{ pause(); });
+    for(const action of ["seekbackward","seekforward","previoustrack","nexttrack","seekto","stop"]){
+      try{ navigator.mediaSession.setActionHandler(action,null); }catch(e){}
+    }
+    mediaSessionHandlersRegistered=true;
+  }catch(e){}
+}
 function updateMediaSession(){
   try{
     if(!("mediaSession" in navigator)) return;
@@ -2844,16 +2897,9 @@ function updateMediaSession(){
   }catch(e){}
 }
 function setupMediaSession(){
-  // ロック画面は曲名・アイコン表示のみ。効いたり効かなかったりする
-  // コントロールは出さないため、ハンドラは登録せず全て解除する。
-  if(mediaSessionHandlersCleared) return;
-  mediaSessionHandlersCleared=true;
-  try{
-    if(!("mediaSession" in navigator)||!navigator.mediaSession.setActionHandler) return;
-    for(const action of ["play","pause","seekbackward","seekforward","previoustrack","nexttrack","seekto","stop"]){
-      try{ navigator.mediaSession.setActionHandler(action,null); }catch(e){}
-    }
-  }catch(e){}
+  // ロック画面・コントロールセンターの再生／一時停止を効かせるため、
+  // 無音audio要素を併用し、その再生開始後にハンドラを登録する。
+  registerMediaSessionHandlers();
 }
 let enginePromise=null;
 function withTimeout(promise,ms,label){
@@ -3319,7 +3365,7 @@ function applyEngineParams(forceLoop=false){
   }
   activeLoopRange=next; pendingLoopRange=null;
   // ループONのまま範囲の後ろにいる場合は、エンジンへ渡すと開始位置へ飛んでしまう。
-  // 位置はそのままにし、曲の終わりでループ開始へ戻す（onEngineEnded）。
+  // 位置はそのままにし、曲終わりはセットリスト側スイッチに従う（onEngineEnded）。
   if(currentPos>=next.end-0.001) engine.setLoop(null,null);
   else engine.setLoop(next.start,next.end);
 }
@@ -3432,6 +3478,7 @@ async function play(fromAutoplay){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
   setupMediaSession();
   const t=selected(); if(!t||t.error) return;
+  startSilentAudio(); // ジェスチャ内で無音audioも開始する（ロック画面コントロール用）
   wantPlaying=true;
   const gen=++playGeneration;
   if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
@@ -3463,6 +3510,7 @@ async function play(fromAutoplay){
 function pause(){
   playGeneration++; // 進行中のplay()継続を無効化する
   wantPlaying=false;
+  stopSilentAudio();
     releaseWakeLock();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
@@ -3526,16 +3574,12 @@ function onEngineEnded(){
   const t=selected();
   wantPlaying=false;
   releaseWakeLock();
-  if(t&&!sectionLoopSuppressed&&!loopApplySuspended){
-    const lr=pendingLoopRange||loopRange(t);
-    if(lr){
-      activeLoopRange=Object.assign({trackId:t.id},lr); pendingLoopRange=null;
-      seekTo(lr.start,true); play(); return;
-    }
-  }
+  // セクションループ範囲外で曲終わりまで来たら、セクションへは戻らない。
+  // 止まる／次曲／その曲の頭は、セットリスト側ループスイッチに従う。
   if(t){ t.settings.position=0; currentPos=0; persist(); }
   updatePlayButton(); drawWave(); updateTimeLabel();
-  if(!autoPlayNext){ setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
+  if(!autoPlayNext){ stopSilentAudio(); updateMediaSession();
+    setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
   if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=false; loopApplySuspended=false; seekTo(0,true); play(); return; }
   const i=tracks.findIndex(x=>x.id===selectedId);
   let nxt=tracks[i+1]||null;
@@ -3543,13 +3587,13 @@ function onEngineEnded(){
   if(nxt){
     if(nxt.error||nxt.loading){
       // 未接続・エラー曲は飛ばさず、その曲で止めて選択状態にする
-      selectTrack(nxt.id,false,{fromAutoplay:true});
+      stopSilentAudio(); selectTrack(nxt.id,false,{fromAutoplay:true});
       setStatus("次の曲「"+nxt.name+"」は読み取れませんでした。ファイルを指定し直してください。");
       return;
     }
     setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true});
   }
-  else { setStatus("セットリストの最後まで再生しました。"); }
+  else { stopSilentAudio(); updateMediaSession(); setStatus("セットリストの最後まで再生しました。"); }
 }
 function updateTimeLabel(){
   const t=selected();
@@ -3874,7 +3918,12 @@ function renderMarkers(){
     nameInp.value=m.name; nameInp.setAttribute("aria-label","セクション名");
     nameInp.title="セクション名（ここで修正できます）";
     nameInp.addEventListener("click",(e)=>e.stopPropagation());
-    nameInp.addEventListener("focus",()=>{ selectedMarkerId=m.id; });
+    nameInp.addEventListener("focus",()=>{ selectedMarkerId=m.id;
+      const cand=document.querySelector(".sectionNameCandidates");
+      if(cand) cand.classList.add("show"); });
+    nameInp.addEventListener("blur",()=>{
+      setTimeout(()=>{ const cand=document.querySelector(".sectionNameCandidates");
+        if(cand&&!cand.contains(document.activeElement)) cand.classList.remove("show"); },150); });
     nameInp.addEventListener("change",()=>{
       const v=nameInp.value.trim();
       if(!v||v===m.name){ nameInp.value=m.name; return; }
@@ -5245,7 +5294,9 @@ function init(){
       selectedMarkerId=hit.m.id; renderMarkers(); drawWave(); e.preventDefault(); return; }
     const time=waveTime(e); if(time===null) return;
     // 短いタップは離したときに移動、長押しは範囲選択（再生位置は動かさない）
-    wavePress={x:e.clientX,startTime:time,mode:"wait",hadRange:!!rangeSelection,timer:setTimeout(()=>{
+    const [pva,pvb]=waveRangeOf(selected());
+    wavePress={x:e.clientX,startTime:time,mode:"wait",hadRange:!!rangeSelection,
+      viewStart:pva,viewSpan:pvb-pva,zoomed:!!waveView,timer:setTimeout(()=>{
       if(!wavePress) return;
       wavePress.mode="range";
       const t=selected(); if(!t) return;
@@ -5290,9 +5341,19 @@ function init(){
       const time=waveTime(e); if(time===null) return;
       if(wavePress.mode==="wait"&&Math.abs(e.clientX-wavePress.x)>10){
         clearTimeout(wavePress.timer);
-        wavePress.mode="scrub"; waveScrubbing=true;
         if(wavePress.hadRange&&rangeSelection){ rangeSelection=null; updateSectionCreateButtons(); }
-        waveSeekEvent(e); return;
+        // 拡大中はスワイプで表示場所を移動。全体表示では従来どおりスクラブ
+        if(wavePress.zoomed){ wavePress.mode="pan"; /* そのまま下のpan処理へ */ }
+        else{ wavePress.mode="scrub"; waveScrubbing=true; waveSeekEvent(e); return; }
+      }
+      if(wavePress.mode==="pan"){
+        const t=selected(); if(!t||!t.duration) return;
+        const rect=wave.getBoundingClientRect();
+        const span=wavePress.viewSpan;
+        let a=wavePress.viewStart-(e.clientX-wavePress.x)/rect.width*span;
+        a=clamp(a,0,Math.max(0,t.duration-span));
+        waveView=span>=t.duration?null:[a,a+span];
+        drawWave(); return;
       }
       if(wavePress.mode==="scrub"){ waveSeekEvent(e); return; }
       if(wavePress.mode==="range"&&rangeSelection){
@@ -5427,6 +5488,8 @@ function init(){
       m.name=btn.dataset.sectionName; m.renamed=true;
       persist(); renderMarkers(); drawWave();
       setStatus("セクション名を「"+m.name+"」にしました。");
+      const cand=document.querySelector(".sectionNameCandidates");
+      if(cand) cand.classList.remove("show");
     });
   });
   try{
@@ -5591,7 +5654,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
   toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
   get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
-  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get mediaSessionHandlersCleared(){return mediaSessionHandlersCleared;}};
+  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get mediaSessionHandlersRegistered(){return mediaSessionHandlersRegistered;},get silentAudioPlaying(){return !!(silentAudio&&!silentAudio.paused);}};
 init();
 </script>
 </body>
