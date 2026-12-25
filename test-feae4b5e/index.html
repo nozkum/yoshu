@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612250326 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612251128 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="夜愁 Yoshu">
 <style>
@@ -313,7 +315,9 @@ body.settings-drawer-open #bottomBar{display:none}
 #addMarkerWrap #addMarkerBtn{flex:1 1 100%}
 #finishMarkerBtn{border-radius:7px 0 0 7px}
 #finishNextMarkerBtn{border-radius:0 7px 7px 0}
-#rangeConfirmBtn{border-radius:7px 0 0 7px}
+#addMarkerWrap #rangeConfirmBtn{border-radius:7px 0 0 7px;flex:2.4 1 0}
+#addMarkerWrap #rangeCancelBtn{flex:1 1 0}
+#addMarkerWrap.rangeMode{flex:0 1 264px;width:264px;max-width:100%}
 #rangeCancelBtn{border-radius:0 7px 7px 0}
 .transport button{flex:0 1 76px}
 #playBtn{flex:0 1 96px}
@@ -2575,7 +2579,9 @@ async function restoreSettingsDir(){
 let tracks=[];           // {id,key,file,name,size,isVideo,url,buffer,peaks,duration,error,loading,settings}
 let selectedId=null;
 let nextId=1, nextMarkerId=1;
-let audioCtx=null, engine=null, engineKind=null; // "worklet" | "fallback"
+let audioCtx=null, engine=null, engineKind=null;
+let wantPlaying=false; // 利用者が再生中を意図しているか（割り込み復帰用）
+let audioInterrupted=false, recoveringAudio=null; // "worklet" | "fallback"
 let adding=false;
 let selectedMarkerId=null, selectionAnchorId=null;
 const selected=()=>tracks.find(t=>t.id===selectedId)||null;
@@ -2696,9 +2702,16 @@ function unlockAudioSync(){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return null;
       audioCtx=new AC();
-      audioCtx.addEventListener("statechange",()=>{
-        if(audioCtx.state==="interrupted"||audioCtx.state==="suspended"){
-          if(engine&&engine.playing) audioCtx.resume().catch(()=>{});
+      const ctxRef=audioCtx;
+      ctxRef.addEventListener("statechange",()=>{
+        if(ctxRef!==audioCtx) return;
+        if(ctxRef.state==="interrupted"||ctxRef.state==="suspended"){
+          audioInterrupted=true;
+          if(wantPlaying) recoverAudio(false).catch(()=>{});
+        }else if(ctxRef.state==="running"){
+          audioInterrupted=false;
+          if(wantPlaying&&engine&&!engine.playing) engine.play();
+          updateMediaSession();
         }
       });
     }
@@ -2714,11 +2727,93 @@ function unlockAudioSync(){
   return audioCtx;
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&audioCtx&&engine&&engine.playing&&audioCtx.state!=="running"){
-    setAudioSessionPlayback();
-    audioCtx.resume().catch(()=>{});
+  if(document.visibilityState==="visible"&&wantPlaying&&audioCtx&&audioCtx.state!=="running"){
+    recoverAudio(false).catch(()=>{});
   }
 });
+/* 他のアプリ（Music等）の再生で割り込まれた後の復帰。
+   resumeで戻らなければ AudioContext とエンジンを作り直し、位置・設定を戻して再生する。 */
+async function recoverAudio(forceRecreate){
+  if(recoveringAudio) return recoveringAudio;
+  recoveringAudio=(async()=>{
+    setAudioSessionPlayback();
+    if(!audioCtx){ unlockAudioSync(); }
+    if(audioCtx&&audioCtx.state==="running"&&!forceRecreate){ audioInterrupted=false; return true; }
+    if(audioCtx&&!forceRecreate){
+      try{ await Promise.race([audioCtx.resume(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+      if(audioCtx.state==="running"){ audioInterrupted=false;
+        if(wantPlaying&&engine&&!engine.playing) engine.play();
+        updateMediaSession(); return true; }
+      // 割り込み中は作り直して相手の再生と競合しない。解けた後の再生押下で作り直す
+      audioInterrupted=true; return false;
+    }
+    // 作り直し（割り込みが解けた後のユーザー操作・再生押下から呼ばれる想定）
+    const pos=currentPos, wasPlaying=wantPlaying;
+    const oldCtx=audioCtx;
+    audioCtx=null; engine=null; engineKind=null; engineLoadedTrackId=null; audioUnlocked=false;
+    try{ if(oldCtx&&oldCtx.close) await Promise.race([oldCtx.close(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+    unlockAudioSync();
+    if(!audioCtx) return false;
+    try{ await Promise.race([audioCtx.resume(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+    await ensureEngine();
+    const t=selected();
+    if(t&&!t.error){
+      try{
+        if(await loadSelectedIntoEngine()){
+          engine.seek(pos); currentPos=pos;
+          applyEngineParams();
+          if(wasPlaying){ engine.play(); requestWakeLock(); }
+        }
+      }catch(e){ console.warn("audio recover load failed",e); }
+    }
+    audioInterrupted=audioCtx.state!=="running";
+    updatePlayButton(); updateMediaSession();
+    return !audioInterrupted;
+  })();
+  try{ return await recoveringAudio; }
+  finally{ recoveringAudio=null; }
+}
+/* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
+let mediaSessionReady=false;
+function updateMediaSession(){
+  try{
+    if(!("mediaSession" in navigator)) return;
+    const t=selected();
+    if(window.MediaMetadata){
+      navigator.mediaSession.metadata=new MediaMetadata({
+        title:t?t.name:"夜愁 Yoshu",
+        artist:"夜愁 Yoshu",
+        album:(saved&&saved.setlistName)||"夜愁 Yoshu",
+        artwork:[
+          {src:"icon-192.png",sizes:"192x192",type:"image/png"},
+          {src:"icon-512.png",sizes:"512x512",type:"image/png"}
+        ]
+      });
+    }
+    navigator.mediaSession.playbackState=(engine&&engine.playing&&wantPlaying)?"playing":"paused";
+    if(t&&t.duration&&navigator.mediaSession.setPositionState){
+      try{ navigator.mediaSession.setPositionState({
+        duration:t.duration,
+        playbackRate:t.settings.speed||1,
+        position:clamp(currentPos,0,t.duration)
+      }); }catch(e){}
+    }
+  }catch(e){}
+}
+function setupMediaSession(){
+  if(mediaSessionReady) return; mediaSessionReady=true;
+  try{
+    if(!("mediaSession" in navigator)||!navigator.mediaSession.setActionHandler) return;
+    const set=(action,fn)=>{ try{ navigator.mediaSession.setActionHandler(action,fn); }catch(e){} };
+    set("play",()=>{ play(); });
+    set("pause",()=>{ pause(); });
+    set("seekbackward",()=>{ seekTo(currentPos-5); });
+    set("seekforward",()=>{ seekTo(currentPos+5); });
+    set("previoustrack",()=>{ stepTrack(-1); });
+    set("nexttrack",()=>{ stepTrack(1); });
+    set("seekto",(d)=>{ if(d&&isFinite(d.seekTime)) seekTo(d.seekTime); });
+  }catch(e){}
+}
 let enginePromise=null;
 function withTimeout(promise,ms,label){
   return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label||"timeout")),ms))]);
@@ -3196,9 +3291,11 @@ function sectionAtPosition(t,pos){
 function updateLoopApplyForPosition(t,pos){
   const lr=loopRange(t);
   if(!lr){ loopApplySuspended=false; return false; }
-  const inside=pos>=lr.start-0.001&&pos<lr.end-0.001;
-  loopApplySuspended=!inside;
-  if(inside) loopCurrentId=lr.id;
+  // 範囲の前から再生して入る場合はループに入る（エンジン側も前方ループへ到達時に入る）。
+  // 無効保持（薄青）になるのは範囲の後ろへ移動したときだけ。
+  // 自動再生で移った曲の無効は sectionLoopSuppressed 側で扱う。
+  loopApplySuspended=pos>=lr.end-0.001;
+  if(!loopApplySuspended) loopCurrentId=lr.id;
   return loopApplySuspended;
 }
 function switchLoopToPosition(t,pos,fromSeek=true){
@@ -3219,6 +3316,7 @@ async function selectTrack(id,autoplay,opts={}){
   // 自動再生で進んだ曲は曲頭から開始し、セクションループは適用しない（設定は保持）。
   // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
   sectionLoopSuppressed=!!opts.fromAutoplay;
+  wantPlaying=!!autoplay;
   selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
   renderTrackList(); refreshPlayer();
@@ -3257,10 +3355,11 @@ function refreshPlayer(){
   else{ v.style.display="none"; v.removeAttribute("src"); v.load(); }
   updateVideoVisibility();
   updateControls(); renderMarkers(); drawWave(); updateTimeLabel();
+  setupMediaSession(); updateMediaSession();
 }
 function updateControls(){
   const t=selected(), usable=!!(t&&!t.error&&!t.loading);
-  for(const id of ["backBtn","playBtn","fwdBtn","pitchResetBtn","centResetBtn","speedResetBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","rangeConfirmBtn","rangeCancelBtn"])
+  for(const id of ["backBtn","playBtn","fwdBtn","pitchResetBtn","centResetBtn","speedResetBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","rangeCancelBtn"])
     { const el=$(id); if(el) el.disabled=!usable; }
   document.querySelectorAll("#pitchBtns button,#centBtns button,#speedBtns button").forEach(b=>b.disabled=!usable);
   const fnb=$("finishNextMarkerBtn");
@@ -3291,11 +3390,14 @@ function updatePlayButton(){
 }
 async function play(){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
+  setupMediaSession();
   const t=selected(); if(!t||t.error) return;
+  wantPlaying=true;
+  if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
   try{ if(!await loadSelectedIntoEngine()) return; }
   catch(e){ setStatus(t.name+" は読み取れませんでした。他の曲を選んでください。"); return; }
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
-  // ループ範囲外から再生してもループ設定はキープし、その位置から再生する（範囲には戻らない）
+  // ループ範囲の前から再生したら到達時にループへ入る。範囲の後ろからはその位置から再生し、設定は保持する
   updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   preloadNextTrack();
@@ -3303,22 +3405,29 @@ async function play(){
   requestWakeLock();
   syncVideo(true);
   updatePlayButton();
-  setTimeout(()=>{
-    if(engine&&engine.playing&&audioCtx&&audioCtx.state!=="running"){
-      setAudioSessionPlayback();
-      audioCtx.resume().catch(()=>{});
-      setStatus("音声が開始できていません（状態: "+audioCtx.state+"）。もう一度「再生」を押してください。iPadではマナーモードや音量も確認してください。");
+  updateMediaSession();
+  setTimeout(async()=>{
+    if(wantPlaying&&audioCtx&&audioCtx.state!=="running"){
+      // resumeで戻らない割り込み残りは、作り直して位置から再生し直す
+      const ok=await recoverAudio(true);
+      if(!ok) setStatus("音声が開始できていません（状態: "+(audioCtx?audioCtx.state:"なし")+"）。もう一度「再生」を押してください。iPadではマナーモードや音量も確認してください。");
+      updatePlayButton(); updateMediaSession();
     }
   },400);
 }
 function pause(){
+  wantPlaying=false;
     releaseWakeLock();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
-  updatePlayButton();
+  updatePlayButton(); updateMediaSession();
 }
-function togglePlay(){ if(engine&&engine.playing) pause(); else play(); }
+function togglePlay(){
+  // 割り込みで止まっているのに playing のままなら、停止ではなく復帰再生にする
+  if(engine&&engine.playing&&audioCtx&&audioCtx.state==="running") pause();
+  else play();
+}
 function seekTo(sec,keepLoopState){
   const t=selected(); if(!t) return;
     currentPos=clamp(sec,0,Math.max(0,t.duration-0.01));
@@ -3328,7 +3437,7 @@ function seekTo(sec,keepLoopState){
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
   if(engine) engine.seek(currentPos);
   t.settings.position=currentPos; persist();
-  syncVideo(true); drawWave(); updateTimeLabel();
+  syncVideo(true); drawWave(); updateTimeLabel(); updateMediaSession();
 }
 function syncVideo(force){
   const t=selected(), v=$("videoEl");
@@ -3365,6 +3474,7 @@ function onEnginePosition(pos){
 }
 function onEngineEnded(){
   const t=selected();
+  wantPlaying=false;
   releaseWakeLock();
   if(t&&!sectionLoopSuppressed&&!loopApplySuspended){
     const lr=pendingLoopRange||loopRange(t);
@@ -3517,6 +3627,14 @@ function drawWave(){
     if(x<-40||x>w+40) continue;
     ctx.strokeStyle=markerColor(m.name); ctx.lineWidth=(m.id===selectedMarkerId)?4:2;
     ctx.beginPath(); ctx.moveTo(x,16); ctx.lineTo(x,h); ctx.stroke();
+    // 開始・終了の大きなつまみ（旗形）: 開始は上、終了は下。つかめる範囲と見た目を合わせる
+    ctx.fillStyle=markerColor(m.name);
+    if(x>=-40&&x<=w+40){
+      ctx.beginPath(); ctx.moveTo(x,15); ctx.lineTo(x+20,15); ctx.lineTo(x+14,26); ctx.lineTo(x,26); ctx.closePath(); ctx.fill();
+    }
+    if(xe>=-40&&xe<=w+40){
+      ctx.beginPath(); ctx.moveTo(xe,h-15); ctx.lineTo(xe-20,h-15); ctx.lineTo(xe-14,h-26); ctx.lineTo(xe,h-26); ctx.closePath(); ctx.fill();
+    }
     ctx.fillStyle=markerColor(m.name);
     const label=m.name.slice(0,10);
     const tw=ctx.measureText(label).width+8;
@@ -3599,7 +3717,7 @@ async function playMarker(m){
   selectedMarkerId=m.id; selectionAnchorId=m.id;
   sectionLoopSuppressed=false;
   const lr=loopRange(t);
-  loopApplySuspended=!!(lr&&lr.id!==m.id);
+  if(lr) updateLoopApplyForPosition(t,m.time); else loopApplySuspended=false;
   if(lr&&lr.id===m.id){ loopCurrentId=m.id; activeLoopRange=null; pendingLoopRange=null; }
   seekTo(m.time,true);
   applyEngineParams(true);
@@ -3747,8 +3865,17 @@ function updateSectionCreateButtons(){
     add.title=limit?"セクションは2個まで。Proで無制限":"";
     add.innerHTML=limit?'＋セクションを追加 <span class="proBadge" style="display:inline-block">(Pro)</span>':'＋セクションを追加<kbd>M</kbd>';
   }
+  const wrap=$("addMarkerWrap"); if(wrap) wrap.classList.toggle("rangeMode",range);
+  const rangeLimit=range&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT;
+  const rc=$("rangeConfirmBtn");
+  if(rc){
+    rc.disabled=!t||!!t.error||!!t.loading||!!rangeLimit;
+    rc.classList.toggle("limit-reached",!!rangeLimit);
+    rc.title=rangeLimit?"セクションは2個まで。Proで無制限":"";
+    rc.innerHTML=rangeLimit?'セクションにする <span class="proBadge" style="display:inline-block">(Pro)</span>':"セクションにする";
+  }
   const note=$("sectionFreeNote");
-  if(note) note.style.display=limit?"":"none";
+  if(note) note.style.display=(limit||rangeLimit)?"":"none";
 }
 function nextSectionName(t){
   const used=new Set(t.settings.markers.map(m=>m.name));
@@ -3817,7 +3944,7 @@ function cancelPendingSection(){
 function confirmRangeSection(){
   const t=selected(); if(!t||!rangeSelection||rangeSelection.trackId!==t.id) return;
   if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
-    requirePaid("セクションを"+(FREE_SECTION_LIMIT+1)+"つ以上作ること"); return;
+    setStatus("セクションは2個までです。Proで無制限です。"); return;
   }
   const {start,end}=rangeSelection;
   rangeSelection=null;
@@ -3921,7 +4048,9 @@ function toggleMarkerLoop(m){
     updateLoopApplyForPosition(t,currentPos); // 再生位置は動かさない。範囲外なら設定保持（薄青）
     setStatus(loopApplySuspended
       ?"「"+m.name+"」のループを設定しました。今の位置では無効で、セクションを選んで再生すると有効になります。"
-      :"「"+m.name+"」をループします。");
+      :(currentPos<m.time-0.001
+        ?"「"+m.name+"」のループを設定しました。範囲に入ったらループします。"
+        :"「"+m.name+"」をループします。"));
   }
   persist(); applyEngineParams(true); renderMarkers(); drawWave();
 }
@@ -4906,7 +5035,7 @@ function init(){
   document.addEventListener("dragover",(e)=>e.preventDefault());
   document.addEventListener("drop",(e)=>e.preventDefault());
   $("playBtn").addEventListener("click",togglePlay);
-  document.addEventListener("pointerdown",()=>unlockAudioSync(),{passive:true});
+  document.addEventListener("pointerdown",()=>{ unlockAudioSync(); if(wantPlaying&&audioCtx&&audioCtx.state!=="running") recoverAudio(false).catch(()=>{}); },{passive:true});
   document.addEventListener("keydown",()=>unlockAudioSync());
   $("backBtn").addEventListener("click",()=>seekTo(currentPos-5));
   $("fwdBtn").addEventListener("click",()=>seekTo(currentPos+5));
@@ -5016,13 +5145,18 @@ function init(){
     const rect=wave.getBoundingClientRect();
     let best=null;
     const [va,vb]=waveRangeOf(t);
+    const y=e.clientY-rect.top;
     for(const m of t.settings.markers){
       for(const edge of ["start","end"]){
         const time=edge==="start"?m.time:markerEnd(t,m);
         const px=rect.left+(time-va)/(vb-va)*rect.width;
         const raw=Math.abs(px-e.clientX);
-        const d=raw+(edge==="end"?1.5:0)-(m.id===selectedMarkerId?1:0);
-        if(raw<8&&(!best||d<best.d)) best={m,edge,d};
+        // つまみ（旗）: 開始は上部・右へ20px、終了は下部・左へ20px。線の近く14pxもつかめる
+        const inFlag=edge==="start"
+          ?(y<=30&&e.clientX>=px-10&&e.clientX<=px+24)
+          :(y>=rect.height-30&&e.clientX<=px+10&&e.clientX>=px-24);
+        const d=raw+(edge==="end"?1.5:0)-(m.id===selectedMarkerId?1:0)-(inFlag?100:0);
+        if((raw<14||inFlag)&&(!best||d<best.d)) best={m,edge,d};
       }
     }
     return best;
@@ -5086,8 +5220,8 @@ function init(){
   });
   const endWaveDrag=(e)=>{
     if(dragMarker){
-      if(!dragMoved&&e&&isFinite(e.clientX)) waveSeekEvent(e);
-      else { persist(); applyEngineParams(); renderMarkers(); drawWave(); }
+      // つまみを触っただけでは再生位置を動かさない。離したときに新しい範囲を反映する
+      if(dragMoved){ persist(); applyEngineParams(); renderMarkers(); drawWave(); }
       dragMarker=null; dragMoved=false;
     }
     if(wavePress){
@@ -5358,7 +5492,8 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get pendingReconnectChoices(){return pendingReconnectChoices;},
   get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
   toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
-  get wakeLockActive(){return !!wakeLockSentinel;}};
+  get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
+  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;}};
 init();
 </script>
 </body>
