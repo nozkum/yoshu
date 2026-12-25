@@ -69,12 +69,29 @@
 
   <footer>
     <p>作者：熊谷望（Nozomu Kumagai）／ <a href="https://nkum.jimdofree.com/">個人サイト</a> ・ <a href="https://note.com/nozomukumagai">note</a> ・ <a href="https://x.com/nozkum">X</a></p>
+    <p>このページとアプリでは、改善のため、開いた回数などを個人を特定しない形で数えています（GoatCounter）。曲名などの内容は送りません。アプリ内の「その他」で集計をオフにできます。<br>
+    This page and the app count visits and basic usage anonymously (GoatCounter) to improve Yoshu. No song names or file contents are sent. You can turn counting off in the app under “その他” (More).</p>
   </footer>
 </main>
 <script>
   const wave=document.getElementById('wave');
   const heights=[22,38,55,42,68,80,60,45,72,88,64,50,38,58,76,92,70,52,40,62,84,66,48,34,56,74,90,68,54,42,60,78,58,44,70,86,62,46,36,52,72,82,64,50,40,58,76,66,48,38,56,70,60,44,34,50,68,80,62,46];
   heights.forEach((h,i)=>{const bar=document.createElement('i');bar.style.height=h+'%';if(i%9===0)bar.className='hot';wave.appendChild(bar);});
+</script>
+<script>
+  // 利用状況の集計（GoatCounter）。アプリ内でオフにした場合はこのページでも送らない。
+  (function(){
+    try{
+      if(localStorage.getItem("yoshu-analytics-enabled")==="off") return;
+      if(navigator.doNotTrack==="1"||window.doNotTrack==="1") return;
+      var s=document.createElement("script");
+      s.async=true;
+      s.src="//gc.zgo.at/count.js";
+      s.dataset.goatcounter="https://nozkum.goatcounter.com/count";
+      s.dataset.goatcounterSettings=JSON.stringify({path:"/yoshu/intro",title:"夜愁 Yoshu 紹介ページ"});
+      document.head.appendChild(s);
+    }catch(e){}
+  })();
 </script>
 </body>
 </html>
