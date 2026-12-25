@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612251128 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612251149 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -2581,6 +2581,7 @@ let selectedId=null;
 let nextId=1, nextMarkerId=1;
 let audioCtx=null, engine=null, engineKind=null;
 let wantPlaying=false; // 利用者が再生中を意図しているか（割り込み復帰用）
+let playGeneration=0; // pause後の古いplay()継続が再生を復活させないための世代
 let audioInterrupted=false, recoveringAudio=null; // "worklet" | "fallback"
 let adding=false;
 let selectedMarkerId=null, selectionAnchorId=null;
@@ -2623,6 +2624,7 @@ class FallbackEngine{ // AudioWorklet不可時: スピードのみ（ピッチ�
     if(this.loopEnd!==null && p>=this.loopEnd){ const len=this.loopEnd-this.loopStart; p=this.loopStart+((p-this.loopStart)%len); }
     return p; }
   pause(){ this.pos=this.currentPos(); this.playing=false; this.stopSource(); if(this.onPosition)this.onPosition(this.pos); }
+  dispose(){ this.playing=false; this.stopSource(); }
   seek(sec){ const was=this.playing; this.pos=sec; if(was){ this.play(); } if(this.onPosition)this.onPosition(sec); }
   setParams(pitchSemi,speed){ const was=this.playing; if(was)this.pos=this.currentPos(); this.speed=speed; if(was)this.play(); }
   setLoop(start,end){ this.loopStart=start; this.loopEnd=end; if(this.playing){ this.pos=this.currentPos(); this.play(); } }
@@ -2673,6 +2675,8 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
     return new BungeeEngine(ctx,node);
   }
   send(cmd){ this.node.port.postMessage(cmd); }
+  dispose(){ this.playing=false; try{ this.send({type:"pause"}); }catch(e){}
+    try{ this.node.disconnect(); }catch(e){} try{ this.node.port.close(); }catch(e){} }
   load(buffer){ this.loadedBuffer=buffer; this.duration=buffer.duration; this.pos=0; this.playing=false;
     const chans=bufferChannels(buffer);
     this.send({type:"load",generation:1,frameCount:buffer.length,
@@ -2731,6 +2735,19 @@ document.addEventListener("visibilitychange",()=>{
     recoverAudio(false).catch(()=>{});
   }
 });
+// ページ終了・タブを閉じる時は音を残さない。画面ロックではpagehideは発火しないのでロック再生は維持される
+window.addEventListener("pagehide",(e)=>{
+  playGeneration++; wantPlaying=false;
+  try{ if(engine) engine.pause(); }catch(err){}
+  try{ const v=$("videoEl"); if(v) v.pause(); }catch(err){}
+  const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
+  try{
+    if(audioCtx){
+      if(e.persisted){ if(audioCtx.suspend) audioCtx.suspend().catch(()=>{}); }
+      else if(audioCtx.close) audioCtx.close().catch(()=>{});
+    }
+  }catch(err){}
+});
 /* 他のアプリ（Music等）の再生で割り込まれた後の復帰。
    resumeで戻らなければ AudioContext とエンジンを作り直し、位置・設定を戻して再生する。 */
 async function recoverAudio(forceRecreate){
@@ -2749,9 +2766,12 @@ async function recoverAudio(forceRecreate){
     }
     // 作り直し（割り込みが解けた後のユーザー操作・再生押下から呼ばれる想定）
     const pos=currentPos, wasPlaying=wantPlaying;
-    const oldCtx=audioCtx;
-    audioCtx=null; engine=null; engineKind=null; engineLoadedTrackId=null; audioUnlocked=false;
-    try{ if(oldCtx&&oldCtx.close) await Promise.race([oldCtx.close(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+    const oldCtx=audioCtx, oldEngine=engine;
+    audioCtx=null; engine=null; engineKind=null; engineLoadedTrackId=null; audioUnlocked=false; enginePromise=null;
+    // 古いエンジンが鳴り残らないよう、切断してから古いctxを止めて閉じる
+    try{ if(oldEngine&&oldEngine.dispose) oldEngine.dispose(); }catch(e){}
+    try{ if(oldCtx&&oldCtx.suspend) await Promise.race([oldCtx.suspend(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+    try{ if(oldCtx&&oldCtx.close) await Promise.race([oldCtx.close(),new Promise(r=>setTimeout(r,1500))]); }catch(e){}
     unlockAudioSync();
     if(!audioCtx) return false;
     try{ await Promise.race([audioCtx.resume(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
@@ -2825,8 +2845,11 @@ async function ensureEngine(){
     if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
     if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.audioWorklet){
+      const ctxAtStart=audioCtx;
       try{
-        engine=await withTimeout(BungeeEngine.create(audioCtx),10000,"engine timeout"); engineKind="worklet";
+        const created=await withTimeout(BungeeEngine.create(audioCtx),10000,"engine timeout");
+        if(audioCtx!==ctxAtStart){ try{ created.dispose(); }catch(e){} return ensureEngine(); }
+        engine=created; engineKind="worklet";
       }catch(e){ console.warn("Bungee load failed",e); engine=null; }
     }
     if(!engine){ engine=new FallbackEngine(audioCtx); engineKind="fallback"; }
@@ -3393,10 +3416,14 @@ async function play(){
   setupMediaSession();
   const t=selected(); if(!t||t.error) return;
   wantPlaying=true;
+  const gen=++playGeneration;
   if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
+  if(gen!==playGeneration||!wantPlaying) return; // 待っている間に止められたら再生しない
   try{ if(!await loadSelectedIntoEngine()) return; }
   catch(e){ setStatus(t.name+" は読み取れませんでした。他の曲を選んでください。"); return; }
+  if(gen!==playGeneration||!wantPlaying) return;
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
+  else if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
   // ループ範囲の前から再生したら到達時にループへ入る。範囲の後ろからはその位置から再生し、設定は保持する
   updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
@@ -3407,7 +3434,7 @@ async function play(){
   updatePlayButton();
   updateMediaSession();
   setTimeout(async()=>{
-    if(wantPlaying&&audioCtx&&audioCtx.state!=="running"){
+    if(gen===playGeneration&&wantPlaying&&audioCtx&&audioCtx.state!=="running"){
       // resumeで戻らない割り込み残りは、作り直して位置から再生し直す
       const ok=await recoverAudio(true);
       if(!ok) setStatus("音声が開始できていません（状態: "+(audioCtx?audioCtx.state:"なし")+"）。もう一度「再生」を押してください。iPadではマナーモードや音量も確認してください。");
@@ -3416,16 +3443,19 @@ async function play(){
   },400);
 }
 function pause(){
+  playGeneration++; // 進行中のplay()継続を無効化する
   wantPlaying=false;
     releaseWakeLock();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
   updatePlayButton(); updateMediaSession();
+  // エンジン側で止まらなくても確実に無音にする。再生時はunlockAudioSync/recoverAudioがresumeする
+  try{ if(audioCtx&&audioCtx.state==="running") audioCtx.suspend().catch(()=>{}); }catch(e){}
 }
 function togglePlay(){
   // 割り込みで止まっているのに playing のままなら、停止ではなく復帰再生にする
-  if(engine&&engine.playing&&audioCtx&&audioCtx.state==="running") pause();
+  if(engine&&engine.playing) pause();
   else play();
 }
 function seekTo(sec,keepLoopState){
@@ -3452,6 +3482,7 @@ function syncVideo(force){
 setInterval(()=>{ if(engine&&engine.playing) syncVideo(false); },400);
 let lastEnginePos=0, loopJumping=false, loopCurrentId=null; // 複数ループで今再生中のセクション（重なりでも取り違えない）
 function onEnginePosition(pos){
+  if(!wantPlaying) return; // 一時停止中は位置を固定する（0:00へ戻らない）
   // seek直後に届く古い位置通知で表示・設定が巻き戻らないようにする
   if(Date.now()<seekGuardUntil&&Math.abs(pos-seekGuardTarget)>0.6) return;
   const t0=selected();
