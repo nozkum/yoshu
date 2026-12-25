@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612251149 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612251420 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -683,6 +683,20 @@ button:disabled{opacity:.55}
 @media (max-width:380px){
   .adjGroup{--adjFs:10.8px;--adjBtnW:29px;--adjBtnH:18px;--adjNowW:38px;--adjTimeW:46px;--adjLabelW:25px;--adjGap:8px;--adjBaseW:2px;--adjBaseH:16px;--adjBaseM:2px}
 }
+
+/* 2026-12-25 修正リスト: 微調整エリア固定・+Point/範囲ボタン・ヘルプ見出し */
+#sectionBox{overflow:visible}
+#addMarkerWrap #rangeConfirmBtn{flex:1 1 100%;border-radius:7px}
+#addMarkerBtn.limit-reached{opacity:.45}
+#helpBox h4{margin:10px 0 4px;font-size:14px}
+#helpBox ul{margin:4px 0;padding-left:20px}
+@media (min-width:1101px){
+  .sectionSplit{align-items:start}
+  #markerPanel{position:sticky;top:8px;max-height:calc(100dvh - 240px);overflow-y:auto;z-index:5}
+}
+@media (max-width:1100px){
+  #markerPanel{position:sticky;bottom:8px;z-index:5;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+}
 </style>
 </head>
 <body data-tab="setlist">
@@ -722,7 +736,7 @@ button:disabled{opacity:.55}
       <button type="button" id="setlistLoopBtn" aria-pressed="false" aria-label="ループなし" title="ループ再生の切り替え（なし／全曲／1曲）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5 21 6.5l-4 4"/><path d="M3 12.5v-1a5 5 0 0 1 5-5h13"/><path d="m7 21.5-4-4 4-4"/><path d="M21 11.5v1a5 5 0 0 1-5 5H3"/></svg><span class="loopOneBadge">1</span></button>
       <span id="setlistTotalTime" aria-label="セットリスト合計時間"></span>
     </div>
-    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。セクションは「＋セクションを追加」→終了位置で「終了」です。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
+    <div id="firstGuide"><span>曲・セクションは、タップで選択、ダブルタップで再生します。セクションは「+Point」で境界を順に置いて作ります。</span><button type="button" id="firstGuideCloseBtn">わかった</button></div>
     
     
     
@@ -794,7 +808,7 @@ button:disabled{opacity:.55}
       <div class="sectionHead" id="sectionHead">
       <div class="sectionHeadRow">
         <h3>セクション</h3>
-        <span id="addMarkerWrap"><button type="button" id="addMarkerBtn" class="primary" disabled>＋セクションを追加<span class="proBadge">Pro</span><kbd>M</kbd></button><button type="button" id="finishMarkerBtn" class="primary" style="display:none">終了</button><button type="button" id="finishNextMarkerBtn" style="display:none">終了して次へ</button><button type="button" id="rangeConfirmBtn" class="primary" style="display:none">セクションにする</button><button type="button" id="rangeCancelBtn" style="display:none">やめる</button></span>
+        <span id="addMarkerWrap"><button type="button" id="addMarkerBtn" class="primary" disabled title="今の位置に境界を置く（Mキー）">+Point<kbd>M</kbd></button><button type="button" id="rangeConfirmBtn" class="primary" style="display:none">範囲を追加</button></span>
         <span id="sectionFreeNote" style="display:none">セクションは2個まで。Proで無制限</span>
         <span class="sectionUndoCtl"><button type="button" id="undoBtn" disabled title="undo（⌘Z）" aria-label="undo">undo</button><button type="button" id="redoBtn" disabled title="redo（⌘⇧Z）" aria-label="redo">redo</button></span>
       </div>
@@ -829,7 +843,7 @@ button:disabled{opacity:.55}
   </section>
   <section class="panel" id="settingsPanel" aria-label="その他">
     <div id="settingsCloseRow"><strong>その他</strong><span class="small" id="settingsStorageUsage"></span><button type="button" id="settingsCloseBtn">閉じる</button></div>
-    <details class="fold" id="licenseBox">
+    <details class="fold" id="licenseBox" open>
       <summary>Pro・ライセンス</summary>
       <p class="small" id="licenseStatus"></p>
       <p class="small">Proで解除される制限: 保存できるセットリスト（現在と直前の合計2件まで→無制限）、1セットリストの曲数（15曲まで→無制限）、1曲のセクション数（2つまで→無制限）。最近開いた資料フォルダも一覧から開けます。Proは¥1,500／$10の買い切りで、5台まで有効化できます。使わなくなった環境は<a href="https://polar.sh/nozkum/portal" target="_blank" rel="noopener">購入者ポータル</a>で解除でき、枠が戻ります。</p>
@@ -855,7 +869,7 @@ button:disabled{opacity:.55}
         <span class="small">ローカルで開いたときだけ表示されます</span>
       </div>
     </details>
-    <details class="fold" id="reportBox">
+    <details class="fold" id="reportBox" open>
       <summary>試用レポート</summary>
       <p class="small">試用レポートお願いします。便利だったこと、分かりにくかった操作、動かなかったことなど。</p>
       <textarea id="reportBody" rows="4" placeholder="感想・不具合・要望" aria-label="レポート本文" style="width:100%;box-sizing:border-box"></textarea>
@@ -874,9 +888,24 @@ button:disabled{opacity:.55}
         <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
       </form>
     </details>
-    <details class="fold" id="helpBox">
+    <details class="fold" id="helpBox" open>
       <summary>ボタンの意味</summary>
-      <p class="small">||&lt; 前の曲／|&lt; 前のセクション開始位置／&lt;&lt; 5秒戻す／▶ 再生・Ⅱ 一時停止／&gt;&gt; 5秒進める／&gt;| 次のセクション開始位置／&gt;|| 次の曲。曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。波形の開始・終了線はドラッグで移動でき、波形を長押ししてなぞると範囲選択できます。波形の下の −／＋／All は波形ズームです。undo／redo はセクション操作と曲削除の取り消し・やり直しです。</p>
+      <h4>再生操作</h4>
+      <ul class="small">
+        <li>||&lt; 前の曲</li>
+        <li>|&lt; 前のセクション開始位置</li>
+        <li>&lt;&lt; 5秒戻す</li>
+        <li>▶ 再生／Ⅱ 一時停止</li>
+        <li>&gt;&gt; 5秒進める</li>
+        <li>&gt;| 次のセクション開始位置</li>
+        <li>&gt;|| 次の曲</li>
+      </ul>
+      <h4>曲・セクションの操作</h4>
+      <p class="small">曲・セクションはタップで選択、ダブルタップで再生します（曲は曲頭から、セクションは開始位置から）。「+Point」は今の再生位置にセクションの境界を置きます。置くたびに前のセクションの終了と次のセクションの開始が決まります。セクション行左のループ印は、青がループ中、薄青が設定はあるが今は無効、グレーが設定なしです。</p>
+      <h4>波形の操作</h4>
+      <p class="small">波形をタップするとその位置へ移動します。開始・終了線はつまみをドラッグで移動できます。波形を長押ししてなぞると範囲選択でき、「範囲を追加」でセクションにします。別の場所をタップすると範囲選択は外れます。ピンチで波形を拡大・縮小でき、波形の下の −／＋／All でも波形ズームできます。</p>
+      <h4>取り消し・やり直し</h4>
+      <p class="small">undo／redo はセクション操作と曲削除の取り消し・やり直しです。</p>
       <p class="small">設定は自動保存されます。資料フォルダを開くと、そのフォルダ内の設定ファイル（セットリスト名.yoshu、旧・夜愁設定.json）と音源を読み込みます。音源ファイルはコピーせず、そのまま参照します。共有するときは資料フォルダごと圧縮してください。iPhone・iPadでは資料フォルダへ直接保存できないため、曲を追加するとこのブラウザ内に自動で保存され、次回も復元されます。外へ出すときは音源込みZIPを書き出してください。movは中身により読めない場合があります。</p>
     </details>
     <p id="licenseFooterNote">ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。</p>
@@ -2738,6 +2767,7 @@ document.addEventListener("visibilitychange",()=>{
 // ページ終了・タブを閉じる時は音を残さない。画面ロックではpagehideは発火しないのでロック再生は維持される
 window.addEventListener("pagehide",(e)=>{
   playGeneration++; wantPlaying=false;
+  try{ stopSilentAudio(); }catch(err){}
   try{ if(engine) engine.pause(); }catch(err){}
   try{ const v=$("videoEl"); if(v) v.pause(); }catch(err){}
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -2782,7 +2812,7 @@ async function recoverAudio(forceRecreate){
         if(await loadSelectedIntoEngine()){
           engine.seek(pos); currentPos=pos;
           applyEngineParams();
-          if(wasPlaying){ engine.play(); requestWakeLock(); }
+          if(wasPlaying){ startSilentAudio(); engine.play(); requestWakeLock(); }
         }
       }catch(e){ console.warn("audio recover load failed",e); }
     }
@@ -2795,6 +2825,40 @@ async function recoverAudio(forceRecreate){
 }
 /* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
 let mediaSessionReady=false;
+let silentAudio=null, silentAudioUrl=null;
+function silentWavUrl(){
+  if(silentAudioUrl) return silentAudioUrl;
+  const sec=2, rate=8000, n=sec*rate;
+  const v=new DataView(new ArrayBuffer(44+n*2));
+  const str=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
+  str(0,"RIFF"); v.setUint32(4,36+n*2,true); str(8,"WAVE");
+  str(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,1,true); v.setUint32(24,rate,true);
+  v.setUint32(28,rate*2,true); v.setUint16(32,2,true);
+  v.setUint16(34,16,true); str(36,"data"); v.setUint32(40,n*2,true);
+  silentAudioUrl=URL.createObjectURL(new Blob([v],{type:"audio/wav"}));
+  return silentAudioUrl;
+}
+function startSilentAudio(){
+  // iOSではAudioContextだけだとロック画面操作がページへ届かない。
+  // 無音のaudio要素を併用し、そのplaying後にハンドラを登録する。
+  try{
+    if(!silentAudio){
+      silentAudio=new Audio(silentWavUrl());
+      silentAudio.loop=true;
+      silentAudio.preload="auto";
+      silentAudio.setAttribute("playsinline","");
+      silentAudio.addEventListener("playing",()=>{ setupMediaSession(true); updateMediaSession(); });
+    }
+    if(silentAudio.paused){
+      const pr=silentAudio.play();
+      if(pr&&pr.catch) pr.catch(()=>{});
+    }
+  }catch(e){}
+}
+function stopSilentAudio(){
+  try{ if(silentAudio&&!silentAudio.paused) silentAudio.pause(); }catch(e){}
+}
 function updateMediaSession(){
   try{
     if(!("mediaSession" in navigator)) return;
@@ -2820,8 +2884,12 @@ function updateMediaSession(){
     }
   }catch(e){}
 }
-function setupMediaSession(){
-  if(mediaSessionReady) return; mediaSessionReady=true;
+function setupMediaSession(fromSilentPlaying){
+  if(mediaSessionReady) return;
+  // 無音audioがplayingになる前に登録するとiOSに無視されるため、登録はplaying後。
+  // 無音audio未開始の環境（再生前）では登録を保留する。
+  if(!fromSilentPlaying&&!(silentAudio&&!silentAudio.paused)) return;
+  mediaSessionReady=true;
   try{
     if(!("mediaSession" in navigator)||!navigator.mediaSession.setActionHandler) return;
     const set=(action,fn)=>{ try{ navigator.mediaSession.setActionHandler(action,fn); }catch(e){} };
@@ -2829,8 +2897,9 @@ function setupMediaSession(){
     set("pause",()=>{ pause(); });
     set("seekbackward",()=>{ seekTo(currentPos-5); });
     set("seekforward",()=>{ seekTo(currentPos+5); });
-    set("previoustrack",()=>{ stepTrack(-1); });
-    set("nexttrack",()=>{ stepTrack(1); });
+    // ±5秒と曲送りは両方並ばないため、±5秒側を出し曲送りは出さない
+    set("previoustrack",null);
+    set("nexttrack",null);
     set("seekto",(d)=>{ if(d&&isFinite(d.seekTime)) seekTo(d.seekTime); });
   }catch(e){}
 }
@@ -3040,6 +3109,7 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
       tracks.sort((a,b)=>((idx.has(a.key)?idx.get(a.key):1e9)-(idx.has(b.key)?idx.get(b.key):1e9)));
     }
     persist(); renderTrackList(); updateSavedNote();
+    if(dropdownAutoOpened&&tracks.length){ dropdownAutoOpened=false; closeSetlistDropdown(); }
     const first=added.find(t=>!t.error)||added[0];
     if(first && (!selected()||wasEmpty)){
       // デコード待ちで読み込み表示・ボタン無効が残らないよう、選択は待たずに進める
@@ -3296,7 +3366,10 @@ function applyEngineParams(forceLoop=false){
     return;
   }
   activeLoopRange=next; pendingLoopRange=null;
-  engine.setLoop(next.start,next.end);
+  // ループONのまま範囲の後ろにいる場合は、エンジンへ渡すと開始位置へ飛んでしまう。
+  // 位置はそのままにし、曲の終わりでループ開始へ戻す（onEngineEnded）。
+  if(currentPos>=next.end-0.001) engine.setLoop(null,null);
+  else engine.setLoop(next.start,next.end);
 }
 function loopTargetIds(t){
   if(!t) return [];
@@ -3340,6 +3413,7 @@ async function selectTrack(id,autoplay,opts={}){
   // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
   sectionLoopSuppressed=!!opts.fromAutoplay;
   wantPlaying=!!autoplay;
+  if(!autoplay) stopSilentAudio();
   selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
   renderTrackList(); refreshPlayer();
@@ -3358,7 +3432,7 @@ async function selectTrack(id,autoplay,opts={}){
   drawWave();
   syncVideo(true);
   preloadNextTrack();
-  if(autoplay) play();
+  if(autoplay) play(!!opts.fromAutoplay);
   else updatePlayButton();
 }
 let videoHidden=false;
@@ -3382,17 +3456,9 @@ function refreshPlayer(){
 }
 function updateControls(){
   const t=selected(), usable=!!(t&&!t.error&&!t.loading);
-  for(const id of ["backBtn","playBtn","fwdBtn","pitchResetBtn","centResetBtn","speedResetBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn","finishMarkerBtn","rangeCancelBtn"])
+  for(const id of ["backBtn","playBtn","fwdBtn","pitchResetBtn","centResetBtn","speedResetBtn","pitchInput","centInput","prevTrackBtn","nextTrackBtn","prevMarkerBtn","nextMarkerBtn"])
     { const el=$(id); if(el) el.disabled=!usable; }
   document.querySelectorAll("#pitchBtns button,#centBtns button,#speedBtns button").forEach(b=>b.disabled=!usable);
-  const fnb=$("finishNextMarkerBtn");
-  if(fnb){
-    const pending=!!(pendingSection&&t&&pendingSection.trackId===t.id);
-    const wouldExceed=pending&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT-1;
-    fnb.disabled=!usable||wouldExceed;
-    fnb.innerHTML=wouldExceed?'終了して次へ <span class="proBadge" style="display:inline-block">(Pro)</span>':"終了して次へ";
-    fnb.title=wouldExceed?"セクションは2個まで。Proで無制限":"";
-  }
   if(t){
     if(document.activeElement!==$("pitchInput")) $("pitchInput").value=t.settings.pitch;
     if(document.activeElement!==$("centInput")) $("centInput").value=t.settings.pitchCents||0;
@@ -3411,8 +3477,9 @@ function updatePlayButton(){
   const b=$("playBtn"); b.textContent=playing?"Ⅱ":"▶";
   b.setAttribute("aria-label",playing?"一時停止":"再生");
 }
-async function play(){
+async function play(fromAutoplay){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
+  startSilentAudio(); // ロック画面コントロール用（playing後にハンドラ登録）
   setupMediaSession();
   const t=selected(); if(!t||t.error) return;
   wantPlaying=true;
@@ -3424,8 +3491,9 @@ async function play(){
   if(gen!==playGeneration||!wantPlaying) return;
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
   else if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
-  // ループ範囲の前から再生したら到達時にループへ入る。範囲の後ろからはその位置から再生し、設定は保持する
-  updateLoopApplyForPosition(t,currentPos);
+  // 一時停止→再生ではセクションループを適用に戻す。自動再生で移った曲だけ無効のまま。
+  if(!fromAutoplay){ sectionLoopSuppressed=false; loopApplySuspended=false; }
+  else updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   preloadNextTrack();
   engine.play();
@@ -3446,6 +3514,7 @@ function pause(){
   playGeneration++; // 進行中のplay()継続を無効化する
   wantPlaying=false;
     releaseWakeLock();
+  stopSilentAudio();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -3458,10 +3527,11 @@ function togglePlay(){
   if(engine&&engine.playing) pause();
   else play();
 }
-function seekTo(sec,keepLoopState){
+function seekTo(sec,keepLoopState,opts){
   const t=selected(); if(!t) return;
     currentPos=clamp(sec,0,Math.max(0,t.duration-0.01));
-  if(!keepLoopState) updateLoopApplyForPosition(t,currentPos);
+  if(opts&&opts.activateLoop){ sectionLoopSuppressed=false; loopApplySuspended=false; }
+  else if(!keepLoopState) updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   lastEnginePos=currentPos;
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
@@ -3516,8 +3586,8 @@ function onEngineEnded(){
   }
   if(t){ t.settings.position=0; currentPos=0; persist(); }
   updatePlayButton(); drawWave(); updateTimeLabel();
-  if(!autoPlayNext){ setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
-  if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=true; seekTo(0,true); play(); return; }
+  if(!autoPlayNext){ stopSilentAudio(); setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
+  if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=false; loopApplySuspended=false; seekTo(0,true); play(); return; }
   const i=tracks.findIndex(x=>x.id===selectedId);
   let nxt=tracks[i+1]||null;
   if(!nxt&&setlistLoopMode==="list") nxt=tracks[0]||null;
@@ -3530,7 +3600,7 @@ function onEngineEnded(){
     }
     setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true});
   }
-  else setStatus("セットリストの最後まで再生しました。");
+  else { stopSilentAudio(); setStatus("セットリストの最後まで再生しました。"); }
 }
 function updateTimeLabel(){
   const t=selected();
@@ -3672,9 +3742,7 @@ function drawWave(){
     ctx.fillRect(clamp(x,0,Math.max(0,w-tw)),0,tw,15);
     ctx.fillStyle="#fff"; ctx.fillText(label,clamp(x,0,Math.max(0,w-tw))+4,11);
   }
-  const provisional=(pendingSection&&pendingSection.trackId===t.id)
-    ?{start:pendingSection.start,end:Math.max(currentPos,pendingSection.start+0.1),label:"作成中"}
-    :(rangeSelection&&rangeSelection.trackId===t.id)
+  const provisional=(rangeSelection&&rangeSelection.trackId===t.id)
     ?{start:rangeSelection.start,end:rangeSelection.end,label:"範囲選択中"}:null;
   if(provisional){
     ctx.fillStyle="rgba(228,87,46,.22)";
@@ -3699,7 +3767,7 @@ function waveSeekEvent(e){
   const t=selected(); if(!t||!t.duration) return;
   const rect=$("wave").getBoundingClientRect();
   const [va,vb]=waveRangeOf(t);
-  seekTo(va+clamp((e.clientX-rect.left)/rect.width,0,1)*(vb-va));
+  seekTo(va+clamp((e.clientX-rect.left)/rect.width,0,1)*(vb-va),false,{activateLoop:true});
 }
 /* ---------- セクション表示・操作（SongSplitter方式） ---------- */
 function sortedMarkers(t){ return t?[...t.settings.markers].sort((a,b)=>a.time-b.time||markerEnd(t,a)-markerEnd(t,b)):[]; }
@@ -3808,6 +3876,7 @@ function newSetlist(){
   releaseWakeLock();
   saved.order=[]; $("setlistName").value="";
   persist(); renderTrackList(); refreshPlayer(); updateSavedNote();
+  maybeOpenSetlistDropdownIfEmpty();
   setStatus("新しいセットリストを作りました。曲を追加してください。");
 }
 function updateStickyOffsets(){
@@ -3880,21 +3949,21 @@ function renderMarkers(){
 }
 function updateSectionCreateButtons(){
   const t=selected();
-  const pending=!!(pendingSection&&t&&pendingSection.trackId===t.id);
   const range=!!(rangeSelection&&t&&rangeSelection.trackId===t.id);
   const show=(id,on)=>{ const el=$(id); if(el) el.style.display=on?"":"none"; };
-  show("addMarkerBtn",!pending&&!range);
-  show("finishMarkerBtn",pending);
-  show("finishNextMarkerBtn",pending);
+  show("addMarkerBtn",!range);
   show("rangeConfirmBtn",range);
-  show("rangeCancelBtn",range);
+  const ms=t?sortedMarkers(t):[];
+  const last=ms[ms.length-1];
+  // 無料2個でも、最後のセクションが曲末まで開いている間は+Pointで終了を確定できる
+  const canCloseLast=!!(t&&last&&t.duration&&markerEnd(t,last)>=t.duration-0.05);
+  const limit=!hasPaidAccess()&&t&&ms.length>=FREE_SECTION_LIMIT&&!canCloseLast&&!range;
   const add=$("addMarkerBtn");
-  const limit=!hasPaidAccess()&&t&&t.settings.markers.length>=FREE_SECTION_LIMIT&&!pending&&!range;
   if(add){
-    add.disabled=!t||!!t.error||!!t.loading||limit;
+    add.disabled=!t||!!t.error||!!t.loading||!!limit;
     add.classList.toggle("limit-reached",!!limit);
-    add.title=limit?"セクションは2個まで。Proで無制限":"";
-    add.innerHTML=limit?'＋セクションを追加 <span class="proBadge" style="display:inline-block">(Pro)</span>':'＋セクションを追加<kbd>M</kbd>';
+    add.title=limit?"セクションは2個まで。Proで無制限":"今の位置に境界を置く（Mキー）";
+    add.innerHTML=limit?'+Point <span class="proBadge" style="display:inline-block">(Pro)</span>':'+Point<kbd>M</kbd>';
   }
   const wrap=$("addMarkerWrap"); if(wrap) wrap.classList.toggle("rangeMode",range);
   const rangeLimit=range&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT;
@@ -3903,7 +3972,7 @@ function updateSectionCreateButtons(){
     rc.disabled=!t||!!t.error||!!t.loading||!!rangeLimit;
     rc.classList.toggle("limit-reached",!!rangeLimit);
     rc.title=rangeLimit?"セクションは2個まで。Proで無制限":"";
-    rc.innerHTML=rangeLimit?'セクションにする <span class="proBadge" style="display:inline-block">(Pro)</span>':"セクションにする";
+    rc.innerHTML=rangeLimit?'範囲を追加 <span class="proBadge" style="display:inline-block">(Pro)</span>':"範囲を追加";
   }
   const note=$("sectionFreeNote");
   if(note) note.style.display=(limit||rangeLimit)?"":"none";
@@ -3929,45 +3998,50 @@ function createSection(t,start,end){
   persist(); renderMarkers(); renderTrackList(); drawWave();
   return m;
 }
-function startPendingSection(){
-  const t=selected(); if(!t) return false;
-  if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
-    requirePaid("セクションを"+(FREE_SECTION_LIMIT+1)+"つ以上作ること"); return false;
-  }
-  const start=Math.round(currentPos*10)/10;
-  const dup=t.settings.markers.find(m=>Math.abs(m.time-start)<0.05);
+function addPoint(){
+  // +Point: 今の位置に境界を置く。1回目A開始（終了は曲末）、2回目A終了＋B開始、繰り返し。
+  const t=selected(); if(!t||!t.duration) return false;
+  const pos=Math.round(clamp(currentPos,0,t.duration)*10)/10;
+  const ms=sortedMarkers(t);
+  const dup=ms.find(m=>Math.abs(m.time-pos)<0.05);
   if(dup){ selectedMarkerId=dup.id; renderMarkers(); drawWave();
-    setStatus("セクション「"+dup.name+"」は登録済みです。選択しました。"); return false; }
-  pendingSection={trackId:t.id,start};
+    setStatus("セクション「"+dup.name+"」の開始位置です。選択しました。"); return false; }
+  const prev=[...ms].reverse().find(m=>m.time<pos-0.05)||null;
+  const next=ms.find(m=>m.time>pos+0.05)||null;
+  const prevOpen=!!(prev&&markerEnd(t,prev)>=t.duration-0.05);
+  const freeFull=!hasPaidAccess()&&ms.length>=FREE_SECTION_LIMIT;
+  // 無料版: 最後のセクションが曲末まで開いている状態での押下は、終了確定だけして次を作らない
+  if(freeFull&&prev&&!next&&prevOpen){
+    if(pos<prev.time+0.1){ setStatus("境界が近すぎます。少し進めてから+Pointしてください。"); return false; }
+    pushUndo("+Point（終了確定）");
+    prev.end=pos; prev.auto=false;
+    selectedMarkerId=prev.id;
+    persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
+    setStatus("セクション「"+prev.name+"」の終了を"+fmtTime(pos)+"にしました。セクションは2個までです。Proで無制限です。");
+    return true;
+  }
+  if(freeFull){
+    setStatus("セクションは2個までです。Proで無制限です。");
+    updateSectionCreateButtons();
+    return false;
+  }
+  const end=next?next.time:t.duration;
+  if(end<pos+0.1){ setStatus("境界が近すぎます。少し離れた位置で+Pointしてください。"); return false; }
+  pushUndo("+Point");
+  if(prev&&(next||prevOpen)){
+    // A開始とB開始の間ならA終了をこの位置に。最後が曲末まで開いていればそこで閉じる。
+    if(pos>=prev.time+0.1){ prev.end=pos; prev.auto=false; }
+  }
+  const m={id:nextMarkerId++,time:pos,end:Math.round(end*10)/10,name:nextSectionName(t),auto:false};
+  t.settings.markers.push(m);
+  selectedMarkerId=m.id;
   rangeSelection=null;
-  updateSectionCreateButtons(); drawWave();
-  setStatus(fmtTime(start)+" からセクションを作成中です。終了位置で「終了」または「終了して次へ」を押してください。");
+  persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
+  setStatus("セクション「"+m.name+"」を作りました（"+fmtTime(pos)+"〜"+fmtTime(m.end)+"）。名前は一覧で、時刻は編集欄で調整できます。");
   return true;
 }
-function finishPendingSection(next){
-  const t=selected(); if(!t||!pendingSection||pendingSection.trackId!==t.id) return;
-  const start=pendingSection.start;
-  const end=Math.round(currentPos*10)/10;
-  if(end<start+0.1){
-    setStatus("終了位置が開始位置より後になるまで再生するか、再生位置を進めてください。");
-    return;
-  }
-  pendingSection=null;
-  const m=createSection(t,start,end);
-  if(next){
-    if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
-      updateSectionCreateButtons();
-      setStatus("セクション「"+m.name+"」を作りました。セクションは2個までです。Proで無制限です。");
-      return;
-    }
-    pendingSection={trackId:t.id,start:end};
-    updateSectionCreateButtons(); drawWave();
-    setStatus("セクション「"+m.name+"」を作り、"+fmtTime(end)+" から次のセクションを作成中です。");
-  }else{
-    updateSectionCreateButtons();
-    setStatus("セクション「"+m.name+"」を作りました。名前は一覧で、時刻は編集欄で調整できます。");
-  }
-}
+function startPendingSection(){ return addPoint(); } // 旧テスト互換
+function finishPendingSection(){ return addPoint(); } // 旧テスト互換
 function cancelPendingSection(){
   pendingSection=null; rangeSelection=null;
   updateSectionCreateButtons(); drawWave();
@@ -3984,11 +4058,10 @@ function confirmRangeSection(){
   setStatus("セクション「"+m.name+"」を作りました。");
 }
 function addManualMarker(){
-  // Mキー／追加ボタン: 作成中でなければ開始、作成中なら「終了して次へ」
+  // Mキー／+Pointボタン。範囲選択中は「範囲を追加」と同じ。
   const t=selected(); if(!t) return;
-  if(pendingSection&&pendingSection.trackId===t.id){ finishPendingSection(true); return; }
   if(rangeSelection&&rangeSelection.trackId===t.id){ confirmRangeSection(); return; }
-  startPendingSection();
+  addPoint();
 }
 
 /* ---------- セクション操作のundo/redo ---------- */
@@ -4088,7 +4161,7 @@ function toggleMarkerLoop(m){
 function toggleSectionLoop(){
   const t=selected(); if(!t) return;
   const m=selectedMarker()||currentSectionMarker(t);
-  if(!m){ setStatus("セクションがありません。＋セクションを追加で作ってください。"); return; }
+  if(!m){ setStatus("セクションがありません。+Pointで作ってください。"); return; }
   // Lキーは行左アイコンと同じON/OFF・切替（再生位置は動かさない）
   toggleMarkerLoop(m);
 }
@@ -4333,12 +4406,7 @@ function toggleAutoPlay(){
 }
 function cycleSetlistLoopMode(){
   setlistLoopMode=setlistLoopMode==="off"?"list":setlistLoopMode==="list"?"one":"off";
-  sectionLoopSuppressed=false;
-  const t=selected();
-  if(t&&loopIdsOf(t).length){
-    setLoopIds(t,[]); loopApplySuspended=false;
-    applyEngineParams(true); renderMarkers(); drawWave();
-  }
+  // セットリスト側の切り替えではセクションループを外さず保持する
   updatePlaybackSwitches(); persist();
   setStatus("ループ再生: "+SETLIST_LOOP_LABELS[setlistLoopMode]+"（"+playbackNote()+"）");
 }
@@ -4422,6 +4490,12 @@ function toggleSetlistDropdown(force){
   if(show) renderSetlistDropdown();
 }
 function closeSetlistDropdown(){ toggleSetlistDropdown(false); }
+let dropdownAutoOpened=false;
+function maybeOpenSetlistDropdownIfEmpty(){
+  if(tracks.length) return;
+  dropdownAutoOpened=true;
+  toggleSetlistDropdown(true);
+}
 let exportTarget=null;
 function openExportChoice(target){
   exportTarget=target||{current:true,name:saved.setlistName||"セットリスト"};
@@ -5164,7 +5238,9 @@ function init(){
   $("importInput").addEventListener("change",(e)=>{ if(e.target.files[0])importSettings(e.target.files[0]); e.target.value=""; });
   const wave=$("wave");
   let dragMarker=null, dragMarkerEdge="start", dragMarkerStartTime=null, dragStartX=0, dragMoved=false;
-  let wavePress=null; // {x,time,timer,mode:"wait"|"scrub"|"range",startTime}
+  let wavePress=null; // {x,time,timer,mode:"wait"|"scrub"|"range",startTime,hadRange}
+  const wavePointers=new Map();
+  let wavePinch=null; // {dist,span,midTime,frac}
   const waveTime=(e)=>{
     const t=selected(); if(!t||!t.duration) return null;
     const rect=wave.getBoundingClientRect();
@@ -5193,6 +5269,25 @@ function init(){
     return best;
   };
   wave.addEventListener("pointerdown",(e)=>{
+    wavePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(wavePointers.size===2){
+      // ピンチ開始: タップ・範囲・ドラッグを取り消して拡大縮小へ
+      if(wavePress){ clearTimeout(wavePress.timer); wavePress=null; }
+      dragMarker=null; dragMoved=false; waveScrubbing=false;
+      const pts=[...wavePointers.values()];
+      const t=selected();
+      if(t&&t.duration){
+        const rect=wave.getBoundingClientRect();
+        const [va,vb]=waveRangeOf(t);
+        const midX=(pts[0].x+pts[1].x)/2;
+        wavePinch={dist:Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),
+          span:vb-va,frac:clamp((midX-rect.left)/rect.width,0,1),
+          midTime:va+clamp((midX-rect.left)/rect.width,0,1)*(vb-va)};
+      }
+      try{ wave.setPointerCapture(e.pointerId); }catch(err){}
+      e.preventDefault(); return;
+    }
+    if(wavePointers.size>2){ e.preventDefault(); return; }
     waveDeleteForId=null;
     const hit=hitMarker(e);
     try{ wave.setPointerCapture(e.pointerId); }catch(err){}
@@ -5201,7 +5296,7 @@ function init(){
       selectedMarkerId=hit.m.id; renderMarkers(); drawWave(); e.preventDefault(); return; }
     const time=waveTime(e); if(time===null) return;
     // 短いタップは離したときに移動、長押しは範囲選択（再生位置は動かさない）
-    wavePress={x:e.clientX,startTime:time,mode:"wait",timer:setTimeout(()=>{
+    wavePress={x:e.clientX,startTime:time,mode:"wait",hadRange:!!rangeSelection,timer:setTimeout(()=>{
       if(!wavePress) return;
       wavePress.mode="range";
       const t=selected(); if(!t) return;
@@ -5214,6 +5309,18 @@ function init(){
     e.preventDefault();
   });
   wave.addEventListener("pointermove",(e)=>{
+    if(wavePointers.has(e.pointerId)) wavePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(wavePinch&&wavePointers.size>=2){
+      const t=selected(); if(!t||!t.duration) return;
+      const pts=[...wavePointers.values()];
+      const dist=Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
+      const span=clamp(wavePinch.span*(wavePinch.dist/dist),5,t.duration);
+      let a=wavePinch.midTime-span*wavePinch.frac;
+      a=clamp(a,0,Math.max(0,t.duration-span));
+      waveView=span>=t.duration?null:[a,a+span];
+      drawWave();
+      e.preventDefault(); return;
+    }
     if(dragMarker){
       if(!dragMoved&&Math.abs(e.clientX-dragStartX)<3) return;
       if(!dragMoved){ dragMoved=true; pushUndo("セクションのドラッグ移動"); }
@@ -5235,6 +5342,7 @@ function init(){
       if(wavePress.mode==="wait"&&Math.abs(e.clientX-wavePress.x)>10){
         clearTimeout(wavePress.timer);
         wavePress.mode="scrub"; waveScrubbing=true;
+        if(wavePress.hadRange&&rangeSelection){ rangeSelection=null; updateSectionCreateButtons(); }
         waveSeekEvent(e); return;
       }
       if(wavePress.mode==="scrub"){ waveSeekEvent(e); return; }
@@ -5250,6 +5358,12 @@ function init(){
     wave.style.cursor=hitMarker(e)?"ew-resize":"pointer";
   });
   const endWaveDrag=(e)=>{
+    if(e&&e.pointerId!==undefined) wavePointers.delete(e.pointerId);
+    if(wavePinch){
+      if(wavePointers.size<2) wavePinch=null;
+      wavePress=null; waveScrubbing=false;
+      return;
+    }
     if(dragMarker){
       // つまみを触っただけでは再生位置を動かさない。離したときに新しい範囲を反映する
       if(dragMoved){ persist(); applyEngineParams(); renderMarkers(); drawWave(); }
@@ -5257,14 +5371,18 @@ function init(){
     }
     if(wavePress){
       clearTimeout(wavePress.timer);
-      if(wavePress.mode==="wait"&&e&&isFinite(e.clientX)) waveSeekEvent(e);
+      if(wavePress.mode==="wait"&&e&&isFinite(e.clientX)){
+        // 範囲選択中に別の場所をタップしたら範囲を外してその位置へ移動
+        if(wavePress.hadRange&&rangeSelection){ rangeSelection=null; updateSectionCreateButtons(); }
+        waveSeekEvent(e);
+      }
       else if(wavePress.mode==="range"&&rangeSelection){
         if(rangeSelection.end-rangeSelection.start<0.1){
           rangeSelection=null; updateSectionCreateButtons();
           setStatus("範囲が短すぎます。長押ししてなぞってください。");
         }else{
           updateSectionCreateButtons();
-          setStatus("範囲を選択しました。「セクションにする」で確定、「やめる」で取り消せます。");
+          setStatus("範囲を選択しました。「範囲を追加」でセクションにします。別の場所をタップすると外れます。");
         }
         drawWave();
       }
@@ -5272,6 +5390,8 @@ function init(){
     }
     waveScrubbing=false;
   };
+  wave.addEventListener("gesturestart",(e)=>e.preventDefault());
+  wave.addEventListener("gesturechange",(e)=>e.preventDefault());
   wave.addEventListener("contextmenu",(e)=>{
     const hit=hitMarker(e);
     if(hit){ e.preventDefault(); selectedMarkerId=hit.m.id; waveDeleteForId=hit.m.id;
@@ -5295,7 +5415,7 @@ function init(){
     }
     if(e.metaKey||e.ctrlKey||e.altKey) return; // ブラウザ/ OSの操作を邪魔しない
     if(textLike) return;
-    if(e.key==="Escape"&&(pendingSection||rangeSelection)){ e.preventDefault(); cancelPendingSection(); setStatus("セクション作成を取り消しました。"); return; }
+    if(e.key==="Escape"&&rangeSelection){ e.preventDefault(); cancelPendingSection(); setStatus("範囲選択を取り消しました。"); return; }
     // Enterはボタン等の本来の操作に任せる。Spaceは常に再生/停止（直前に押したボタンを発動させない）
     if(e.key==="Enter"&&(tag==="BUTTON"||tag==="SUMMARY"||inputType==="checkbox"||inputType==="radio")) return;
     if(e.key===" "){ e.preventDefault(); togglePlay(); }
@@ -5338,10 +5458,7 @@ function init(){
   $("nextTrackBtn").addEventListener("click",()=>stepTrack(1));
   $("prevMarkerBtn").addEventListener("click",()=>jumpMarker(-1));
   $("nextMarkerBtn").addEventListener("click",()=>jumpMarker(1));
-  $("finishMarkerBtn").addEventListener("click",()=>finishPendingSection(false));
-  $("finishNextMarkerBtn").addEventListener("click",()=>finishPendingSection(true));
   $("rangeConfirmBtn").addEventListener("click",confirmRangeSection);
-  $("rangeCancelBtn").addEventListener("click",()=>{ cancelPendingSection(); setStatus("範囲選択を取り消しました。"); });
   $("settingsTabBtn").addEventListener("click",toggleSettingsDrawer);
   $("settingsCloseBtn").addEventListener("click",closeSettingsDrawer);
   $("pitchInput").addEventListener("change",(e)=>setPitch(parseFloat(e.target.value)||0));
@@ -5412,7 +5529,7 @@ function init(){
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState==="visible"&&engine&&engine.playing) requestWakeLock();
   });
-  $("setlistListBtn").addEventListener("click",(e)=>{ e.stopPropagation(); toggleSetlistDropdown(); });
+  $("setlistListBtn").addEventListener("click",(e)=>{ e.stopPropagation(); dropdownAutoOpened=false; toggleSetlistDropdown(); });
   document.addEventListener("click",(e)=>{
     const dd=$("setlistDropdown");
     if(dd&&!dd.hidden&&!dd.contains(e.target)&&e.target.id!=="setlistListBtn") closeSetlistDropdown();
@@ -5438,7 +5555,8 @@ function init(){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
   loadRecentAndSnapshots();
-  listLibraryEntries().then(renderSetlistDropdown);
+  listLibraryEntries().then(()=>{ renderSetlistDropdown(); maybeOpenSetlistDropdownIfEmpty(); });
+  maybeOpenSetlistDropdownIfEmpty();
   normalizeAllSaved();
   updateSavedNote(); refreshPlayer(); showEngineNotice(); updateSaveDest();
   (async()=>{
@@ -5517,14 +5635,14 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   deleteLibrarySetlist,settingsFileName,sanitizeFileName,naturalCompare,ensureTrackBuffer,
   get bufferCacheSize(){return bufferCache.size;},
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},
-  finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,
+  finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,addPoint,
   get loopApplySuspended(){return loopApplySuspended;},
   openSettingsDrawer,closeSettingsDrawer,
   get pendingReconnectChoices(){return pendingReconnectChoices;},
   get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
   toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
   get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
-  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;}};
+  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get silentAudioPlaying(){return !!(silentAudio&&!silentAudio.paused);},get mediaSessionReady(){return mediaSessionReady;}};
 init();
 </script>
 </body>
