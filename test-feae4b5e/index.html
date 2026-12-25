@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612252358 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612260102 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -902,6 +902,14 @@ body:not(.ios) .iosOnly{display:none!important}
         <input type="hidden" name="entry.1597132019" id="reportFieldInfo">
       </form>
     </details>
+    <details class="fold" id="analyticsBox" open>
+      <summary>利用状況の集計</summary>
+      <p class="small">改善のため、開いた回数、初めて曲を追加・再生したこと、セクション作成、再生時間の節目（10分・30分・60分・120分）、トライアル開始、Pro購入ボタンの利用、レポート送信を、個人を特定しない形で数えています（GoatCounter）。曲名・セットリスト名・ファイル名・メールアドレス・ライセンスキーは送りません。</p>
+      <div class="row">
+        <label class="small"><input type="checkbox" id="analyticsEnabled" checked> 匿名の利用集計を送る</label>
+      </div>
+      <p class="small" id="analyticsDntNote" hidden>このブラウザでは Do Not Track が有効なため、集計は送られません。</p>
+    </details>
     <details class="fold" id="helpBox" open>
       <summary>ボタンの意味</summary>
       <h4>再生操作</h4>
@@ -1650,6 +1658,126 @@ const STORE_KEY="reference-player-v1";
 let storageOK=true;
 try{ localStorage.setItem(STORE_KEY+"-probe","1"); localStorage.removeItem(STORE_KEY+"-probe"); }
 catch(e){ storageOK=false; }
+
+/* ---------- 利用状況の集計（GoatCounter） ---------- */
+// 曲名・セットリスト名・ファイル名等の内容は送らない。イベント名だけを数える。
+// 計測が失敗・ブロックされてもアプリの動作には影響させない。
+const ANALYTICS_PREF_KEY="yoshu-analytics-enabled";
+const ANALYTICS_FIRST_KEYS={song:"yoshu-analytics-first-song",play:"yoshu-analytics-first-play"};
+const analyticsFirstDone=new Set();
+let analyticsTestForce=false, analyticsTestSender=null;
+let analyticsQueue=[], analyticsScriptRequested=false, analyticsPageviewSent=false;
+let analyticsPlaySeconds=0;
+const analyticsMilestonesSent=new Set();
+function analyticsPrefEnabled(){ try{ return localStorage.getItem(ANALYTICS_PREF_KEY)!=="off"; }catch(e){ return true; } }
+function analyticsDoNotTrack(){
+  try{ return navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.msDoNotTrack==="1"; }
+  catch(e){ return false; }
+}
+function analyticsHostOK(){ return location.hostname==="nozkum.github.io"; }
+function analyticsAllowed(){
+  return analyticsPrefEnabled()&&!analyticsDoNotTrack()&&(analyticsHostOK()||analyticsTestForce);
+}
+function analyticsPagePath(){
+  const p=location.pathname||"";
+  if(p.includes("/test-")) return "/yoshu/app-test";
+  if(p.includes("/app")) return "/yoshu/app";
+  return "/yoshu/app-other";
+}
+function analyticsLoadScript(){
+  try{
+    if(analyticsScriptRequested||!analyticsAllowed()||analyticsTestSender) return;
+    analyticsScriptRequested=true;
+    const s=document.createElement("script");
+    s.async=true;
+    s.src="//gc.zgo.at/count.js";
+    s.dataset.goatcounter="https://nozkum.goatcounter.com/count";
+    s.dataset.goatcounterSettings=JSON.stringify({no_onload:true});
+    s.onload=()=>{
+      try{
+        const q=analyticsQueue; analyticsQueue=[];
+        for(const payload of q){
+          if(analyticsAllowed()&&window.goatcounter&&typeof window.goatcounter.count==="function")
+            window.goatcounter.count(payload);
+        }
+      }catch(e){}
+    };
+    s.onerror=()=>{ analyticsQueue=[]; };
+    document.head.appendChild(s);
+  }catch(e){}
+}
+function analyticsSend(payload){
+  try{
+    if(!analyticsAllowed()) return false;
+    if(analyticsTestSender){ analyticsTestSender(payload); return true; }
+    if(window.goatcounter&&typeof window.goatcounter.count==="function"){
+      window.goatcounter.count(payload); return true;
+    }
+    if(analyticsQueue.length<50) analyticsQueue.push(payload);
+    analyticsLoadScript();
+    return true;
+  }catch(e){ return false; }
+}
+function analyticsPageview(){
+  if(analyticsPageviewSent) return false;
+  const isTest=analyticsPagePath().endsWith("-test");
+  const ok=analyticsSend({path:analyticsPagePath(),
+    title:isTest?"夜愁 Yoshu アプリ（テスト）":"夜愁 Yoshu アプリ"});
+  if(ok) analyticsPageviewSent=true;
+  return ok;
+}
+function analyticsEvent(name){
+  return analyticsSend({path:name,title:name,event:true,no_session:true});
+}
+function analyticsFirst(kind,eventName){
+  const key=ANALYTICS_FIRST_KEYS[kind];
+  if(!key||analyticsFirstDone.has(kind)) return false;
+  try{ if(localStorage.getItem(key)==="1"){ analyticsFirstDone.add(kind); return false; } }catch(e){}
+  analyticsFirstDone.add(kind);
+  try{ localStorage.setItem(key,"1"); }catch(e){}
+  return analyticsEvent(eventName);
+}
+function analyticsAddPlaySeconds(sec){
+  try{
+    if(!(sec>0)||!isFinite(sec)) return;
+    analyticsPlaySeconds+=sec;
+    for(const min of [10,30,60,120]){
+      if(analyticsPlaySeconds>=min*60&&!analyticsMilestonesSent.has(min)){
+        analyticsMilestonesSent.add(min);
+        analyticsEvent("yoshu-play-"+min+"min");
+      }
+    }
+  }catch(e){}
+}
+let analyticsLastTickAt=0;
+function analyticsTick(){
+  const now=Date.now();
+  const delta=analyticsLastTickAt?(now-analyticsLastTickAt)/1000:0;
+  analyticsLastTickAt=now;
+  try{
+    if(engine&&engine.playing&&wantPlaying&&delta>0)
+      analyticsAddPlaySeconds(Math.min(delta,600));
+  }catch(e){}
+}
+function analyticsRenderSwitch(){
+  const cb=$("analyticsEnabled"); if(!cb) return;
+  cb.checked=analyticsPrefEnabled();
+  const note=$("analyticsDntNote"); if(note) note.hidden=!analyticsDoNotTrack();
+}
+function analyticsInit(){
+  try{
+    analyticsRenderSwitch();
+    const cb=$("analyticsEnabled");
+    if(cb) cb.addEventListener("change",()=>{
+      try{ localStorage.setItem(ANALYTICS_PREF_KEY,cb.checked?"on":"off"); }catch(e){}
+      if(!cb.checked) analyticsQueue=[];
+      else analyticsPageview();
+    });
+    analyticsPageview();
+    analyticsLastTickAt=Date.now();
+    setInterval(analyticsTick,5000);
+  }catch(e){}
+}
 let saved={setlistName:"",order:[],tracks:{}};
 let setlistLoopMode="off"; // ループ: "off"=なし / "list"=全曲 / "one"=1曲
 let autoPlayNext=true; // 次の曲へ自動再生（曲終わりに次曲へ進むか）。OFF時はループ設定を保持したまま無効
@@ -1848,6 +1976,7 @@ async function startTrial(){
   licenseState.trialStartedAt=now;
   licenseState.trialEndsAt=now+TRIAL_MS;
   saveLicenseState(); renderLicense();
+  analyticsEvent("yoshu-trial-started");
   setStatus("Proトライアルを開始しました。終了: "+new Date(licenseState.trialEndsAt).toLocaleString("ja-JP")+"。");
   return true;
 }
@@ -2100,7 +2229,7 @@ function sendReport(){
     if(done) return; done=true; reportSending=false; btn.disabled=false;
     statusEl.textContent=ok?"レポートを送りました。ありがとうございます。"
       :"送信できたか確認できませんでした。通信状態を確認して、もう一度お試しください。";
-    if(ok){ $("reportBody").value=""; }
+    if(ok){ $("reportBody").value=""; analyticsEvent("yoshu-report-sent"); }
   };
   const frame=$("reportFrame");
   const onLoad=()=>{ frame.removeEventListener("load",onLoad); finish(true); };
@@ -3140,6 +3269,7 @@ async function addEntries(entryList,opts={}){ if(!opts.restored) maybeShowHomeBa
       selectTrack(first.id,false).catch(e=>{ console.warn("selectTrack",e); setStatus("曲の読み込みに失敗しました。曲を選ぶと再試行します。"); });
     }
     const okCount=added.filter(t=>!t.error).length;
+    if(okCount&&!opts.restored) analyticsFirst("song","yoshu-first-song-added");
     // iOSでは追加した時点でブラウザ内へコピー保存する（無料2セットリストまで）
     let saveNote="";
     if(okCount&&!opts.restored&&(isIOSDevice()||currentLibraryId)){
@@ -3520,6 +3650,7 @@ async function play(fromAutoplay){
   applyEngineParams();
   preloadNextTrack();
   engine.play();
+  analyticsFirst("play","yoshu-first-play");
   requestWakeLock();
   syncVideo(true);
   updatePlayButton();
@@ -4029,6 +4160,7 @@ function createSection(t,start,end){
   t.settings.markers.push(m);
   selectedMarkerId=m.id;
   persist(); renderMarkers(); renderTrackList(); drawWave();
+  analyticsEvent("yoshu-section-created");
   return m;
 }
 function addPoint(){
@@ -4069,6 +4201,7 @@ function addPoint(){
   t.settings.markers.push(m);
   selectedMarkerId=m.id;
   rangeSelection=null;
+  analyticsEvent("yoshu-section-created");
   persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
   setStatus("セクション「"+m.name+"」を作りました（"+fmtTime(pos)+"〜"+fmtTime(m.end)+"）。名前は一覧で、時刻は編集欄で調整できます。");
   return true;
@@ -5113,6 +5246,7 @@ function applyDefaultPanelRatio(){
   document.documentElement.style.setProperty("--setlistW",Math.round(w*ratio)+"px");
 }
 function init(){
+  analyticsInit();
   $("setlistName").value=saved.setlistName||"";
   $("setlistName").addEventListener("change",persist);
   $("addBtn").addEventListener("click",async()=>{
@@ -5254,6 +5388,7 @@ function init(){
   $("newSetlistBtn").addEventListener("click",newSetlist);
   $("trialBtn").addEventListener("click",startTrial);
   $("purchaseBtn").addEventListener("click",()=>{
+    analyticsEvent("yoshu-pro-purchase-click");
     if(LICENSE_CONFIG.checkoutUrl) window.open(LICENSE_CONFIG.checkoutUrl,"_blank","noopener");
   });
   $("activateLicenseBtn").addEventListener("click",activateLicense);
@@ -5692,7 +5827,19 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
   toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
   get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
-  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get mediaSessionHandlersRegistered(){return mediaSessionHandlersRegistered;},get silentAudioPlaying(){return !!(silentAudio&&!silentAudio.paused);}};
+  get wantPlaying(){return wantPlaying;},
+  analyticsEvent,analyticsFirst,analyticsAddPlaySeconds,analyticsPageview,
+  get analyticsState(){return {allowed:analyticsAllowed(),prefEnabled:analyticsPrefEnabled(),
+    doNotTrack:analyticsDoNotTrack(),pagePath:analyticsPagePath(),pageviewSent:analyticsPageviewSent,
+    playSeconds:analyticsPlaySeconds,milestones:[...analyticsMilestonesSent]};},
+  setAnalyticsForTest(opts){ opts=opts||{};
+    if("force" in opts) analyticsTestForce=!!opts.force;
+    if("sender" in opts) analyticsTestSender=opts.sender||null;
+    if(opts.reset){ analyticsQueue=[]; analyticsPageviewSent=false; analyticsPlaySeconds=0;
+      analyticsMilestonesSent.clear(); analyticsFirstDone.clear();
+      try{ localStorage.removeItem(ANALYTICS_FIRST_KEYS.song);
+        localStorage.removeItem(ANALYTICS_FIRST_KEYS.play); }catch(e){} }
+  },get audioInterrupted(){return audioInterrupted;},get mediaSessionHandlersRegistered(){return mediaSessionHandlersRegistered;},get silentAudioPlaying(){return !!(silentAudio&&!silentAudio.paused);}};
 init();
 </script>
 </body>
