@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612251420 -->
+<!-- 夜愁 Yoshu v0.9 beta / dev 2612251548 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -851,6 +851,7 @@ button:disabled{opacity:.55}
         <button type="button" id="trialBtn">Proを30日試す（メールでキー受け取り）</button>
         <button type="button" id="purchaseBtn" disabled>Proを購入（準備中）</button>
       </div>
+      <p class="small">トライアル・購入の際に入力したメールアドレスは、キー送付と連絡のためにこちらにも届きます。それ以外の用途には使いません。</p>
       <div class="row">
         <input type="text" id="licenseKeyInput" placeholder="キー" aria-label="キー" autocomplete="off" spellcheck="false">
         <button type="button" id="activateLicenseBtn" class="primary" disabled>有効化</button>
@@ -2767,7 +2768,6 @@ document.addEventListener("visibilitychange",()=>{
 // ページ終了・タブを閉じる時は音を残さない。画面ロックではpagehideは発火しないのでロック再生は維持される
 window.addEventListener("pagehide",(e)=>{
   playGeneration++; wantPlaying=false;
-  try{ stopSilentAudio(); }catch(err){}
   try{ if(engine) engine.pause(); }catch(err){}
   try{ const v=$("videoEl"); if(v) v.pause(); }catch(err){}
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -2812,7 +2812,7 @@ async function recoverAudio(forceRecreate){
         if(await loadSelectedIntoEngine()){
           engine.seek(pos); currentPos=pos;
           applyEngineParams();
-          if(wasPlaying){ startSilentAudio(); engine.play(); requestWakeLock(); }
+          if(wasPlaying){ engine.play(); requestWakeLock(); }
         }
       }catch(e){ console.warn("audio recover load failed",e); }
     }
@@ -2824,41 +2824,7 @@ async function recoverAudio(forceRecreate){
   finally{ recoveringAudio=null; }
 }
 /* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
-let mediaSessionReady=false;
-let silentAudio=null, silentAudioUrl=null;
-function silentWavUrl(){
-  if(silentAudioUrl) return silentAudioUrl;
-  const sec=2, rate=8000, n=sec*rate;
-  const v=new DataView(new ArrayBuffer(44+n*2));
-  const str=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
-  str(0,"RIFF"); v.setUint32(4,36+n*2,true); str(8,"WAVE");
-  str(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true);
-  v.setUint16(22,1,true); v.setUint32(24,rate,true);
-  v.setUint32(28,rate*2,true); v.setUint16(32,2,true);
-  v.setUint16(34,16,true); str(36,"data"); v.setUint32(40,n*2,true);
-  silentAudioUrl=URL.createObjectURL(new Blob([v],{type:"audio/wav"}));
-  return silentAudioUrl;
-}
-function startSilentAudio(){
-  // iOSではAudioContextだけだとロック画面操作がページへ届かない。
-  // 無音のaudio要素を併用し、そのplaying後にハンドラを登録する。
-  try{
-    if(!silentAudio){
-      silentAudio=new Audio(silentWavUrl());
-      silentAudio.loop=true;
-      silentAudio.preload="auto";
-      silentAudio.setAttribute("playsinline","");
-      silentAudio.addEventListener("playing",()=>{ setupMediaSession(true); updateMediaSession(); });
-    }
-    if(silentAudio.paused){
-      const pr=silentAudio.play();
-      if(pr&&pr.catch) pr.catch(()=>{});
-    }
-  }catch(e){}
-}
-function stopSilentAudio(){
-  try{ if(silentAudio&&!silentAudio.paused) silentAudio.pause(); }catch(e){}
-}
+let mediaSessionHandlersCleared=false;
 function updateMediaSession(){
   try{
     if(!("mediaSession" in navigator)) return;
@@ -2875,32 +2841,18 @@ function updateMediaSession(){
       });
     }
     navigator.mediaSession.playbackState=(engine&&engine.playing&&wantPlaying)?"playing":"paused";
-    if(t&&t.duration&&navigator.mediaSession.setPositionState){
-      try{ navigator.mediaSession.setPositionState({
-        duration:t.duration,
-        playbackRate:t.settings.speed||1,
-        position:clamp(currentPos,0,t.duration)
-      }); }catch(e){}
-    }
   }catch(e){}
 }
-function setupMediaSession(fromSilentPlaying){
-  if(mediaSessionReady) return;
-  // 無音audioがplayingになる前に登録するとiOSに無視されるため、登録はplaying後。
-  // 無音audio未開始の環境（再生前）では登録を保留する。
-  if(!fromSilentPlaying&&!(silentAudio&&!silentAudio.paused)) return;
-  mediaSessionReady=true;
+function setupMediaSession(){
+  // ロック画面は曲名・アイコン表示のみ。効いたり効かなかったりする
+  // コントロールは出さないため、ハンドラは登録せず全て解除する。
+  if(mediaSessionHandlersCleared) return;
+  mediaSessionHandlersCleared=true;
   try{
     if(!("mediaSession" in navigator)||!navigator.mediaSession.setActionHandler) return;
-    const set=(action,fn)=>{ try{ navigator.mediaSession.setActionHandler(action,fn); }catch(e){} };
-    set("play",()=>{ play(); });
-    set("pause",()=>{ pause(); });
-    set("seekbackward",()=>{ seekTo(currentPos-5); });
-    set("seekforward",()=>{ seekTo(currentPos+5); });
-    // ±5秒と曲送りは両方並ばないため、±5秒側を出し曲送りは出さない
-    set("previoustrack",null);
-    set("nexttrack",null);
-    set("seekto",(d)=>{ if(d&&isFinite(d.seekTime)) seekTo(d.seekTime); });
+    for(const action of ["play","pause","seekbackward","seekforward","previoustrack","nexttrack","seekto","stop"]){
+      try{ navigator.mediaSession.setActionHandler(action,null); }catch(e){}
+    }
   }catch(e){}
 }
 let enginePromise=null;
@@ -3413,7 +3365,6 @@ async function selectTrack(id,autoplay,opts={}){
   // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
   sectionLoopSuppressed=!!opts.fromAutoplay;
   wantPlaying=!!autoplay;
-  if(!autoplay) stopSilentAudio();
   selectedId=id; selectedMarkerId=null; waveView=null; loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
   renderTrackList(); refreshPlayer();
@@ -3479,7 +3430,6 @@ function updatePlayButton(){
 }
 async function play(fromAutoplay){
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
-  startSilentAudio(); // ロック画面コントロール用（playing後にハンドラ登録）
   setupMediaSession();
   const t=selected(); if(!t||t.error) return;
   wantPlaying=true;
@@ -3514,7 +3464,6 @@ function pause(){
   playGeneration++; // 進行中のplay()継続を無効化する
   wantPlaying=false;
     releaseWakeLock();
-  stopSilentAudio();
   if(engine) engine.pause();
   const v=$("videoEl"); v.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
@@ -3586,7 +3535,7 @@ function onEngineEnded(){
   }
   if(t){ t.settings.position=0; currentPos=0; persist(); }
   updatePlayButton(); drawWave(); updateTimeLabel();
-  if(!autoPlayNext){ stopSilentAudio(); setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
+  if(!autoPlayNext){ setStatus("再生が終わりました（「次の曲へ自動再生」はOFFです）。"); return; }
   if(setlistLoopMode==="one"&&t){ setStatus("1曲ループ: "+t.name); sectionLoopSuppressed=false; loopApplySuspended=false; seekTo(0,true); play(); return; }
   const i=tracks.findIndex(x=>x.id===selectedId);
   let nxt=tracks[i+1]||null;
@@ -3600,7 +3549,7 @@ function onEngineEnded(){
     }
     setStatus("次の曲へ: "+nxt.name); selectTrack(nxt.id,true,{fromAutoplay:true});
   }
-  else { stopSilentAudio(); setStatus("セットリストの最後まで再生しました。"); }
+  else { setStatus("セットリストの最後まで再生しました。"); }
 }
 function updateTimeLabel(){
   const t=selected();
@@ -5642,7 +5591,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get activeLoopRange(){return activeLoopRange;},get pendingLoopRange(){return pendingLoopRange;},
   toggleMarkerLoop,playMarker,selectMarker,deleteTrack,redoMarkers,updateSetlistTotalTime,
   get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
-  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get silentAudioPlaying(){return !!(silentAudio&&!silentAudio.paused);},get mediaSessionReady(){return mediaSessionReady;}};
+  get wantPlaying(){return wantPlaying;},get audioInterrupted(){return audioInterrupted;},get mediaSessionHandlersCleared(){return mediaSessionHandlersCleared;}};
 init();
 </script>
 </body>
