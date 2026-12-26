@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu v0.9 beta / dev 2612260151 -->
+<!-- 夜愁 Yoshu 1.0 / dev 2612260217 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612260151">
+<meta name="yoshu-dev" content="2612260217">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -721,7 +721,7 @@ body:not(.ios) .iosOnly{display:none!important}
 <header>
   <h1>夜愁 Yoshu</h1>
   <span class="badge">ライブ資料予習プレイヤー</span>
-  <span class="badge" id="yoshu-version">ベータ0.9</span>
+  <span class="badge" id="yoshu-version">1.0</span>
   <span class="badge" id="planBadge" style="display:none"></span>
   <button type="button" id="settingsTabBtn" aria-selected="false" aria-label="その他を開く">その他</button>
   <div id="progressWrap"><div id="progressBar"></div></div>
@@ -2193,7 +2193,7 @@ function buildReportPayload(){
   const email=($("reportEmail").value||"").trim();
   const sectionCount=tracks.reduce((n,t)=>n+((t.settings&&t.settings.markers)?t.settings.markers.length:0),0);
   const info=[
-    "夜愁 Yoshu ベータ0.9 (dev "+((document.querySelector('meta[name="yoshu-dev"]')||{}).content||"")+")",
+    "夜愁 Yoshu 1.0 (dev "+((document.querySelector('meta[name="yoshu-dev"]')||{}).content||"")+")",
     "ブラウザ: "+navigator.userAgent,
     "画面: "+window.innerWidth+"x"+window.innerHeight+" / screen "+screen.width+"x"+screen.height,
     "状態: "+(planLabel()||"通常")+"（Pro終了: "+(proEndsAt()===Infinity?"期限なし":proEndsAt()?new Date(proEndsAt()).toISOString():"なし")+"）",
@@ -5276,8 +5276,8 @@ function applyDefaultPanelRatio(){
 // 起動時・復帰時に最新版を確認し、新しければ自動で読み直す（ホーム画面版に更新ボタンがないため）。
 // 再生中・入力中は読み直さない。オフラインや確認失敗時は今の版のまま使う。
 const YOSHU_DEV=Number((document.querySelector('meta[name="yoshu-dev"]')||{}).content||0);
-// test URLでは日時版番号（yymmddhhmm）を表示し、どの版か分かるようにする。正式URLはベータ0.9（公開時は1.0）。
-function versionLabel(pathname,dev){ return /\/test-[^/]+\//.test(pathname||"")?String(dev):"ベータ0.9"; }
+// test URLでは日時版番号（yymmddhhmm）を表示し、どの版か分かるようにする。正式URLは1.0。
+function versionLabel(pathname,dev){ return /\/test-[^/]+\//.test(pathname||"")?String(dev):"1.0"; }
 (function(){ const b=document.getElementById("yoshu-version"); if(b)b.textContent=versionLabel(location.pathname,YOSHU_DEV); })();
 function parseLatestDev(text){
   const m=String(text||"").match(/name="yoshu-dev" content="(\d+)"/)||String(text||"").match(/dev (\d{10})/);
