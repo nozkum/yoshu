@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271814 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271855 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271814">
+<meta name="yoshu-dev" content="2612271855">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4216,7 +4216,11 @@ let dragTrackId=null;
 const lastTrackTapAt=new Map();
 function scrollSelectedTrackIntoView(){
   const li=document.querySelector("#trackList li.selected");
-  if(li) li.scrollIntoView({block:"nearest"});
+  const panel=document.getElementById("setlistPanel");
+  if(!li||!panel) return;
+  const r=li.getBoundingClientRect(), pr=panel.getBoundingClientRect();
+  if(r.top<pr.top) panel.scrollTop-=pr.top-r.top;
+  else if(r.bottom>pr.bottom) panel.scrollTop+=r.bottom-pr.bottom;
 }
 function renderTrackList(){
   const ol=$("trackList"); if(!ol) return; ol.innerHTML="";
@@ -4620,7 +4624,7 @@ function onEnginePosition(pos){
     const now=Date.now();
     if(now-lastPosSave>1500){ lastPosSave=now; t.settings.position=pos; persist({positionOnly:true}); }
   }
-  if(t) followSectionListToPosition(sortedMarkers(t),pos,t);
+  if(t) followSectionListToPosition(t.settings.markers,pos,t);
   followWaveToSpl(); scheduleDrawWave(); updateTimeLabel();
 }
 function onEngineEnded(){
