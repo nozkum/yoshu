@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271913 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271916 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271913">
+<meta name="yoshu-dev" content="2612271916">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -141,7 +141,8 @@ button.primary kbd{background:transparent;color:inherit;border-color:currentColo
 kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-family:inherit;font-size:12px;background:var(--surface2)}
 footer{flex:none;max-width:1500px;width:100%;margin:0 auto;padding:2px 12px 6px;color:var(--muted);font-size:12px}
 details.fold{border:1px solid var(--border);border-radius:8px;padding:5px 9px;margin-top:8px}
-details.fold>summary{cursor:pointer;font-weight:600}
+details.fold>summary{font-weight:600;list-style:none;pointer-events:none}
+details.fold>summary::-webkit-details-marker{display:none}
 .markerDetail{border-top:1px solid var(--border);margin-top:6px;padding-top:5px}
 .markerDetail .row{margin:4px 0}
 @media (max-width:1060px){.sectionSplit{grid-template-columns:1fr}.sectionListCol,#markerPanel{max-height:none;overflow:visible}#markerPanel{position:static}}
