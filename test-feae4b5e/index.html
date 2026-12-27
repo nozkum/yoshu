@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271424 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271440 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271424">
+<meta name="yoshu-dev" content="2612271440">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -3609,60 +3609,30 @@ function showEngineNotice(){
   else el.style.display="none";
 }
 
-function audioOutputLatency(ctx){ // 実際に耳へ届くまでの遅れ。表示位置はこれだけ戻して音と合わせる
-  const v=(ctx&&isFinite(ctx.outputLatency)&&ctx.outputLatency>0)?ctx.outputLatency
-    :(ctx&&isFinite(ctx.baseLatency)?ctx.baseLatency:0);
-  return Math.min(2,Math.max(0,v||0));
-}
-class FallbackEngine{ // 素通し経路（BufferSource直接再生）。ピッチ・速度無変更時はこれを使い、Bungeeの先読み遅延を避ける。AudioWorklet不可時はスピードのみ
+class FallbackEngine{ // AudioWorklet不可時: スピードのみ（ピッチ無効）。1.0と同じ再生経路に戻すため通常再生もBungee経由
   constructor(ctx){ this.ctx=ctx; this.buffer=null; this.source=null; this.pos=0; this.playing=false;
     this.speed=1; this.loopStart=null; this.loopEnd=null; this.startedAt=0; this.startOffset=0; this.onPosition=null; this.onEnded=null; this.timer=null; }
   load(buffer){ this.stopSource(); this.buffer=buffer; this.pos=0; this.playing=false; }
   stopSource(){ if(this.source){ this.source.onended=null; try{this.source.stop();}catch(e){} this.source=null; }
     if(this.timer){ clearInterval(this.timer); this.timer=null; } }
-  play(){ if(!this.buffer||this.playing)return; this.ctx.resume(); this.stopSource();
+  play(){ if(!this.buffer)return; this.ctx.resume(); this.stopSource();
     const src=this.ctx.createBufferSource(); src.buffer=this.buffer; src.playbackRate.value=this.speed;
     if(this.loopEnd!==null){ src.loop=true; src.loopStart=this.loopStart; src.loopEnd=this.loopEnd; }
     src.connect(this.ctx.destination);
     src.onended=()=>{ if(this.playing){ this.playing=false; if(this.onEnded)this.onEnded(); } };
     this.startOffset=this.pos; this.startedAt=this.ctx.currentTime;
     src.start(0,this.pos); this.source=src; this.playing=true;
-    this.timer=setInterval(()=>{ this.pos=this.currentPos(); if(this.onPosition)this.onPosition(this.pos); },50);
+    this.timer=setInterval(()=>{ this.pos=this.currentPos(); if(this.onPosition)this.onPosition(this.pos); },100);
   }
-  scheduledPos(){ // 出力へ送り出した位置（耳へ届くのは出力遅延の後）
-    let p=this.startOffset+(this.ctx.currentTime-this.startedAt)*this.speed;
-    if(this.loopEnd!==null && this.startOffset<this.loopEnd && p>=this.loopEnd){
-      const len=this.loopEnd-this.loopStart; p=this.loopStart+((p-this.loopStart)%len); }
-    return p; }
   currentPos(){ if(!this.playing) return this.pos;
-    // 表示・保存位置は「今聞こえている位置」。出力遅延分だけ戻す
-    // （戻さないとループの戻りが画面だけ先に起き、音が遅れて戻るように感じる）
-    const sched=this.scheduledPos();
-    let p=sched-audioOutputLatency(this.ctx)*this.speed;
-    const unfolded=this.startOffset+(this.ctx.currentTime-this.startedAt)*this.speed;
-    if(this.loopEnd!==null && p<this.loopStart && unfolded>=this.loopEnd){
-      // 折り返し直後は遅延分だけ終端側の位置として見せる
-      const len=this.loopEnd-this.loopStart; p=this.loopStart+(((p-this.loopStart)%len)+len)%len; }
-    return Math.max(0,p); }
+    let p=this.startOffset+(this.ctx.currentTime-this.startedAt)*this.speed;
+    if(this.loopEnd!==null && p>=this.loopEnd){ const len=this.loopEnd-this.loopStart; p=this.loopStart+((p-this.loopStart)%len); }
+    return p; }
   pause(){ this.pos=this.currentPos(); this.playing=false; this.stopSource(); if(this.onPosition)this.onPosition(this.pos); }
   dispose(){ this.playing=false; this.stopSource(); }
-  seek(sec){ const was=this.playing; this.pos=sec; if(was){ this.playing=false; this.play(); } if(this.onPosition)this.onPosition(sec); }
-  setParams(pitchSemi,speed){ this.pitch=pitchSemi; if(this.speed===speed) return; // 同値では再生を止めて作り直さない（seek/play直前の無駄な再開防止）
-    const was=this.playing; if(was)this.pos=this.currentPos(); this.speed=speed; if(was){ this.playing=false; this.play(); } }
-  setLoop(start,end){ if(this.loopStart===start&&this.loopEnd===end) return;
-    this.loopStart=start; this.loopEnd=end;
-    if(this.playing&&this.source){
-      // ループ設定・境界変更は再生中のソースへ直接反映する（作り直すと音が途切れる）。解除は作り直す。
-      // 位置計算のアンカーは今の送出位置へ置き直す。
-      const sched=this.scheduledPos();
-      if(end!==null&&sched<end){
-        this.source.loop=end!==null;
-        if(end!==null){ this.source.loopStart=start; this.source.loopEnd=end; }
-        this.startOffset=sched; this.startedAt=this.ctx.currentTime;
-        return;
-      }
-      this.pos=this.currentPos(); this.playing=false; this.play();
-    } }
+  seek(sec){ const was=this.playing; this.pos=sec; if(was){ this.play(); } if(this.onPosition)this.onPosition(sec); }
+  setParams(pitchSemi,speed){ const was=this.playing; if(was)this.pos=this.currentPos(); this.speed=speed; if(was)this.play(); }
+  setLoop(start,end){ this.loopStart=start; this.loopEnd=end; if(this.playing){ this.pos=this.currentPos(); this.play(); } }
 }
 
 /* ---------- ピッチ処理（Bungee固定。保存済みの旧方式値は無視する） ---------- */
@@ -3692,15 +3662,7 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
     this.onPosition=null; this.onEnded=null; this.loadedBuffer=null;
     node.port.onmessage=(e)=>{
       const d=e.data;
-      if(d.type==="position"){ this.playing=d.report.playing;
-        // report.positionは「次に出力へ送る位置」。聞こえる位置へ戻して表示と音を合わせる
-        let p=d.report.position/ctx.sampleRate;
-        if(this.playing) p-=audioOutputLatency(ctx)*this.speed;
-        if(this.loopEnd!==null&&this.loopStart!==null&&p<this.loopStart
-           &&d.report.position/ctx.sampleRate>=this.loopStart){
-          const len=this.loopEnd-this.loopStart;
-          if(len>0) p=this.loopStart+(((p-this.loopStart)%len)+len)%len; }
-        this.pos=Math.max(0,p);
+      if(d.type==="position"){ this.pos=d.report.position/ctx.sampleRate; this.playing=d.report.playing;
         if(this.onPosition)this.onPosition(this.pos); }
       else if(d.type==="ended"){ this.playing=false; this.pos=this.duration; if(this.onEnded)this.onEnded(); }
       else if(d.type==="error") console.warn("Bungee error",d.message);
@@ -3717,14 +3679,13 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
     node.connect(ctx.destination);
     return new BungeeEngine(ctx,node);
   }
-  send(cmd,transfer){ this.node.port.postMessage(cmd,transfer||[]); }
+  send(cmd){ this.node.port.postMessage(cmd); }
   dispose(){ this.playing=false; try{ this.send({type:"pause"}); }catch(e){}
     try{ this.node.disconnect(); }catch(e){} try{ this.node.port.close(); }catch(e){} }
   load(buffer){ this.loadedBuffer=buffer; this.duration=buffer.duration; this.pos=0; this.playing=false;
     const chans=bufferChannels(buffer);
     this.send({type:"load",generation:1,frameCount:buffer.length,
-      sources:[{id:"main",left:chans[0],right:chans[1],gain:1,pan:0}]},
-      [chans[0].buffer,chans[1].buffer]); // コピー済みチャンネルは転送して二重コピーを避ける
+      sources:[{id:"main",left:chans[0],right:chans[1],gain:1,pan:0}]});
     this.setParams(this.pitch,this.speed); this.setLoop(this.loopStart,this.loopEnd);
   }
   play(){ if(!(this.ctx instanceof OfflineAudioContext))this.ctx.resume(); this.send({type:"play"}); this.playing=true; }
@@ -3735,60 +3696,6 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
   setLoop(start,end){ this.loopStart=start; this.loopEnd=end;
     this.send({type:"loop",range:(start===null||end===null)?null:
       {start:Math.round(start*this.ctx.sampleRate),end:Math.round(end*this.ctx.sampleRate)}}); }
-}
-/* ピッチ・速度無変更時は素通し（直接再生）、変更時のみBungee。
-   Bungeeはseek/playのたびにグレイン再プライム＋先読みリング分だけ音の出が遅れるため、
-   無変更の通常再生・波形タップ移動では経由しない。切替時は位置・再生状態・ループを引き継ぐ。 */
-class HybridEngine{
-  constructor(ctx,bungee){
-    this.ctx=ctx; this.direct=new FallbackEngine(ctx); this.bungee=bungee||null;
-    this.active=this.direct; this.buffer=null; this.bungeeLoaded=false;
-    this.pitch=0; this.speed=1; this.loopStart=null; this.loopEnd=null; this._pos=0;
-    this.onPosition=null; this.onEnded=null;
-    for(const child of [this.direct,this.bungee]){
-      if(!child) continue;
-      child.onPosition=(pos)=>{ if(child!==this.active) return; this._pos=pos; if(this.onPosition)this.onPosition(pos); };
-      child.onEnded=()=>{ if(child!==this.active) return; if(this.onEnded)this.onEnded(); };
-    }
-  }
-  get route(){ return this.active===this.direct?"direct":"bungee"; }
-  get playing(){ return !!this.active.playing; }
-  get pos(){ return this.active===this.direct
-    ? (this.direct.playing?this.direct.currentPos():this.direct.pos)
-    : this.bungee.pos; }
-  set pos(v){ this._pos=v; }
-  load(buffer){
-    this.buffer=buffer; this._pos=0;
-    if(this.bungee&&this.bungeeLoaded){ try{ this.bungee.pause(); }catch(e){} }
-    this.bungeeLoaded=false; // Bungee側は変更が要るまで読み込まない（全曲コピーを選択時に払わない）
-    this.active=this.direct;
-    this.direct.load(buffer);
-    this.direct.setLoop(this.loopStart,this.loopEnd);
-  }
-  play(){ this.active.play(); }
-  pause(){ this.active.pause(); this._pos=this.pos; }
-  seek(sec){ this._pos=sec; this.active.seek(sec); }
-  setLoop(start,end){ this.loopStart=start; this.loopEnd=end; this.active.setLoop(start,end); }
-  setParams(pitchSemi,speed){
-    this.pitch=pitchSemi; this.speed=speed;
-    const neutral=(pitchSemi===0&&speed===1);
-    const target=(neutral||!this.bungee)?this.direct:this.bungee;
-    if(target===this.active){ this.active.setParams(pitchSemi,speed); return; }
-    const pos=this.pos, wasPlaying=this.playing;
-    this.active.pause();
-    if(target===this.bungee&&!this.bungeeLoaded&&this.buffer){
-      this.bungee.load(this.buffer); this.bungeeLoaded=true;
-    }
-    target.setParams(pitchSemi,speed);
-    target.setLoop(this.loopStart,this.loopEnd);
-    target.seek(pos);
-    this.active=target; this._pos=pos;
-    if(wasPlaying) target.play();
-  }
-  dispose(){
-    try{ this.direct.dispose(); }catch(e){}
-    if(this.bungee){ try{ this.bungee.dispose(); }catch(e){} }
-  }
 }
 function setAudioSessionPlayback(){
   // iOS 17+：マナーモードでも再生音が出るセッションにする
@@ -3803,7 +3710,7 @@ function unlockAudioSync(){
     if(!audioCtx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return null;
-      try{ audioCtx=new AC({latencyHint:"interactive"}); }catch(e){ audioCtx=new AC(); }
+      audioCtx=new AC();
       const ctxRef=audioCtx;
       ctxRef.addEventListener("statechange",()=>{
         if(ctxRef!==audioCtx) return;
@@ -3976,17 +3883,16 @@ async function ensureEngine(){
   if(enginePromise) return enginePromise;
   enginePromise=(async()=>{
     if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
-    if(!audioCtx){ const AC2=window.AudioContext||window.webkitAudioContext;
-      try{ audioCtx=new AC2({latencyHint:"interactive"}); }catch(e){ audioCtx=new AC2(); } }
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.audioWorklet){
       const ctxAtStart=audioCtx;
       try{
         const created=await withTimeout(BungeeEngine.create(audioCtx),10000,"engine timeout");
         if(audioCtx!==ctxAtStart){ try{ created.dispose(); }catch(e){} return ensureEngine(); }
-        engine=new HybridEngine(audioCtx,created); engineKind="worklet";
+        engine=created; engineKind="worklet";
       }catch(e){ console.warn("Bungee load failed",e); engine=null; }
     }
-    if(!engine){ engine=new HybridEngine(audioCtx,null); engineKind="fallback"; }
+    if(!engine){ engine=new FallbackEngine(audioCtx); engineKind="fallback"; }
     engine.onPosition=onEnginePosition;
     engine.onEnded=onEngineEnded;
     showEngineNotice();
@@ -4500,14 +4406,10 @@ async function play(fromAutoplay){
   startSilentAudio(); // ジェスチャ内で無音audioも開始する（ロック画面コントロール用）
   wantPlaying=true;
   const gen=++playGeneration;
-  // 割り込み（interrupted）のときだけ復帰を待つ。単なるsuspendedはresumeを投げたまま
-  // 先へ進む（iPadでresume完了待ちが再生開始のラグになるため。戻らなければ下の見張りが作り直す）
-  if(audioCtx&&audioCtx.state==="interrupted") await recoverAudio(false);
+  if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
   if(gen!==playGeneration||!wantPlaying) return; // 待っている間に止められたら再生しない
-  if(!(engine&&engineLoadedTrackId===t.id)){
-    try{ if(!await loadSelectedIntoEngine()) return; }
-    catch(e){ setStatus(txt(95,t.name)); return; }
-  }
+  try{ if(!await loadSelectedIntoEngine()) return; }
+  catch(e){ setStatus(txt(95,t.name)); return; }
   if(gen!==playGeneration||!wantPlaying) return;
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
   else if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
@@ -4515,8 +4417,8 @@ async function play(fromAutoplay){
   if(!fromAutoplay){ sectionLoopSuppressed=false; loopApplySuspended=false; resumeWaveFollow(); }
   else updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
+  preloadNextTrack();
   engine.play();
-  preloadNextTrack(); // 次曲デコードは再生開始の後（開始を邪魔しない）
   analyticsFirst("play","yoshu-first-play");
   requestWakeLock();
   updatePlayButton();
@@ -4538,8 +4440,8 @@ function pause(){
   if(engine) engine.pause();
   const t=selected(); if(t){ t.settings.position=currentPos; persist({positionOnly:true}); }
   updatePlayButton(); updateMediaSession();
-  // AudioContextは止めない。止めると次の再生でiPadのresume待ちがラグになる。
-  // 無音はエンジン側pause（Bungeeは0出力、Fallbackはsource停止）で担保する
+  // エンジン側で止まらなくても確実に無音にする。再生時はunlockAudioSync/recoverAudioがresumeする（1.0と同じ）
+  try{ if(audioCtx&&audioCtx.state==="running") audioCtx.suspend().catch(()=>{}); }catch(e){}
 }
 function togglePlay(){
   // 割り込みで止まっているのに playing のままなら、停止ではなく復帰再生にする
@@ -6721,7 +6623,7 @@ async function renderEngineOffline(kind,semitones,speed){
 if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){return tracks;},get selected(){return selected();},
   get engineKind(){return engineKind;},get currentPos(){return currentPos;},
   get playing(){return !!(engine&&engine.playing);},get selectedMarkerId(){return selectedMarkerId;},
-  get pitchEngineKind(){return pitchEngineKind;},get engineRoute(){return engine?engine.route:null;},get waveView(){return waveView;},
+  get pitchEngineKind(){return pitchEngineKind;},get engineRoute(){return engine?(engineKind==="worklet"?"bungee":"fallback"):null;},get waveView(){return waveView;},
   get waveFollowState(){return {enabled:waveFollowEnabled,endLockedTrackId:waveEndLockedTrackId,loopAlignKey:waveLoopAlignKey};},
   followWaveToSpl,resumeWaveFollow,suspendWaveFollow,resetWaveFollow,
   get undoDepth(){return undoStack.length;},get redoDepth(){return redoStack.length;},get loopCurrentId(){return loopCurrentId;},
@@ -6732,11 +6634,11 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
   startTrial,campaignActive,campaignEndsAt,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
-  get audioLatency(){return audioCtx?{output:audioCtx.outputLatency||0,base:audioCtx.baseLatency||0,used:audioOutputLatency(audioCtx)}:null;},
-  get engineLoopState(){return engine?{route:engine.route,loopStart:engine.loopStart,loopEnd:engine.loopEnd,
-    sourceLoop:!!(engine.direct&&engine.direct.source&&engine.direct.source.loop),
-    sourceLoopStart:engine.direct&&engine.direct.source?engine.direct.source.loopStart:null,
-    sourceLoopEnd:engine.direct&&engine.direct.source?engine.direct.source.loopEnd:null}:null;},
+  get audioLatency(){return audioCtx?{output:audioCtx.outputLatency||0,base:audioCtx.baseLatency||0}:null;},
+  get engineLoopState(){return engine?{route:engineKind==="worklet"?"bungee":"fallback",loopStart:engine.loopStart,loopEnd:engine.loopEnd,
+    sourceLoop:!!(engine.source&&engine.source.loop),
+    sourceLoopStart:engine.source?engine.source.loopStart:null,
+    sourceLoopEnd:engine.source?engine.source.loopEnd:null}:null;},
   setReportConfigForTest(cfg){ Object.assign(REPORT_CONFIG,cfg||{}); },
   setDevPlanForTest(plan){ licenseState.devPlan=plan==="free"?"free":"paid"; saveLicenseState(); renderLicense(); },
   setLicenseConfigForTest(cfg){ Object.assign(LICENSE_CONFIG,cfg||{}); renderLicense(); },
