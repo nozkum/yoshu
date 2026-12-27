@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271713 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271719 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271713">
+<meta name="yoshu-dev" content="2612271719">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -340,6 +340,7 @@ main{grid-template-columns:minmax(260px,var(--setlistW,380px)) 8px minmax(0,1fr)
 .loopIconBtn.loop-held{color:#8fc1ee}
 @media (prefers-color-scheme:dark){.loopIconBtn{color:#777784}.loopIconBtn.loop-on{color:#4da3e8}.loopIconBtn.loop-held{color:#315f86}}
 .markerDeleteRowBtn{flex:none;margin-left:auto;color:var(--danger);padding:2px 7px!important}
+.deleteBtn{color:var(--danger)}
 #markerList .markerTime{margin-left:0;white-space:nowrap}
 #markerList .markerNameInput{flex:1 1 54px;min-width:34px}
 .sectionHeadRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
@@ -3953,12 +3954,58 @@ function computePeaks(buffer,buckets){
 
 /* 遅延読み込み: 追加時は長さだけ取得し、デコードは再生する曲＋次の曲まで（合計最大2曲分）。
    20曲追加しても全曲分の展開後バッファを保持しない。 */
-const bufferCache=new Map(); // trackId -> AudioBuffer（最大2件）
+const bufferCache=new Map(); // trackId -> AudioBuffer（現在＋前後1曲）
+const HEAD_SECONDS=6; // 試作: 全曲の頭だけ保持し、曲移動時は頭から即再生して全体と差し替える
+let headPlayingTrackId=null;
+function sliceHeadBuffer(buffer){
+  const len=Math.min(buffer.length,Math.floor(buffer.sampleRate*HEAD_SECONDS));
+  const head=audioCtx.createBuffer(buffer.numberOfChannels,len,buffer.sampleRate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++)
+    head.getChannelData(ch).set(buffer.getChannelData(ch).subarray(0,len));
+  return head;
+}
+let headBuildTimer=null,headBuildRunning=false;
+function scheduleHeadBuild(){
+  clearTimeout(headBuildTimer);
+  headBuildTimer=setTimeout(buildHeadsInBackground,2000);
+}
+async function buildHeadsInBackground(){
+  if(headBuildRunning) return;
+  headBuildRunning=true;
+  try{
+    for(const t of [...tracks]){
+      if(t.error||t.loading||t.headBuffer||t.buffer||!t.file||!t.file.arrayBuffer) continue;
+      if(engine&&engine.playing) break; // 再生中は邪魔しない。次の機会に続きから
+      try{
+        await ensureEngine();
+        const buffer=await audioCtx.decodeAudioData(await t.file.arrayBuffer());
+        t.headBuffer=sliceHeadBuffer(buffer);
+        if(!t.peaks) t.peaks=computePeaks(buffer,2000);
+        if(!t.duration) t.duration=buffer.duration;
+      }catch(e){ t.headBuffer=null; }
+      await new Promise(r=>setTimeout(r,300));
+    }
+  }finally{ headBuildRunning=false; }
+}
+async function swapHeadToFull(t,seekPos){
+  try{
+    const buffer=await ensureTrackBuffer(t);
+    if(selectedId!==t.id||headPlayingTrackId!==t.id) return;
+    const pos=(seekPos!=null?seekPos:currentPos);
+    const wasPlaying=!!(engine&&engine.playing);
+    engine.load(buffer); engineLoadedTrackId=t.id; headPlayingTrackId=null;
+    applyEngineParams(); engine.seek(Math.min(pos,Math.max(0,t.duration-0.05)));
+    currentPos=pos;
+    if(wasPlaying||wantPlaying) engine.play();
+    updatePlayButton(); drawWave();
+  }catch(e){ /* 頭のまま。終わったら通常の曲終わり扱い */ }
+}
 let engineLoadedTrackId=null;
 function cacheBuffer(t,buffer){
   if(bufferCache.has(t.id)) bufferCache.delete(t.id);
   bufferCache.set(t.id,buffer);
   t.buffer=buffer; t.waveError=null;
+  if(!t.headBuffer&&audioCtx) try{ t.headBuffer=sliceHeadBuffer(buffer); }catch(e){}
   if(!t.peaks) t.peaks=computePeaks(buffer,2000);
   if(t.id===selectedId&&typeof drawWave==="function") drawWave();
   if(!t.duration) t.duration=buffer.duration;
@@ -4028,6 +4075,7 @@ async function ensureTrackBuffer(t){
 }
 let preloadTimer=null;
 function preloadNextTrack(){
+  scheduleHeadBuild();
   // 再生・seek直後のデコード競合を避け、少し置いてから次曲を読む
   clearTimeout(preloadTimer);
   preloadTimer=setTimeout(()=>{
@@ -4241,7 +4289,7 @@ function renderTrackList(){
       retry.addEventListener("click",e=>{ e.stopPropagation(); pickReplaceTrackFile(tr.id); });
       ops.appendChild(retry);
     }
-    const del=document.createElement("button"); del.type="button"; del.textContent=txt(69);
+    const del=document.createElement("button"); del.type="button"; del.className="deleteBtn"; del.textContent=txt(69);
     del.addEventListener("click",e=>{ e.stopPropagation(); deleteTrack(tr.id); });
     ops.append(del); li.appendChild(ops);
     ol.appendChild(li);
@@ -4390,6 +4438,20 @@ async function selectTrackInner(id,autoplay,opts={}){
   if(t.error){ updatePlayButton(); setStatus(txt(94,t.name)); return; }
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
+  headPlayingTrackId=null;
+  if(autoplay&&!t.buffer&&t.headBuffer&&currentPos<HEAD_SECONDS-1&&engine){
+    // 頭だけ保持（試作）: 頭から即再生し、全体デコードが終わったら同じ位置で差し替える
+    try{
+      await ensureEngine();
+      if(selectedId!==id) return;
+      engine.load(t.headBuffer); engineLoadedTrackId=id; headPlayingTrackId=id;
+      applyEngineParams(); engine.seek(currentPos);
+      drawWave(); preloadNextTrack();
+      play(!!opts.fromAutoplay);
+      swapHeadToFull(t);
+      return;
+    }catch(e){ headPlayingTrackId=null; }
+  }
   try{
     if(keepPlaying){
       // 移動先のデコードが終わるまで今の曲を鳴らし続ける
@@ -4454,10 +4516,12 @@ async function play(fromAutoplay){
   const gen=++playGeneration;
   if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
   if(gen!==playGeneration||!wantPlaying) return; // 待っている間に止められたら再生しない
-  try{ if(!await loadSelectedIntoEngine()) return; }
-  catch(e){ setStatus(txt(95,t.name)); return; }
+  if(headPlayingTrackId!==t.id){
+    try{ if(!await loadSelectedIntoEngine()) return; }
+    catch(e){ setStatus(txt(95,t.name)); return; }
+  }
   if(gen!==playGeneration||!wantPlaying) return;
-  if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
+  if(headPlayingTrackId!==t.id&&currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
   else if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
   // 一時停止→再生ではセクションループを適用に戻す。自動再生で移った曲だけ無効のまま。
   if(!fromAutoplay){ sectionLoopSuppressed=false; updateLoopApplyForPosition(t,currentPos); resumeWaveFollow(); }
@@ -4509,7 +4573,8 @@ function seekTo(sec,keepLoopState,opts){
   applyEngineParams();
   lastEnginePos=currentPos;
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
-  if(engine) engine.seek(currentPos);
+  if(headPlayingTrackId===t.id&&currentPos>=HEAD_SECONDS-0.3){ swapHeadToFull(t,currentPos); }
+  else if(engine) engine.seek(currentPos);
   t.settings.position=currentPos; persist({positionOnly:true});
   resumeWaveFollow(); followWaveToSpl();
   drawWave(); updateTimeLabel();
@@ -4540,6 +4605,10 @@ function onEnginePosition(pos){
 }
 function onEngineEnded(){
   const t=selected();
+  if(t&&headPlayingTrackId===t.id&&currentPos<t.duration-0.5){
+    // 頭バッファが終わっただけ。全体へ差し替えて続ける
+    wantPlaying=true; swapHeadToFull(t,Math.min(currentPos,HEAD_SECONDS-0.05)); return;
+  }
   wantPlaying=false;
   releaseWakeLock();
   // セクションループ範囲外で曲終わりまで来たら、セクションへは戻らない。
@@ -5458,7 +5527,7 @@ function renderSetlistDropdown(){
     const size=(meta.tracks||[]).reduce((a,x)=>a+(x.size||0),0);
     const metaSpan=document.createElement("span"); metaSpan.className="ddMeta";
     metaSpan.textContent=txt(134,(meta.tracks||[]).length,formatBytes(size));
-    const del=document.createElement("button"); del.type="button";
+    const del=document.createElement("button"); del.type="button"; del.className="deleteBtn";
     del.innerHTML=escapeHtml(txt(136))+(paid?"":' <span class="proBadge" style="display:inline-block">(Pro)</span>');
     del.disabled=!paid;
     del.classList.toggle("proLocked",!paid);
@@ -6771,7 +6840,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportCurrentSetlist,backupAllSetlists,buildZipForSetlists,stepTrack,jumpMarker,playTrackById,saveCurrentSetlist,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
   deleteLibrarySetlist,migrateLegacyStorage,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
-  get bufferCacheSize(){return bufferCache.size;},
+  get bufferCacheSize(){return bufferCache.size;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},
   finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,addPoint,
   get loopApplySuspended(){return loopApplySuspended;},
