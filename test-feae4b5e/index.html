@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612272224 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612272229 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612272224">
+<meta name="yoshu-dev" content="2612272229">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4126,7 +4126,7 @@ function preloadNextTrack(){
 // 操作のたびに直近の状態を端末内へ保存し、正常終了しなかった場合に次回起動で知らせる。
 // 送信は匿名化したものだけ（曲名・セットリスト名・ファイル名は含めない）。
 // 送信先はGASのWebアプリURLをここへ入れる。空の間は送信しない。
-const CRASH_LOG_ENDPOINT="";
+const CRASH_LOG_ENDPOINT="https://script.google.com/macros/s/AKfycbx_ySmIYcFL5wCJfDEP4KiBuJjLUZ00H1wAhNkGWvMQC_VNWVVCya0yNrsc8Re98AYiuw/exec";
 const CRASH_LOG_CURRENT_KEY="yoshu-crashlog-current-v1";
 const CRASH_LOG_REPORT_KEY="yoshu-crashlog-report-v1";
 const CRASH_LOG_MAX_EVENTS=120;
