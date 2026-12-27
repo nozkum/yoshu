@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271855 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271905 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271855">
+<meta name="yoshu-dev" content="2612271905">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4618,13 +4618,15 @@ function onEnginePosition(pos){
     if(Math.abs(pos-next.start)>0.05){ seekTo(next.start,true); pos=next.start; }
   }
   lastEnginePos=pos;
-  currentPos=pos;
+  // 表示とNowは「今聞こえている位置」に合わせる（出力遅延ぶん引く）
+  const outLat=audioCtx?Math.min(1,Math.max(0,audioCtx.outputLatency||audioCtx.baseLatency||0)):0;
+  currentPos=Math.max(0,pos-outLat);
   const t=selected();
   if(t){
     const now=Date.now();
     if(now-lastPosSave>1500){ lastPosSave=now; t.settings.position=pos; persist({positionOnly:true}); }
   }
-  if(t) followSectionListToPosition(t.settings.markers,pos,t);
+  if(t) followSectionListToPosition(t.settings.markers,currentPos,t);
   followWaveToSpl(); scheduleDrawWave(); updateTimeLabel();
 }
 function onEngineEnded(){
