@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>夜愁 Yoshu — ライブ資料予習プレイヤー</title>
+<link rel="icon" type="image/png" sizes="192x192" href="app/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="app/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="app/apple-touch-icon.png">
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <style>
   :root{color-scheme:dark;--bg:#101014;--panel:#1a1a21;--text:#f2f2f5;--muted:#a7a7b3;--accent:#4da3ff;--line:#2c2c36}
@@ -12,7 +15,9 @@
   main{max-width:760px;margin:0 auto;padding:56px 20px 72px}
   .kicker{color:var(--accent);font-size:14px;letter-spacing:.08em}
   h1{font-size:44px;line-height:1.2;margin:8px 0 4px}
-  .sub{color:var(--muted);font-size:18px;margin:0 0 28px}
+  .head{display:flex;align-items:center;gap:18px;margin:0 0 28px}
+  .head img{width:96px;height:96px;border-radius:20px;flex:none}
+  .sub{color:var(--muted);font-size:18px;margin:0}
   .wave{display:flex;align-items:center;gap:3px;height:84px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;margin:0 0 36px;overflow:hidden}
   .wave i{flex:1;background:#5b7ea6;border-radius:2px;min-width:2px}
   .wave i.hot{background:#e05545}
@@ -31,9 +36,14 @@
 </head>
 <body>
 <main>
-  <div class="kicker">ライブ資料予習プレイヤー</div>
-  <h1>夜愁 Yoshu</h1>
-  <p class="sub">本番前夜、資料を聴きながら少し愁う人のための予習プレイヤー。</p>
+  <div class="head">
+    <img src="app/icon-512.png" width="96" height="96" alt="夜愁 Yoshu アイコン">
+    <div>
+      <div class="kicker">ライブ資料予習プレイヤー</div>
+      <h1>夜愁 Yoshu</h1>
+      <p class="sub">本番前夜、資料を聴きながら少し愁う人のための予習プレイヤー。</p>
+    </div>
+  </div>
 
   <div class="wave" aria-hidden="true" id="wave"></div>
 
