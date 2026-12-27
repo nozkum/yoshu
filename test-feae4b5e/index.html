@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271130 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271209 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271130">
+<meta name="yoshu-dev" content="2612271209">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1885,7 +1885,7 @@ const LICENSE_REVALIDATE_MS=24*60*60*1000;
 const EXTENSION_MS=30*24*60*60*1000;
 const EXTENSION_MAX_GRANTED_MS=60*24*60*60*1000; // 積み上げ上限60日
 const IS_LOCAL_DEV=location.protocol==="file:"||["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-let licenseState={key:"",activationId:"",benefitId:"",lastValidatedAt:0,invalid:false,trialStartedAt:0,trialEndsAt:0,devPlan:"paid",keyExpiresAt:0,extensionEndsAt:0,extensionGrantedMs:0,usedExtensionKeyHashes:[]};
+let licenseState={key:"",activationId:"",benefitId:"",lastValidatedAt:0,invalid:false,trialStartedAt:0,trialEndsAt:0,devPlan:"paid",keyExpiresAt:0,extensionEndsAt:0,extensionGrantedMs:0,usedExtensionKeyHashes:[],pendingActivation:null};
 try{
   const raw=localStorage.getItem(LICENSE_STORE_KEY);
   if(raw) licenseState=Object.assign(licenseState,JSON.parse(raw));
@@ -2109,8 +2109,22 @@ async function activateLicense(){
   const btn=$("activateLicenseBtn");
   btn.disabled=true; setStatus(txt(452));
   const oldKey=licenseState.key, oldActivationId=licenseState.activationId;
+  let newActivationId=""; // 今回新規に作った分だけ、失敗時に解除して5台枠を消費しない
+  const deactivate=async(k,id)=>{
+    try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
+      key:k,organization_id:LICENSE_CONFIG.organizationId,activation_id:id}); return true; }
+    catch(e){ return false; }
+  };
   try{
+    // 前回、検証失敗後の解除にも失敗した分が残っていれば、同じキーは再利用し、別キーは先に解除を試みる
+    const pending=licenseState.pendingActivation;
     let activationId=(oldKey===key)?oldActivationId:"";
+    if(pending&&pending.activationId){
+      if(pending.key===key&&!activationId){ activationId=pending.activationId; newActivationId=activationId; }
+      else if(await deactivate(pending.key,pending.activationId)){
+        licenseState.pendingActivation=null; saveLicenseState();
+      }
+    }
     if(!activationId){
       const label=activationLabel();
       const activation=await polarRequest("/v1/customer-portal/license-keys/activate",{
@@ -2119,13 +2133,14 @@ async function activateLicense(){
       activationId=activation&&activation.id;
       const benefitId=activation&&activation.license_key&&activation.license_key.benefit_id;
       if(!activationId) throw new Error(txt(453));
+      newActivationId=activationId;
       if(benefitId&&![...LICENSE_CONFIG.benefitIds].filter(Boolean).includes(benefitId)){
-        try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
-          key,organization_id:LICENSE_CONFIG.organizationId,activation_id:activationId}); }catch(e){}
+        if(await deactivate(key,activationId)){ newActivationId=""; }
         throw new Error(txt(454));
       }
     }
     const validated=await validateLicenseKey(key,activationId);
+    if(licenseState.pendingActivation){ licenseState.pendingActivation=null; }
     licenseState.benefitId=validated.benefitId;
     licenseState.keyExpiresAt=validated.result&&validated.result.expires_at?Date.parse(validated.result.expires_at)||0:0;
     if(oldKey&&oldActivationId&&(oldKey!==key||oldActivationId!==activationId)){
@@ -2140,6 +2155,16 @@ async function activateLicense(){
     setStatus(licenseState.keyExpiresAt?txt(455,fmtDateTime(licenseState.keyExpiresAt)):txt(456));
     return true;
   }catch(e){
+    // 新規アクティベーション後の失敗は解除して枠を戻す。解除も失敗したら記録して次回再利用／再解除する
+    if(newActivationId){
+      if(await deactivate(key,newActivationId)){
+        if(licenseState.pendingActivation&&licenseState.pendingActivation.activationId===newActivationId)
+          licenseState.pendingActivation=null;
+      }else{
+        licenseState.pendingActivation={key,activationId:newActivationId};
+      }
+      saveLicenseState();
+    }
     if(e&&e.status===403) setStatus(txt(457));
     else if(e&&e.status===404) setStatus(txt(458));
     else setStatus(txt(459,e&&e.message?e.message:e));
@@ -2654,21 +2679,32 @@ async function migrateLegacyStorage(){
   let done=false;
   try{ done=localStorage.getItem("yoshu-storage-migrated-v2")==="1"; }catch(e){}
   if(done) return;
-  let migrated=0;
+  let migrated=0, incomplete=false;
   // 旧OPFSライブラリ（セットリストごとのフォルダ＋meta.json）を新モデルへ移す。旧データは消さない。
+  // 一部でも失敗したら完了フラグを立てず、次回起動で再試行する（音源ID・セットリストIDは決定的で再実行しても重複しない）。
   if(opfsAvailable()){
     try{
       const lib=await opfsDir("yoshu-library",false);
       for await(const handle of lib.values()){
         if(handle.kind!=="directory") continue;
         let old=null;
-        try{ old=JSON.parse(await (await (await handle.getFileHandle("meta.json")).getFile()).text()); }catch(e){ continue; }
+        try{
+          const metaFile=await (await handle.getFileHandle("meta.json")).getFile();
+          old=JSON.parse(await metaFile.text());
+        }catch(e){
+          if(e&&e.name==="NotFoundError") continue; // セットリストでないフォルダ
+          incomplete=true; console.warn("legacy meta migration failed",handle.name,e); continue;
+        }
         const id=old.id||handle.name;
-        const existing=await setlistMetaGet(id).catch(()=>null);
+        let existing=null;
+        try{ existing=await setlistMetaGet(id); }
+        catch(e){
+          if(!(e&&e.name==="NotFoundError")){ incomplete=true; console.warn("legacy meta read failed",id,e); continue; }
+        }
         if(existing) continue;
         const settings=old.settings||{};
         const savedTracks=Object.values(settings.tracks||{});
-        const trackDatas=[];
+        const trackDatas=[]; let setlistFailed=false;
         for(let i=0;i<(old.files||[]).length;i++){
           const f=old.files[i];
           try{
@@ -2681,41 +2717,54 @@ async function migrateLegacyStorage(){
               type:f.type||blob.type||"",size:blob.size,originalName:f.name,originalSize:f.size||blob.size,
               duration:sv.duration||0,sourceKind:"direct",
               settings:settingsFromSaved(sv,sv.duration||0)});
-          }catch(e){ console.warn("legacy audio migration failed",f.name,e); }
+          }catch(e){ setlistFailed=true; console.warn("legacy audio migration failed",f.name,e); }
         }
-        await setlistMetaPut({id,name:old.name||settings.setlistName||"",
-          createdAt:old.createdAt||Date.now(),updatedAt:old.updatedAt||Date.now(),
-          setlistLoopMode:settings.setlistLoopMode||"off",
-          autoPlayNext:settings.autoPlayNext!==false,tracks:trackDatas});
-        migrated++;
+        if(setlistFailed){ incomplete=true; continue; } // 欠けたセットリストを保存せず次回再試行
+        try{
+          await setlistMetaPut({id,name:old.name||settings.setlistName||"",
+            createdAt:old.createdAt||Date.now(),updatedAt:old.updatedAt||Date.now(),
+            setlistLoopMode:settings.setlistLoopMode||"off",
+            autoPlayNext:settings.autoPlayNext!==false,tracks:trackDatas});
+          migrated++;
+        }catch(e){ incomplete=true; console.warn("legacy setlist migration failed",id,e); }
       }
-    }catch(e){ /* 旧ライブラリなし */ }
+    }catch(e){
+      if(!(e&&e.name==="NotFoundError")){ incomplete=true; console.warn("legacy OPFS migration failed",e); }
+      /* NotFoundError は旧ライブラリなし */
+    }
   }
   // 旧IndexedDBのコピー音源だけがある場合は、保存済み順序から1セットリストを作る。
   if(!migrated&&idbAvailable()&&Array.isArray(saved.order)&&saved.order.length){
     try{
-      const copies=new Map();
-      for(const [key,rec] of await idbEntries("files"))
-        if(rec&&rec.blob) copies.set(String(key),rec);
-      const trackDatas=[];
-      for(const key of saved.order){
-        const rec=copies.get(key), sv=saved.tracks[key]||{};
-        if(!rec) continue;
-        const audioId=newStorageId("audio-");
-        await audioPut(audioId,rec.blob,{type:rec.type||rec.blob.type||""});
-        trackDatas.push({audioId,name:rec.name||sv.name||"audio",storedName:rec.name||sv.name||"audio",
-          type:rec.type||rec.blob.type||"",size:rec.blob.size,originalName:rec.name||sv.name||"audio",
-          originalSize:sv.size||rec.blob.size,duration:sv.duration||0,sourceKind:"direct",
-          settings:settingsFromSaved(sv,sv.duration||0)});
+      const legacyId="legacy-idb";
+      const existing=await setlistMetaGet(legacyId).catch(()=>null);
+      if(!existing){
+        const copies=new Map();
+        for(const [key,rec] of await idbEntries("files"))
+          if(rec&&rec.blob) copies.set(String(key),rec);
+        const trackDatas=[];
+        for(let i=0;i<saved.order.length;i++){
+          const key=saved.order[i];
+          const rec=copies.get(key), sv=saved.tracks[key]||{};
+          if(!rec) continue; // コピー自体がない曲は再試行しても戻らないので、ある分で作る
+          const audioId="legacy-idb-audio-"+i;
+          if(!(await audioInfo(audioId))) await audioPut(audioId,rec.blob,{type:rec.type||rec.blob.type||""});
+          trackDatas.push({audioId,name:rec.name||sv.name||"audio",storedName:rec.name||sv.name||"audio",
+            type:rec.type||rec.blob.type||"",size:rec.blob.size,originalName:rec.name||sv.name||"audio",
+            originalSize:sv.size||rec.blob.size,duration:sv.duration||0,sourceKind:"direct",
+            settings:settingsFromSaved(sv,sv.duration||0)});
+        }
+        if(trackDatas.length){
+          await setlistMetaPut({id:legacyId,name:saved.setlistName||"",
+            createdAt:Date.now(),updatedAt:Date.now(),setlistLoopMode,autoPlayNext,tracks:trackDatas});
+          migrated++;
+        }
       }
-      if(trackDatas.length){
-        await setlistMetaPut({id:newStorageId("lib-"),name:saved.setlistName||"",
-          createdAt:Date.now(),updatedAt:Date.now(),setlistLoopMode,autoPlayNext,tracks:trackDatas});
-        migrated++;
-      }
-    }catch(e){ console.warn("legacy IndexedDB migration failed",e); }
+    }catch(e){ incomplete=true; console.warn("legacy IndexedDB migration failed",e); }
   }
-  try{ localStorage.setItem("yoshu-storage-migrated-v2","1"); }catch(e){}
+  if(!incomplete){
+    try{ localStorage.setItem("yoshu-storage-migrated-v2","1"); }catch(e){}
+  }
 }
 
 /* ---------- 取り込み失敗一覧 ---------- */
@@ -4761,6 +4810,7 @@ async function newSetlist(){
   if(tracks.length||currentLibraryId){
     const res=await saveCurrentSetlist({auto:true,prompt:true});
     if(res&&res.blocked){ setStatus(txt(159)); return false; }
+    if(!res||res.ok===false){ if(!confirm(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162))) return false; }
   }
   await listLibraryEntries();
   if(!hasPaidAccess()&&libraryEntries.length>FREE_SAVED_SETLIST_LIMIT){
@@ -4775,7 +4825,7 @@ async function newSetlist(){
   const res=await saveCurrentSetlist({auto:true,prompt:false,createEmpty:true});
   persist(); renderTrackList(); refreshPlayer(); updateSavedNote(); renderSetlistDropdown();
   closeSetlistDropdown();
-  setStatus(txt(34));
+  setStatus(res&&res.ok?txt(34):txt(162));
   return !!(res&&res.ok);
 }
 function updateStickyOffsets(){
@@ -5523,11 +5573,11 @@ async function saveCurrentSetlistInner(opts={}){
     id=newStorageId("lib-");
   }
   librarySaving=true;
-  const failed=[]; const failedIds=new Set();
+  const failed=[];
   try{
     persist();
     for(const tr of tracks){
-      if(!tr.file){ failed.push(tr.name); failedIds.add(tr.id); tr.saveError=txt(66); continue; }
+      if(!tr.file){ failed.push(tr.name); tr.saveError=txt(66); continue; }
       try{
         const info=await audioInfo(tr.key);
         if(!info||info.size!==tr.file.size)
@@ -5535,20 +5585,18 @@ async function saveCurrentSetlistInner(opts={}){
         tr.saveError=null;
       }catch(e){
         console.warn("audio save failed",tr.name,e);
-        tr.saveError=txt(66); failed.push(tr.name); failedIds.add(tr.id);
+        tr.saveError=txt(66); failed.push(tr.name);
       }
     }
     const meta=metaFromCurrent(id,existing?existing.createdAt:Date.now());
-    meta.tracks=meta.tracks.filter((data,i)=>!failedIds.has(tracks[i].id));
+    // 音源保存に失敗した曲もメタに残す（黙って消さない）。再読込時は音源なしとして表示され、失敗は下で必ず知らせる
     await setlistMetaPut(meta);
     setCurrentLibraryId(id);
     savePromptBlockedKey="";
     await listLibraryEntries();
     renderTrackList(); updateSavedNote();
     await gcAudio();
-    if(!opts.auto){
-      setStatus(failed.length?txt(160,failed[0]):txt(161,displaySetlistName(meta)));
-    }
+    if(!opts.auto) setStatus(failed.length?txt(160,failed[0]):txt(161,displaySetlistName(meta)));
     return {ok:failed.length===0,failed,id,meta};
   }catch(e){
     console.warn("setlist save failed",e);
@@ -5579,6 +5627,7 @@ async function openLibrarySetlist(id,opts={}){
   if(!opts.skipSaveCurrent&&(tracks.length||currentLibraryId)){
     const savedRes=await saveCurrentSetlist({auto:true,prompt:true});
     if(savedRes&&savedRes.blocked){ setStatus(txt(159)); return false; }
+    if(!savedRes||savedRes.ok===false){ if(!confirm(savedRes&&savedRes.failed&&savedRes.failed.length?txt(160,savedRes.failed[0]):txt(162))) return false; }
   }
   clearTimeout(librarySaveTimer);
   for(let i=0;i<40&&librarySaving;i++) await new Promise(r=>setTimeout(r,50));
@@ -5707,7 +5756,7 @@ async function backupAllSetlists(){
   if(tracks.length||currentLibraryId||($("setlistName")&&$("setlistName").value.trim())){
     const res=await saveCurrentSetlist({auto:true,prompt:true});
     if(res&&res.blocked){ setStatus(txt(159)); return false; }
-    if(!res||res.ok===false){ setStatus(txt(144)); return false; } // 保存できていない内容をBackupから漏らさない
+    if(!res||res.ok===false){ setStatus(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(144)); return false; } // 保存できていない内容をBackupから漏らさない
   }
   await listLibraryEntries();
   if(!libraryEntries.length){ setStatus(txt(158)); return false; }
@@ -5829,6 +5878,7 @@ async function importManifestZipInner(manifest,entries){
   if(tracks.length||currentLibraryId){
     const res=await saveCurrentSetlist({auto:true,prompt:true});
     if(res&&res.blocked){ setStatus(txt(165)); return false; }
+    if(!res||res.ok===false){ if(!confirm(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162))) return false; }
   }
   await listLibraryEntries();
   let selected=manifest.setlists;
@@ -6021,8 +6071,10 @@ function init(){
   setStatus(txt(224));
   $("setlistName").addEventListener("change",async()=>{
     persist();
-    if(tracks.length||$("setlistName").value.trim()||currentLibraryId)
-      await saveCurrentSetlist({auto:true,prompt:true});
+    if(tracks.length||$("setlistName").value.trim()||currentLibraryId){
+      const res=await saveCurrentSetlist({auto:true,prompt:true});
+      if(res&&res.failed&&res.failed.length) setStatus(txt(160,res.failed[0]));
+    }
     renderSetlistDropdown();
   });
   $("languageSel").addEventListener("change",e=>setLanguagePref(e.target.value));
@@ -6565,7 +6617,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   makeZipBlob,readZipEntries,importLibraryFiles,importZipFile,importManifestZip,openLibrarySetlist,listLibraryEntries,trackKey,findSaved,createSection,setMarkerTime,setMarkerEnd,
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportCurrentSetlist,backupAllSetlists,buildZipForSetlists,stepTrack,jumpMarker,playTrackById,saveCurrentSetlist,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
-  deleteLibrarySetlist,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
+  deleteLibrarySetlist,migrateLegacyStorage,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
   get bufferCacheSize(){return bufferCache.size;},
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},
   finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,addPoint,
