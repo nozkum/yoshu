@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271916 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271919 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271916">
+<meta name="yoshu-dev" content="2612271919">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -863,8 +863,14 @@ dialog .dialogText{white-space:pre-line}
   </section>
   <section class="panel" id="settingsPanel" data-i18n-aria="407" aria-label="その他">
     <div id="settingsCloseRow"><strong data-i18n="408">その他</strong><span class="small" id="settingsStorageUsage"></span><button type="button" id="settingsCloseBtn" data-i18n="409">閉じる</button></div>
-    <div id="backupRow"><button type="button" id="backupBtn" data-i18n="56">Backup</button><p class="small" id="settingsBackupNotice" data-i18n="511"></p></div>
-    <div id="languageRow"><label for="languageSel">言語 / Language</label><select id="languageSel"><option value="auto">自動 / Auto</option><option value="ja">日本語</option><option value="en">English</option></select></div>
+    <details class="fold" id="backupBox" open>
+      <summary data-i18n="56">Backup</summary>
+      <div id="backupRow"><button type="button" id="backupBtn" data-i18n="56">Backup</button><p class="small" id="settingsBackupNotice" data-i18n="511"></p></div>
+    </details>
+    <details class="fold" id="languageBox" open>
+      <summary>言語 / Language</summary>
+      <div id="languageRow"><select id="languageSel" aria-label="言語 / Language"><option value="auto">自動 / Auto</option><option value="ja">日本語</option><option value="en">English</option></select></div>
+    </details>
     <details class="fold" id="licenseBox" open>
       <summary data-i18n="414">Pro・ライセンス</summary>
       <p class="small" id="licenseStatus"></p>
