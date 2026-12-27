@@ -19,9 +19,6 @@
   .head img{width:96px;height:96px;border-radius:20px;flex:none}
   .sub{color:var(--muted);font-size:18px;margin:0}
   .hero{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px;margin:0 0 28px}
-  .wave{display:flex;align-items:center;gap:3px;height:84px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;margin:0 0 36px;overflow:hidden}
-  .wave i{flex:1;background:#5b7ea6;border-radius:2px;min-width:2px}
-  .wave i.hot{background:#e05545}
   h2{font-size:22px;margin:40px 0 10px}
   p,li{color:#dcdce2}
   ul{padding-left:1.3em}
@@ -48,7 +45,6 @@
 
   <img class="hero" src="yoshu-note-thumbnail-pro.png" width="1280" height="670" alt="夜愁 Yoshu「入れる。合わせる。繰り返す。」ピッチ・再生速度・セクションを曲ごとに保存">
 
-  <div class="wave" aria-hidden="true" id="wave"></div>
 
   <p>夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。前回の続きから予習できます。インストールは不要で、Mac・iPhone・iPadのブラウザで使えます。音源はアップロードされません。あなたの端末の中だけで再生されます。</p>
 
@@ -93,11 +89,6 @@
     <p>ブラウザの仕様により、保存データが消えることがあります。消えるとセットリストは元に戻せません。大事なセットリストは書き出し保存をお願いします。</p>
   </footer>
 </main>
-<script>
-  const wave=document.getElementById('wave');
-  const heights=[22,38,55,42,68,80,60,45,72,88,64,50,38,58,76,92,70,52,40,62,84,66,48,34,56,74,90,68,54,42,60,78,58,44,70,86,62,46,36,52,72,82,64,50,40,58,76,66,48,38,56,70,60,44,34,50,68,80,62,46];
-  heights.forEach((h,i)=>{const bar=document.createElement('i');bar.style.height=h+'%';if(i%9===0)bar.className='hot';wave.appendChild(bar);});
-</script>
 <script>
   // 利用状況の集計（GoatCounter）。アプリ内でオフにした場合はこのページでも送らない。
   (function(){
