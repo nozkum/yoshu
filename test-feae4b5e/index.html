@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271727 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271814 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271727">
+<meta name="yoshu-dev" content="2612271814">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4214,6 +4214,10 @@ async function pickReplaceTrackFile(trackId){
 /* ---------- セットリスト表示 ---------- */
 let dragTrackId=null;
 const lastTrackTapAt=new Map();
+function scrollSelectedTrackIntoView(){
+  const li=document.querySelector("#trackList li.selected");
+  if(li) li.scrollIntoView({block:"nearest"});
+}
 function renderTrackList(){
   const ol=$("trackList"); if(!ol) return; ol.innerHTML="";
   tracks.forEach((tr,i)=>{
@@ -4434,7 +4438,7 @@ async function selectTrackInner(id,autoplay,opts={}){
   wantPlaying=!!autoplay;
   selectedId=id; selectedMarkerId=null; waveView=null; resetWaveFollow(); loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
-  renderTrackList(); refreshPlayer();
+  renderTrackList(); scrollSelectedTrackIntoView(); refreshPlayer();
   if(t.error){ updatePlayButton(); setStatus(txt(94,t.name)); return; }
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
@@ -4580,6 +4584,21 @@ function seekTo(sec,keepLoopState,opts){
   drawWave(); updateTimeLabel();
 }
 let lastEnginePos=0, loopJumping=false, loopCurrentId=null; // 複数ループで今再生中のセクション（重なりでも取り違えない）
+let lastFollowSectionId=null;
+function followSectionListToPosition(markers,pos,t){
+  // 選択は変えず、SPLの位置にあるセクションが見える位置へ寄せるだけ（Ollama案）
+  const m=markers.find(m=>m.time<=pos&&pos<markerEnd(t,m));
+  if(!m||m.id===lastFollowSectionId) return;
+  lastFollowSectionId=m.id;
+  const li=document.querySelector(`#markerList li[data-marker-id="${m.id}"]`);
+  const col=document.querySelector(".sectionListCol");
+  if(li&&col){
+    const r=li.getBoundingClientRect(), cr=col.getBoundingClientRect();
+    if(getComputedStyle(col).overflowY==="visible"){ li.scrollIntoView({block:"nearest"}); }
+    else if(r.top<cr.top) col.scrollTop-=cr.top-r.top;
+    else if(r.bottom>cr.bottom) col.scrollTop+=r.bottom-cr.bottom;
+  }
+}
 function onEnginePosition(pos){
   if(trackSwitchInProgress) return; // 移動先が準備できるまでは今の曲の位置で上書きしない
   if(!wantPlaying) return; // 一時停止中は位置を固定する（0:00へ戻らない）
@@ -4601,6 +4620,7 @@ function onEnginePosition(pos){
     const now=Date.now();
     if(now-lastPosSave>1500){ lastPosSave=now; t.settings.position=pos; persist({positionOnly:true}); }
   }
+  if(t) followSectionListToPosition(sortedMarkers(t),pos,t);
   followWaveToSpl(); scheduleDrawWave(); updateTimeLabel();
 }
 function onEngineEnded(){
@@ -5061,6 +5081,7 @@ function renderMarkers(){
   const held=loopIsHeld(t);
   ms.forEach((m,i)=>{
     const li=document.createElement("li");
+    li.dataset.markerId=m.id;
     if(lr&&lr.id===m.id) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
     li.title=txt(isIOSDevice()?332:331);
@@ -6814,7 +6835,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   parseTimeInput,fmtTimeInput,addFiles,addEntries,processAudioFile,shouldConvertAudio,convertBufferToOpus,opusEncoderSupported,
   renderEngineOffline,toggleSectionLoop,undoMarkers,waveZoomBy,seekTo,loopSegments,loopIdsOf,
   get saved(){return saved;},get storageBackend(){return storageBackend;},initStorage,
-  newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,normalizeMarkers,renderMarkers,renderTrackList,drawWave,onEngineEnded,onEnginePosition,addManualMarker,selectTrack,markerEnd,
+  newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,normalizeMarkers,renderMarkers,renderTrackList,drawWave,onEngineEnded,onEnginePosition,followSectionListToPosition,sortedMarkers,get lastFollowSectionId(){return lastFollowSectionId;},addManualMarker,selectTrack,markerEnd,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
   startTrial,campaignActive,campaignEndsAt,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
