@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271350 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271424 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271350">
+<meta name="yoshu-dev" content="2612271424">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -3609,6 +3609,11 @@ function showEngineNotice(){
   else el.style.display="none";
 }
 
+function audioOutputLatency(ctx){ // 実際に耳へ届くまでの遅れ。表示位置はこれだけ戻して音と合わせる
+  const v=(ctx&&isFinite(ctx.outputLatency)&&ctx.outputLatency>0)?ctx.outputLatency
+    :(ctx&&isFinite(ctx.baseLatency)?ctx.baseLatency:0);
+  return Math.min(2,Math.max(0,v||0));
+}
 class FallbackEngine{ // 素通し経路（BufferSource直接再生）。ピッチ・速度無変更時はこれを使い、Bungeeの先読み遅延を避ける。AudioWorklet不可時はスピードのみ
   constructor(ctx){ this.ctx=ctx; this.buffer=null; this.source=null; this.pos=0; this.playing=false;
     this.speed=1; this.loopStart=null; this.loopEnd=null; this.startedAt=0; this.startOffset=0; this.onPosition=null; this.onEnded=null; this.timer=null; }
@@ -3624,10 +3629,21 @@ class FallbackEngine{ // 素通し経路（BufferSource直接再生）。ピッ�
     src.start(0,this.pos); this.source=src; this.playing=true;
     this.timer=setInterval(()=>{ this.pos=this.currentPos(); if(this.onPosition)this.onPosition(this.pos); },50);
   }
-  currentPos(){ if(!this.playing) return this.pos;
+  scheduledPos(){ // 出力へ送り出した位置（耳へ届くのは出力遅延の後）
     let p=this.startOffset+(this.ctx.currentTime-this.startedAt)*this.speed;
-    if(this.loopEnd!==null && p>=this.loopEnd){ const len=this.loopEnd-this.loopStart; p=this.loopStart+((p-this.loopStart)%len); }
+    if(this.loopEnd!==null && this.startOffset<this.loopEnd && p>=this.loopEnd){
+      const len=this.loopEnd-this.loopStart; p=this.loopStart+((p-this.loopStart)%len); }
     return p; }
+  currentPos(){ if(!this.playing) return this.pos;
+    // 表示・保存位置は「今聞こえている位置」。出力遅延分だけ戻す
+    // （戻さないとループの戻りが画面だけ先に起き、音が遅れて戻るように感じる）
+    const sched=this.scheduledPos();
+    let p=sched-audioOutputLatency(this.ctx)*this.speed;
+    const unfolded=this.startOffset+(this.ctx.currentTime-this.startedAt)*this.speed;
+    if(this.loopEnd!==null && p<this.loopStart && unfolded>=this.loopEnd){
+      // 折り返し直後は遅延分だけ終端側の位置として見せる
+      const len=this.loopEnd-this.loopStart; p=this.loopStart+(((p-this.loopStart)%len)+len)%len; }
+    return Math.max(0,p); }
   pause(){ this.pos=this.currentPos(); this.playing=false; this.stopSource(); if(this.onPosition)this.onPosition(this.pos); }
   dispose(){ this.playing=false; this.stopSource(); }
   seek(sec){ const was=this.playing; this.pos=sec; if(was){ this.playing=false; this.play(); } if(this.onPosition)this.onPosition(sec); }
@@ -3635,7 +3651,18 @@ class FallbackEngine{ // 素通し経路（BufferSource直接再生）。ピッ�
     const was=this.playing; if(was)this.pos=this.currentPos(); this.speed=speed; if(was){ this.playing=false; this.play(); } }
   setLoop(start,end){ if(this.loopStart===start&&this.loopEnd===end) return;
     this.loopStart=start; this.loopEnd=end;
-    if(this.playing){ this.pos=this.currentPos(); this.playing=false; this.play(); } }
+    if(this.playing&&this.source){
+      // ループ設定・境界変更は再生中のソースへ直接反映する（作り直すと音が途切れる）。解除は作り直す。
+      // 位置計算のアンカーは今の送出位置へ置き直す。
+      const sched=this.scheduledPos();
+      if(end!==null&&sched<end){
+        this.source.loop=end!==null;
+        if(end!==null){ this.source.loopStart=start; this.source.loopEnd=end; }
+        this.startOffset=sched; this.startedAt=this.ctx.currentTime;
+        return;
+      }
+      this.pos=this.currentPos(); this.playing=false; this.play();
+    } }
 }
 
 /* ---------- ピッチ処理（Bungee固定。保存済みの旧方式値は無視する） ---------- */
@@ -3665,7 +3692,15 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
     this.onPosition=null; this.onEnded=null; this.loadedBuffer=null;
     node.port.onmessage=(e)=>{
       const d=e.data;
-      if(d.type==="position"){ this.pos=d.report.position/ctx.sampleRate; this.playing=d.report.playing;
+      if(d.type==="position"){ this.playing=d.report.playing;
+        // report.positionは「次に出力へ送る位置」。聞こえる位置へ戻して表示と音を合わせる
+        let p=d.report.position/ctx.sampleRate;
+        if(this.playing) p-=audioOutputLatency(ctx)*this.speed;
+        if(this.loopEnd!==null&&this.loopStart!==null&&p<this.loopStart
+           &&d.report.position/ctx.sampleRate>=this.loopStart){
+          const len=this.loopEnd-this.loopStart;
+          if(len>0) p=this.loopStart+(((p-this.loopStart)%len)+len)%len; }
+        this.pos=Math.max(0,p);
         if(this.onPosition)this.onPosition(this.pos); }
       else if(d.type==="ended"){ this.playing=false; this.pos=this.duration; if(this.onEnded)this.onEnded(); }
       else if(d.type==="error") console.warn("Bungee error",d.message);
@@ -3768,7 +3803,7 @@ function unlockAudioSync(){
     if(!audioCtx){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC) return null;
-      audioCtx=new AC();
+      try{ audioCtx=new AC({latencyHint:"interactive"}); }catch(e){ audioCtx=new AC(); }
       const ctxRef=audioCtx;
       ctxRef.addEventListener("statechange",()=>{
         if(ctxRef!==audioCtx) return;
@@ -3941,7 +3976,8 @@ async function ensureEngine(){
   if(enginePromise) return enginePromise;
   enginePromise=(async()=>{
     if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
-    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(!audioCtx){ const AC2=window.AudioContext||window.webkitAudioContext;
+      try{ audioCtx=new AC2({latencyHint:"interactive"}); }catch(e){ audioCtx=new AC2(); } }
     if(audioCtx.audioWorklet){
       const ctxAtStart=audioCtx;
       try{
@@ -6696,6 +6732,11 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
   startTrial,campaignActive,campaignEndsAt,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
+  get audioLatency(){return audioCtx?{output:audioCtx.outputLatency||0,base:audioCtx.baseLatency||0,used:audioOutputLatency(audioCtx)}:null;},
+  get engineLoopState(){return engine?{route:engine.route,loopStart:engine.loopStart,loopEnd:engine.loopEnd,
+    sourceLoop:!!(engine.direct&&engine.direct.source&&engine.direct.source.loop),
+    sourceLoopStart:engine.direct&&engine.direct.source?engine.direct.source.loopStart:null,
+    sourceLoopEnd:engine.direct&&engine.direct.source?engine.direct.source.loopEnd:null}:null;},
   setReportConfigForTest(cfg){ Object.assign(REPORT_CONFIG,cfg||{}); },
   setDevPlanForTest(plan){ licenseState.devPlan=plan==="free"?"free":"paid"; saveLicenseState(); renderLicense(); },
   setLicenseConfigForTest(cfg){ Object.assign(LICENSE_CONFIG,cfg||{}); renderLicense(); },
