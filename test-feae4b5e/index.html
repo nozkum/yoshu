@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271209 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271341 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271209">
+<meta name="yoshu-dev" content="2612271341">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -2312,7 +2312,7 @@ function sendReport(){
   return true;
 }
 function trackKey(name,size){ return name+"|"+size; } // 旧テスト互換の識別子。保存キーはaudioId
-function persist(){
+function persist(opts){
   saved.tracks={};
   for(const tr of tracks){
     saved.tracks[tr.key]=Object.assign({
@@ -2331,7 +2331,9 @@ function persist(){
     try{ localStorage.setItem(STORE_KEY,JSON.stringify(saved)); }
     catch(e){ storageOK=false; showEngineNotice(); }
   }
-  if(typeof scheduleLibrarySave==="function") scheduleLibrarySave();
+  if(opts&&opts.skipSchedule){ /* 保存処理の中から呼ぶときは次の保存を予約しない（無限に保存が繰り返すため） */ }
+  else if(opts&&opts.positionOnly){ if(typeof schedulePositionSave==="function") schedulePositionSave(); }
+  else if(typeof scheduleLibrarySave==="function") scheduleLibrarySave();
 }
 function findSaved(name,size,duration){
   const pools=[saved.tracks||{},typeof legacySavedSnapshot!=="undefined"?legacySavedSnapshot:{}];
@@ -3743,7 +3745,7 @@ window.addEventListener("pagehide",(e)=>{
   playGeneration++; wantPlaying=false;
   stopSilentAudio();
   try{ if(engine) engine.pause(); }catch(err){}
-  const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
+  const t=selected(); if(t){ t.settings.position=currentPos; persist({positionOnly:true}); }
   try{
     if(audioCtx){
       if(e.persisted){ if(audioCtx.suspend) audioCtx.suspend().catch(()=>{}); }
@@ -3993,11 +3995,16 @@ async function ensureTrackBuffer(t){
     if(t.id===selectedId) drawWave();
   }
 }
+let preloadTimer=null;
 function preloadNextTrack(){
-  const i=tracks.findIndex(t=>t.id===selectedId);
-  if(i<0) return;
-  const nxt=tracks.slice(i+1).find(t=>!t.error&&!t.loading);
-  if(nxt&&!nxt.buffer) ensureTrackBuffer(nxt).catch(()=>{});
+  // 再生・seek直後のデコード競合を避け、少し置いてから次曲を読む
+  clearTimeout(preloadTimer);
+  preloadTimer=setTimeout(()=>{
+    const i=tracks.findIndex(t=>t.id===selectedId);
+    if(i<0) return;
+    const nxt=tracks.slice(i+1).find(t=>!t.error&&!t.loading);
+    if(nxt&&!nxt.buffer) ensureTrackBuffer(nxt).catch(()=>{});
+  },1000);
 }
 async function loadSelectedIntoEngine(){
   const t=selected(); if(!t||t.error) return false;
@@ -4059,6 +4066,7 @@ async function addEntries(entryList,opts={}){
         });
         if(processed.isVideo) videoCount++;
         if(replaceTrack){
+          libraryGcNeeded=true;
           releaseTrackBuffer(replaceTrack);
           if(engineLoadedTrackId===replaceTrack.id) engineLoadedTrackId=null;
           Object.assign(replaceTrack,{
@@ -4233,6 +4241,7 @@ function deleteTrack(id,opts={}){
   releaseTrackBuffer(tr);
   if(engineLoadedTrackId===id) engineLoadedTrackId=null;
   tracks.splice(i,1);
+  libraryGcNeeded=true; // 消えた曲の音源は次の保存でGCする
   if(wasSelected) selectedId=null;
   persist(); renderTrackList();
   if(wasSelected){
@@ -4397,10 +4406,14 @@ async function play(fromAutoplay){
   startSilentAudio(); // ジェスチャ内で無音audioも開始する（ロック画面コントロール用）
   wantPlaying=true;
   const gen=++playGeneration;
-  if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
+  // 割り込み（interrupted）のときだけ復帰を待つ。単なるsuspendedはresumeを投げたまま
+  // 先へ進む（iPadでresume完了待ちが再生開始のラグになるため。戻らなければ下の見張りが作り直す）
+  if(audioCtx&&audioCtx.state==="interrupted") await recoverAudio(false);
   if(gen!==playGeneration||!wantPlaying) return; // 待っている間に止められたら再生しない
-  try{ if(!await loadSelectedIntoEngine()) return; }
-  catch(e){ setStatus(txt(95,t.name)); return; }
+  if(!(engine&&engineLoadedTrackId===t.id)){
+    try{ if(!await loadSelectedIntoEngine()) return; }
+    catch(e){ setStatus(txt(95,t.name)); return; }
+  }
   if(gen!==playGeneration||!wantPlaying) return;
   if(currentPos>=t.duration-0.05){ currentPos=0; engine.seek(0); }
   else if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
@@ -4408,8 +4421,8 @@ async function play(fromAutoplay){
   if(!fromAutoplay){ sectionLoopSuppressed=false; loopApplySuspended=false; resumeWaveFollow(); }
   else updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
-  preloadNextTrack();
   engine.play();
+  preloadNextTrack(); // 次曲デコードは再生開始の後（開始を邪魔しない）
   analyticsFirst("play","yoshu-first-play");
   requestWakeLock();
   updatePlayButton();
@@ -4429,10 +4442,10 @@ function pause(){
   stopSilentAudio();
     releaseWakeLock();
   if(engine) engine.pause();
-  const t=selected(); if(t){ t.settings.position=currentPos; persist(); }
+  const t=selected(); if(t){ t.settings.position=currentPos; persist({positionOnly:true}); }
   updatePlayButton(); updateMediaSession();
-  // エンジン側で止まらなくても確実に無音にする。再生時はunlockAudioSync/recoverAudioがresumeする
-  try{ if(audioCtx&&audioCtx.state==="running") audioCtx.suspend().catch(()=>{}); }catch(e){}
+  // AudioContextは止めない。止めると次の再生でiPadのresume待ちがラグになる。
+  // 無音はエンジン側pause（Bungeeは0出力、Fallbackはsource停止）で担保する
 }
 function togglePlay(){
   // 割り込みで止まっているのに playing のままなら、停止ではなく復帰再生にする
@@ -4448,9 +4461,9 @@ function seekTo(sec,keepLoopState,opts){
   lastEnginePos=currentPos;
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
   if(engine) engine.seek(currentPos);
-  t.settings.position=currentPos; persist();
+  t.settings.position=currentPos; persist({positionOnly:true});
   resumeWaveFollow(); followWaveToSpl();
-  drawWave(); updateTimeLabel(); updateMediaSession();
+  drawWave(); updateTimeLabel();
 }
 let lastEnginePos=0, loopJumping=false, loopCurrentId=null; // 複数ループで今再生中のセクション（重なりでも取り違えない）
 function onEnginePosition(pos){
@@ -4471,9 +4484,9 @@ function onEnginePosition(pos){
   const t=selected();
   if(t){
     const now=Date.now();
-    if(now-lastPosSave>1500){ lastPosSave=now; t.settings.position=pos; persist(); }
+    if(now-lastPosSave>1500){ lastPosSave=now; t.settings.position=pos; persist({positionOnly:true}); }
   }
-  followWaveToSpl(); drawWave(); updateTimeLabel();
+  followWaveToSpl(); scheduleDrawWave(); updateTimeLabel();
 }
 function onEngineEnded(){
   const t=selected();
@@ -4481,7 +4494,7 @@ function onEngineEnded(){
   releaseWakeLock();
   // セクションループ範囲外で曲終わりまで来たら、セクションへは戻らない。
   // 止まる／次曲／その曲の頭は、セットリスト側ループスイッチに従う。
-  if(t){ t.settings.position=0; currentPos=0; persist(); }
+  if(t){ t.settings.position=0; currentPos=0; persist({positionOnly:true}); }
   updatePlayButton(); drawWave(); updateTimeLabel();
   if(!autoPlayNext){ stopSilentAudio(); updateMediaSession();
     setStatus(txt(203)); return; }
@@ -4596,7 +4609,15 @@ function deleteMarkerById(id){
   persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
   setStatus(txt(240,m.name));
 }
+let drawWaveQueued=false,lastDrawWaveAt=0;
+function scheduleDrawWave(){ // 位置通知（約47回/秒）ごとの全描画を間引く
+  if(drawWaveQueued) return;
+  const wait=Math.max(0,40-(Date.now()-lastDrawWaveAt));
+  drawWaveQueued=true;
+  setTimeout(()=>{ drawWaveQueued=false; requestAnimationFrame(()=>drawWave()); },wait);
+}
 function drawWave(){
+  lastDrawWaveAt=Date.now();
   const canvas=$("wave"), t=selected();
   const dpr=window.devicePixelRatio||1;
   const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -4632,13 +4653,14 @@ function drawWave(){
     ctx.fillStyle=styles.getPropertyValue("--loop-bg");
   }
   const peaks=t.peaks, mid=h/2, playedX=X(currentPos);
+  const wavePlayedColor=styles.getPropertyValue("--wave-played"), waveColor=styles.getPropertyValue("--wave");
   for(let x=0;x<w;x++){
     const i0=Math.floor((va+x/w*span)/t.duration*peaks.length);
     const i1=Math.max(i0+1,Math.floor((va+(x+1)/w*span)/t.duration*peaks.length));
     let pk=0;
     for(let i=Math.max(0,i0);i<Math.min(peaks.length,i1);i++) if(peaks[i]>pk)pk=peaks[i];
     const bh=Math.max(1,pk*(h-34));
-    ctx.fillStyle=x<=playedX?styles.getPropertyValue("--wave-played"):styles.getPropertyValue("--wave");
+    ctx.fillStyle=x<=playedX?wavePlayedColor:waveColor;
     ctx.fillRect(x,mid-bh/2+8,1,bh);
   }
   // 時間目盛り（SongSplitterと同じ刻み方）
@@ -5573,15 +5595,20 @@ async function saveCurrentSetlistInner(opts={}){
     id=newStorageId("lib-");
   }
   librarySaving=true;
+  clearTimeout(positionSaveTimer);
   const failed=[];
+  const hadSaveError=tracks.some(tr=>tr.saveError);
   try{
-    persist();
+    persist({skipSchedule:true});
     for(const tr of tracks){
       if(!tr.file){ failed.push(tr.name); tr.saveError=txt(66); continue; }
       try{
-        const info=await audioInfo(tr.key);
-        if(!info||info.size!==tr.file.size)
-          await audioPut(tr.key,tr.file,{type:tr.file.type||tr.type||""});
+        if(!(tr._audioSavedKey===tr.key&&tr._audioSavedSize===tr.file.size)){
+          const info=await audioInfo(tr.key);
+          if(!info||info.size!==tr.file.size)
+            await audioPut(tr.key,tr.file,{type:tr.file.type||tr.type||""});
+          tr._audioSavedKey=tr.key; tr._audioSavedSize=tr.file.size;
+        }
         tr.saveError=null;
       }catch(e){
         console.warn("audio save failed",tr.name,e);
@@ -5594,8 +5621,9 @@ async function saveCurrentSetlistInner(opts={}){
     setCurrentLibraryId(id);
     savePromptBlockedKey="";
     await listLibraryEntries();
-    renderTrackList(); updateSavedNote();
-    await gcAudio();
+    if(failed.length||hadSaveError||isNew) renderTrackList();
+    updateSavedNote();
+    if(libraryGcNeeded){ libraryGcNeeded=false; await gcAudio(); }
     if(!opts.auto) setStatus(failed.length?txt(160,failed[0]):txt(161,displaySetlistName(meta)));
     return {ok:failed.length===0,failed,id,meta};
   }catch(e){
@@ -5607,6 +5635,14 @@ async function saveCurrentSetlistInner(opts={}){
   }
 }
 const saveCurrentSetlistToOpfs=saveCurrentSetlist;
+let positionSaveTimer=null, libraryGcNeeded=false;
+function schedulePositionSave(){
+  // 再生位置だけの変更は全保存（音源確認・メタ書き込み・GC）を毎回走らせない。
+  // 位置はlocalStorageへ即時保存済み。ライブラリ側へは操作が止まってからまとめて書く
+  if(!tracks.length&&!currentLibraryId) return;
+  clearTimeout(positionSaveTimer);
+  positionSaveTimer=setTimeout(()=>{ saveCurrentSetlist({auto:true,prompt:false}).catch(()=>{}); },8000);
+}
 function scheduleLibrarySave(){
   if(!tracks.length&&!currentLibraryId&&!($("setlistName")&&$("setlistName").value.trim())) return;
   clearTimeout(librarySaveTimer);
@@ -5656,6 +5692,7 @@ async function openLibrarySetlist(id,opts={}){
         sourceKind:data.sourceKind||"direct",needsConversion:!!data.needsConversion,peaks:null
       },settings);
       tr.key=data.audioId;
+      if(!error){ tr._audioSavedKey=tr.key; tr._audioSavedSize=file.size; }
       tr.error=error;
       tracks.push(tr);
     }
