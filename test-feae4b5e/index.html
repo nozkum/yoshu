@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271723 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271727 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271723">
+<meta name="yoshu-dev" content="2612271727">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -727,7 +727,7 @@ dialog .dialogText{white-space:pre-line}
 #settingsBackupNotice{flex:1;min-width:200px;margin:0}
 .playbackModeLabel{white-space:nowrap;font-size:14px}
 .sectionSplit{grid-template-columns:minmax(0,1fr)!important}
-.sectionListCol #markerPanel{position:static;max-height:none;margin-top:6px}
+.sectionListCol #markerPanel{position:sticky;bottom:0;max-height:none;margin-top:6px;z-index:5;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
 </style>
 </head>
 <body data-tab="setlist">
