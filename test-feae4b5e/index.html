@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271057 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271130 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271057">
+<meta name="yoshu-dev" content="2612271130">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -3542,6 +3542,13 @@ function setProgress(frac){ // nullで隠す
   if(frac===null){ w.style.display="none"; $("progressBar").style.width="0"; }
   else{ w.style.display="block"; $("progressBar").style.width=Math.round(clamp(frac,0,1)*100)+"%"; }
 }
+let selectPromise=null, selectPromiseId=null; // 進行中の曲選択・読み込み
+async function withLoadProgress(promise){ // 読み込み中はプログレスバーを出し、完了後に次へ進む
+  let frac=0.1; setProgress(frac);
+  const iv=setInterval(()=>{ frac=Math.min(0.9,frac+0.08); setProgress(frac); },150);
+  try{ return await promise; }
+  finally{ clearInterval(iv); setProgress(null); }
+}
 function showEngineNotice(){
   const notes=[];
   if(engineKind==="fallback") notes.push(txt(location.protocol==="file:"?284:285));
@@ -4267,7 +4274,14 @@ function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まる�
   zoomWave(a-pad,b+pad);
 }
 async function selectTrack(id,autoplay,opts={}){
+  const p=selectTrackInner(id,autoplay,opts);
+  selectPromise=p; selectPromiseId=id;
+  try{ await p; }
+  finally{ if(selectPromise===p){ selectPromise=null; selectPromiseId=null; } }
+}
+async function selectTrackInner(id,autoplay,opts={}){
   const t=tracks.find(x=>x.id===id); if(!t) return;
+  const genAtStart=playGeneration;
   const prev=selected();
   if(prev && engine){ prev.settings.position=currentPos; if(prev.id!==id&&engine.playing){ engine.pause(); releaseWakeLock(); } }
   // 自動再生で進んだ曲は曲頭から開始し、セクションループは適用しない（設定は保持）。
@@ -4288,11 +4302,15 @@ async function selectTrack(id,autoplay,opts={}){
     setStatus(txt(95,t.name));
     return;
   }
-  engine.seek(currentPos);
   drawWave();
   preloadNextTrack();
   if(autoplay) play(!!opts.fromAutoplay);
-  else updatePlayButton();
+  else if(playGeneration!==genAtStart&&wantPlaying){
+    // 読み込み中に再生が始まっていたら、選択完了処理で再生位置・状態を上書きしない
+  }else{
+    engine.seek(currentPos);
+    updatePlayButton();
+  }
 }
 function refreshPlayer(){
   const tr=selected();
@@ -4681,6 +4699,9 @@ function selectMarker(m){
 }
 async function playMarker(m){
   const t=selected(); if(!t||!m) return;
+  if(selectPromise&&selectPromiseId===t.id&&engineLoadedTrackId!==t.id)
+    await withLoadProgress(selectPromise.catch(()=>{})); // 選択・読み込み完了後に再生へ移行
+  if(selectedId!==t.id||t.error) return;
   selectedMarkerId=m.id; selectionAnchorId=m.id;
   sectionLoopSuppressed=false;
   const lr=loopRange(t);
@@ -5212,7 +5233,14 @@ function jumpMarker(dir){
 async function playTrackById(id){
   unlockAudioSync();
   const t=tracks.find(x=>x.id===id); if(!t) return;
-  if(id!==selectedId) await selectTrack(id,false);
+  if(id!==selectedId){
+    const p=selectTrack(id,false);
+    if(engineLoadedTrackId!==id) await withLoadProgress(p.catch(()=>{})); else await p;
+  }else if(selectPromise&&selectPromiseId===id&&engineLoadedTrackId!==id){
+    // 1回目タップの選択・読み込み中。プログレスを出して完了後に再生へ移行する
+    await withLoadProgress(selectPromise.catch(()=>{}));
+  }
+  if(selectedId!==id) return;
   if(t.error){ setStatus(txt(94,t.name)); return; }
   sectionLoopSuppressed=false;
   updateLoopApplyForPosition(t,0);
