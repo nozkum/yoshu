@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271719 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271723 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271719">
+<meta name="yoshu-dev" content="2612271723">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -5458,7 +5458,7 @@ function jumpMarker(dir){
     .map(x=>Math.round(x*10)/10))].sort((a,b)=>a-b);
   if(dir<0){
     // 境界から0.5秒以内なら、さらにその前の境界へ
-    const prev=[...bounds].reverse().find(x=>x<currentPos-0.5);
+    const prev=[...bounds].reverse().find(x=>x<currentPos-1); // 境界から1秒以内ならさらに前へ
     seekTo(prev===undefined?0:prev);
   }else{
     const next=bounds.find(x=>x>currentPos+0.05);
