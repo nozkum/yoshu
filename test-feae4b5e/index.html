@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612280249 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612280327 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612280249">
+<meta name="yoshu-dev" content="2612280327">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -1912,7 +1912,10 @@ const LICENSE_CONFIG={
   environment:"production", // テスト環境では "sandbox"
   organizationId:"40ffca37-b386-4d23-a400-c68b5f48b6ca",
   benefitIds:["98352c82-b3c4-4c15-b565-7e91e610d765", // Pro（期限なし）
-              "5ad0513b-0f03-4a27-8d6c-026ae9dfe0c9"], // 招待30日
+              "5ad0513b-0f03-4a27-8d6c-026ae9dfe0c9", // 招待30日
+              "e24548fb-82df-4dbf-9999-57ed1ffa811b"], // 公開キャンペーンキー（2027年1月31日まで）
+  campaignKeyBenefitId:"e24548fb-82df-4dbf-9999-57ed1ffa811b",
+  campaignKeyEndsAt:Date.parse("2027-01-31T23:59:59+09:00"), // アプリ側の打ち切り（Polar側期限より優先）
   checkoutUrl:"https://buy.polar.sh/polar_cl_Q1tI5ijio4dnaqnn8TyZkwSaBXbUY4N0UyNGe3RU4Or",
   extensionBenefitId:"7b9f2b4e-591e-4d5f-98b3-4a89ba052233" // Pro ＋30日特典（YOSHUEXT、期限60日、使用回数上限2回）
 };
@@ -1968,22 +1971,29 @@ function recordCampaignUseIfNeeded(now=Date.now()){
   try{ localStorage.setItem(key,"1"); }catch(e){}
   return true;
 }
+function keyEffectiveExpiresAt(){
+  // 公開キャンペーンキーはPolar側期限（2027年2月1日）より前に、2027年1月31日23:59:59（日本時間）で打ち切る
+  if(LICENSE_CONFIG.campaignKeyBenefitId&&licenseState.benefitId===LICENSE_CONFIG.campaignKeyBenefitId)
+    return Math.min(licenseState.keyExpiresAt||LICENSE_CONFIG.campaignKeyEndsAt,LICENSE_CONFIG.campaignKeyEndsAt);
+  return licenseState.keyExpiresAt||0;
+}
 function licenseActive(now=Date.now()){
+  const keyEnd=keyEffectiveExpiresAt();
   return !!(licenseState.key&&licenseState.activationId&&!licenseState.invalid&&
-    (!licenseState.keyExpiresAt||now<licenseState.keyExpiresAt)&&
+    (!keyEnd||now<=keyEnd)&&
     licenseState.lastValidatedAt&&now-licenseState.lastValidatedAt<=LICENSE_OFFLINE_GRACE_MS);
 }
 function extensionActive(now=Date.now()){
   return !!(licenseState.extensionEndsAt&&now<licenseState.extensionEndsAt);
 }
 function perpetualProActive(now=Date.now()){
-  return licenseActive(now)&&!licenseState.keyExpiresAt;
+  return licenseActive(now)&&!keyEffectiveExpiresAt();
 }
 function proEndsAt(now=Date.now()){
   // 現在のPro終了日（最も遅いもの）。期限なしProはInfinity、Proでなければ0
   if(perpetualProActive(now)) return Infinity;
   let end=0;
-  if(licenseActive(now)&&licenseState.keyExpiresAt) end=Math.max(end,licenseState.keyExpiresAt);
+  if(licenseActive(now)&&keyEffectiveExpiresAt()) end=Math.max(end,keyEffectiveExpiresAt());
   if(trialActive(now)) end=Math.max(end,licenseState.trialEndsAt);
   if(extensionActive(now)) end=Math.max(end,licenseState.extensionEndsAt);
   return end;
@@ -2002,7 +2012,7 @@ function planLabel(now=Date.now()){
   if(campaignActive(now)&&end<=now) return txt(429);
   if(end>now){
     const days=Math.max(1,Math.ceil((end-now)/(24*60*60*1000)));
-    if(extensionActive(now)||(licenseActive(now)&&licenseState.keyExpiresAt)) return txt(430,days);
+    if(extensionActive(now)||(licenseActive(now)&&keyEffectiveExpiresAt())) return txt(430,days);
     return txt(431,days);
   }
   if(IS_LOCAL_DEV&&licenseState.devPlan!=="free") return txt(432);
@@ -2021,8 +2031,8 @@ function renderLicense(){
   if(perpetualProActive(now)){
     status.textContent=txt(433,maskLicenseKey(licenseState.key).replace(/^.*…/,""),
       licenseState.lastValidatedAt?fmtDateTime(licenseState.lastValidatedAt):"");
-  }else if((licenseActive(now)&&licenseState.keyExpiresAt)||extensionActive(now)){
-    const end=Math.max(licenseActive(now)?licenseState.keyExpiresAt||0:0,extensionActive(now)?licenseState.extensionEndsAt||0:0);
+  }else if((licenseActive(now)&&keyEffectiveExpiresAt())||extensionActive(now)){
+    const end=Math.max(licenseActive(now)?keyEffectiveExpiresAt():0,extensionActive(now)?licenseState.extensionEndsAt||0:0);
     status.textContent=txt(434,fmtDateTime(end));
   }else if(trialActive(now)){
     const days=Math.max(1,Math.ceil((licenseState.trialEndsAt-now)/(24*60*60*1000)));
@@ -2030,6 +2040,8 @@ function renderLicense(){
       ?txt(435,days,fmtDateTime(licenseState.trialEndsAt),fmtDateTime(campaignEndsAt(now)))
       :txt(528,days,fmtDateTime(licenseState.trialEndsAt));
   }else if(licenseState.key&&licenseState.invalid){
+    status.textContent=txt(436);
+  }else if(licenseState.key&&keyEffectiveExpiresAt()&&now>keyEffectiveExpiresAt()){
     status.textContent=txt(436);
   }else if(licenseState.key&&licenseState.activationId){
     status.textContent=txt(437);
@@ -2162,7 +2174,7 @@ async function activateLicense(){
   }
   const btn=$("activateLicenseBtn");
   btn.disabled=true; setStatus(txt(452));
-  const oldKey=licenseState.key, oldActivationId=licenseState.activationId;
+  const oldKey=licenseState.key, oldActivationId=licenseState.activationId, oldBenefitId=licenseState.benefitId, oldKeyExpiresAt=licenseState.keyExpiresAt;
   let newActivationId=""; // 今回新規に作った分だけ、失敗時に解除して5台枠を消費しない
   const deactivate=async(k,id)=>{
     try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
@@ -2197,6 +2209,10 @@ async function activateLicense(){
     if(licenseState.pendingActivation){ licenseState.pendingActivation=null; }
     licenseState.benefitId=validated.benefitId;
     licenseState.keyExpiresAt=validated.result&&validated.result.expires_at?Date.parse(validated.result.expires_at)||0:0;
+    if(keyEffectiveExpiresAt()&&Date.now()>keyEffectiveExpiresAt()){
+      licenseState.benefitId=oldBenefitId; licenseState.keyExpiresAt=oldKeyExpiresAt;
+      const err=new Error(txt(436)); err.expiredKey=true; throw err;
+    }
     if(oldKey&&oldActivationId&&(oldKey!==key||oldActivationId!==activationId)){
       try{ await polarRequest("/v1/customer-portal/license-keys/deactivate",{
         key:oldKey,organization_id:LICENSE_CONFIG.organizationId,activation_id:oldActivationId}); }catch(e){}
@@ -2206,7 +2222,7 @@ async function activateLicense(){
     licenseState.lastValidatedAt=Date.now();
     licenseState.invalid=false;
     saveLicenseState(); input.value=""; renderLicense();
-    setStatus(licenseState.keyExpiresAt?txt(455,fmtDateTime(licenseState.keyExpiresAt)):txt(456));
+    setStatus(keyEffectiveExpiresAt()?txt(455,fmtDateTime(keyEffectiveExpiresAt())):txt(456));
     return true;
   }catch(e){
     // 新規アクティベーション後の失敗は解除して枠を戻す。解除も失敗したら記録して次回再利用／再解除する
@@ -2219,7 +2235,8 @@ async function activateLicense(){
       }
       saveLicenseState();
     }
-    if(e&&e.status===403) setStatus(txt(457));
+    if(e&&e.expiredKey) setStatus(txt(436));
+    else if(e&&e.status===403) setStatus(txt(457));
     else if(e&&e.status===404) setStatus(txt(458));
     else setStatus(txt(459,e&&e.message?e.message:e));
     return false;
@@ -7450,7 +7467,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get saved(){return saved;},get storageBackend(){return storageBackend;},initStorage,
   newSetlist,settingsFromSaved,normalizePitchSpeed,pitchSemitones,clearLoop,deleteMarkerById,normalizeMarkers,renderMarkers,renderTrackList,drawWave,onEngineEnded,onEnginePosition,followSectionListToPosition,sortedMarkers,get lastFollowSectionId(){return lastFollowSectionId;},addManualMarker,selectTrack,markerEnd,
   get licenseState(){return licenseState;},get paidAccess(){return hasPaidAccess();},get planLabel(){return planLabel();},
-  startTrial,campaignActive,campaignEndsAt,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
+  startTrial,campaignActive,campaignEndsAt,keyEffectiveExpiresAt,licenseActive,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
   get audioLatency(){return audioCtx?{output:audioCtx.outputLatency||0,base:audioCtx.baseLatency||0}:null;},
   get engineLoopState(){return engine?{route:engineKind==="worklet"?"bungee":"fallback",loopStart:engine.loopStart,loopEnd:engine.loopEnd,
