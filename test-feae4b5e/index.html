@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612272229 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612272301 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612272229">
+<meta name="yoshu-dev" content="2612272301">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -3740,10 +3740,22 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
   send(cmd){ this.node.port.postMessage(cmd); }
   dispose(){ this.playing=false; try{ this.send({type:"pause"}); }catch(e){}
     try{ this.node.disconnect(); }catch(e){} try{ this.node.port.close(); }catch(e){} }
-  load(buffer){ this.loadedBuffer=buffer; this.duration=buffer.duration; this.pos=0; this.playing=false;
-    const chans=bufferChannels(buffer);
-    this.send({type:"load",generation:1,frameCount:buffer.length,
-      sources:[{id:"main",left:chans[0],right:chans[1],gain:1,pan:0}]});
+  load(buffer){ this.loadedBuffer=null; this.duration=buffer.duration; this.pos=0; this.playing=false;
+    // チャンネルデータは転送（transfer）で渡し、送る時の複製を作らない。
+    // 転送した側はdetachされるので、以後メインスレッドでは触らない。
+    // seek/loop/pitch/speedはworklet内で完結する。
+    let chans=bufferChannels(buffer);
+    const cmd={type:"load",generation:1,frameCount:buffer.length,
+      sources:[{id:"main",left:chans[0],right:chans[1],gain:1,pan:0}]};
+    try{
+      this.node.port.postMessage(cmd,[chans[0].buffer,chans[1].buffer]);
+      this.lastLoadUsedTransfer=true;
+    }catch(e){ // 転送が効かない環境では従来の複製送信へ落とす（chansはdetach済みの可能性があるため作り直す）
+      chans=bufferChannels(buffer);
+      cmd.sources[0].left=chans[0]; cmd.sources[0].right=chans[1];
+      this.send(cmd);
+      this.lastLoadUsedTransfer=false;
+    }
     this.setParams(this.pitch,this.speed); this.setLoop(this.loopStart,this.loopEnd);
   }
   play(){ if(!(this.ctx instanceof OfflineAudioContext))this.ctx.resume(); fadeOutput(this.ctx,1,0.01); this.send({type:"play"}); this.playing=true; }
@@ -3830,7 +3842,7 @@ async function recoverAudio(forceRecreate){
     // 作り直し（割り込みが解けた後のユーザー操作・再生押下から呼ばれる想定）
     const pos=currentPos, wasPlaying=wantPlaying;
     const oldCtx=audioCtx, oldEngine=engine;
-    audioCtx=null; engine=null; engineKind=null; engineLoadedTrackId=null; audioUnlocked=false; enginePromise=null;
+    audioCtx=null; engine=null; engineKind=null; engineLoadedTrackId=null; engineLoadedIsFull=false; audioUnlocked=false; enginePromise=null;
     // 古いエンジンが鳴り残らないよう、切断してから古いctxを止めて閉じる
     try{ if(oldEngine&&oldEngine.dispose) oldEngine.dispose(); }catch(e){}
     try{ if(oldCtx&&oldCtx.suspend) await Promise.race([oldCtx.suspend(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
@@ -3858,7 +3870,7 @@ async function recoverAudio(forceRecreate){
 }
 /* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
 let mediaSessionHandlersRegistered=false;
-let silentAudio=null, silentAudioIntentionalStop=false;
+let silentAudio=null, silentAudioIntentionalStop=false, silentAudioStoppedAt=0;
 function silentWavUrl(sec=2,rate=8000){
   const n=sec*rate, v=new DataView(new ArrayBuffer(44+n*2));
   const str=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
@@ -3877,10 +3889,13 @@ function ensureSilentAudio(){
   // ハンドラは無音audioが実際に再生し始めてから登録する（iOS対策）
   silentAudio.addEventListener("playing",()=>{ registerMediaSessionHandlers(); updateMediaSession(); });
   // OS側で止められたら（ロック画面の停止等）エンジンも止める
+  // 自分で止めた直後のpause/playイベントは、再開後に遅れて届いても外部操作と誤認しない
   silentAudio.addEventListener("pause",()=>{
+    if(Date.now()-silentAudioStoppedAt<1000) return;
     if(!silentAudioIntentionalStop&&wantPlaying&&engine&&engine.playing) pause();
   });
   silentAudio.addEventListener("play",()=>{
+    if(Date.now()-silentAudioStoppedAt<1000) return;
     if(!silentAudioIntentionalStop&&!wantPlaying&&selected()&&!selected().error) play();
   });
   return silentAudio;
@@ -3894,7 +3909,7 @@ function startSilentAudio(){
 }
 function stopSilentAudio(){
   if(!silentAudio) return;
-  silentAudioIntentionalStop=true;
+  silentAudioIntentionalStop=true; silentAudioStoppedAt=Date.now();
   try{ silentAudio.pause(); }catch(e){}
 }
 function registerMediaSessionHandlers(){
@@ -4002,15 +4017,9 @@ async function buildHeadsInBackground(){
     for(const t of [...tracks]){
       if(t.error||t.loading||t.headBuffer||t.buffer||!t.file||!t.file.arrayBuffer) continue;
       if(engine&&engine.playing) break; // 再生中は邪魔しない。次の機会に続きから
-      try{
-        crashLogRecord("head-build-start",{idx:tracks.indexOf(t),name:t.name,dur:Math.round((t.duration||0)*10)/10,ext:crashLogExt(t)});
-        await ensureEngine();
-        const buffer=await audioCtx.decodeAudioData(await t.file.arrayBuffer());
-        t.headBuffer=sliceHeadBuffer(buffer);
-        crashLogRecord("head-build-complete",{idx:tracks.indexOf(t),name:t.name,dur:Math.round((t.duration||buffer.duration||0)*10)/10,ext:crashLogExt(t)});
-        if(!t.peaks) t.peaks=computePeaks(buffer,2000);
-        if(!t.duration) t.duration=buffer.duration;
-      }catch(e){ t.headBuffer=null; }
+      // デコードは直列キュー経由（優先度は最低）。再生が始まっていたら開始前に捨てられる
+      try{ await ensureTrackBuffer(t,"head-build"); }catch(e){}
+      if(engine&&engine.playing) break;
       await new Promise(r=>setTimeout(r,300));
     }
   }finally{ headBuildRunning=false; }
@@ -4018,10 +4027,11 @@ async function buildHeadsInBackground(){
 async function swapHeadToFull(t,seekPos){
   try{
     const buffer=await ensureTrackBuffer(t,"head-swap");
-    if(selectedId!==t.id||headPlayingTrackId!==t.id) return;
-    const pos=(seekPos!=null?seekPos:currentPos);
+    if(!buffer||selectedId!==t.id||headPlayingTrackId!==t.id) return; // 捨てられた要求・移動済み
+    const pos=(seekPos!=null?seekPos:Math.min(currentPos,HEAD_SECONDS-0.05));
     const wasPlaying=!!(engine&&engine.playing);
-    engine.load(buffer); engineLoadedTrackId=t.id; headPlayingTrackId=null;
+    engine.load(buffer); engineLoadedTrackId=t.id; engineLoadedIsFull=true; headPlayingTrackId=null;
+    releaseTrackBuffer(t); // エンジンへ渡した現曲の全体バッファは解放し、二重に持たない
     applyEngineParams(); engine.seek(Math.min(pos,Math.max(0,t.duration-0.05)));
     currentPos=pos;
     if(wasPlaying||wantPlaying) engine.play();
@@ -4029,6 +4039,7 @@ async function swapHeadToFull(t,seekPos){
   }catch(e){ /* 頭のまま。終わったら通常の曲終わり扱い */ }
 }
 let engineLoadedTrackId=null;
+let engineLoadedIsFull=false; // エンジン側が全体バッファか頭だけか
 function cacheBuffer(t,buffer){
   if(bufferCache.has(t.id)) bufferCache.delete(t.id);
   bufferCache.set(t.id,buffer);
@@ -4070,10 +4081,91 @@ async function probeDuration(file,isVideo){
     el.src=url;
   });
 }
+/* デコード直列化: 全体デコード（load/head-swap/先読み/頭保持作成）は同時に1件だけ。
+   優先度は選択中曲のload・head-swap > 先読み > 頭保持作成。
+   開始前に不要になった要求（通過した曲の先読み等）は捨て、最新の要求だけを実行する。
+   実行中のデコードは止められないので、それが終わるまでは待つ。 */
+const DECODE_PRIORITY={load:0,"head-swap":0,preload:1,"head-build":2};
+let decodeRunningJob=null;
+const decodePendingJobs=[];
+const decodeJobsByTrack=new Map();
+let decodeJobSeq=0;
+function decodeJobStillNeeded(job){
+  const t=job.track;
+  if(t.error||!tracks.includes(t)) return false;
+  if(job.reason==="load"||job.reason==="head-swap") return selectedId===t.id;
+  if(job.reason==="preload"){
+    const i=tracks.findIndex(x=>x.id===selectedId); if(i<0) return false;
+    const nxt=tracks.slice(i+1).find(x=>!x.error&&!x.loading);
+    const prv=[...tracks.slice(0,i)].reverse().find(x=>!x.error&&!x.loading);
+    return t===nxt||t===prv;
+  }
+  if(job.reason==="head-build"){
+    if(engine&&engine.playing) return false;
+    return !t.headBuffer&&!t.buffer&&!!t.file&&!!t.file.arrayBuffer&&!t.loading;
+  }
+  return true;
+}
+function settleDecodeJob(job,value,error){
+  if(job.settled) return;
+  job.settled=true;
+  if(decodeJobsByTrack.get(job.track.id)===job) decodeJobsByTrack.delete(job.track.id);
+  if(job.track.decodePromise===job.promise) job.track.decodePromise=null;
+  if(error) job.reject(error); else job.resolve(value);
+}
+function pumpDecodeQueue(){
+  if(decodeRunningJob) return;
+  decodePendingJobs.sort((a,b)=>a.priority-b.priority||a.seq-b.seq);
+  while(decodePendingJobs.length){
+    const job=decodePendingJobs.shift();
+    if(job.settled) continue;
+    if(!decodeJobStillNeeded(job)){ settleDecodeJob(job,null); continue; } // 古い要求は開始前に捨てる
+    decodeRunningJob=job;
+    runDecodeJob(job);
+    return;
+  }
+}
+async function runDecodeJob(job){
+  const t=job.track;
+  const logExtra=()=>({idx:tracks.indexOf(t),name:t.name,
+    dur:Math.round((t.duration||0)*10)/10,ext:crashLogExt(t)});
+  crashLogRecord(job.reason==="head-build"?"head-build-start":"decode-start:"+job.reason,logExtra());
+  try{
+    await ensureEngine();
+    const buf=await t.file.arrayBuffer();
+    const buffer=await audioCtx.decodeAudioData(buf);
+    if(job.reason==="head-build"){
+      if(!t.headBuffer) t.headBuffer=sliceHeadBuffer(buffer);
+      if(!t.peaks) t.peaks=computePeaks(buffer,2000);
+      if(!t.duration) t.duration=buffer.duration;
+      crashLogRecord("head-build-complete",logExtra());
+      settleDecodeJob(job,t.headBuffer);
+    }else{
+      if(tracks.includes(t)) cacheBuffer(t,buffer);
+      crashLogRecord("decode-complete:"+job.reason,logExtra());
+      settleDecodeJob(job,buffer);
+    }
+  }catch(e){
+    crashLogRecord("decode-error:"+job.reason,logExtra());
+    if(job.reason!=="head-build"&&!t.peaks) t.waveError=txt(74);
+    settleDecodeJob(job,null,e);
+  }finally{
+    decodeRunningJob=null;
+    if(t.id===selectedId) drawWave();
+    pumpDecodeQueue();
+  }
+}
 async function ensureTrackBuffer(t,reason){
+  reason=reason||"load";
   if(!t||t.error) return null;
   if(t.buffer&&bufferCache.has(t.id)) return t.buffer;
-  if(t.decodePromise) return t.decodePromise;
+  const existing=decodeJobsByTrack.get(t.id);
+  if(existing&&!existing.settled){
+    // 同じ曲の要求は1件にまとめ、優先度の高い方へ格上げする（先読み→選択中曲など）
+    const p=DECODE_PRIORITY[reason]??0;
+    if(p<existing.priority){ existing.priority=p; existing.reason=reason; }
+    return withTimeout(existing.promise,30000,"decode timeout");
+  }
   if(!t.file||!t.file.arrayBuffer){
     t.waveError=txt(244);
     if(t.id===selectedId) drawWave();
@@ -4081,28 +4173,17 @@ async function ensureTrackBuffer(t,reason){
   }
   t.waveError=null;
   if(t.id===selectedId) drawWave();
-  crashLogRecord("decode-start:"+(reason||"load"),{idx:tracks.indexOf(t),name:t.name,dur:Math.round((t.duration||0)*10)/10,ext:crashLogExt(t)});
-  const work=(async()=>{
-    await ensureEngine();
-    const buf=await t.file.arrayBuffer();
-    const buffer=await audioCtx.decodeAudioData(buf);
-    cacheBuffer(t,buffer);
-    crashLogRecord("decode-complete:"+(reason||"load"),{idx:tracks.indexOf(t),name:t.name,dur:Math.round((t.duration||buffer.duration||0)*10)/10,ext:crashLogExt(t)});
-    return buffer;
-  })();
-  // arrayBuffer取得・デコードのどちらで止まっても、表示が「読み込み中」のまま残らないよう全体に上限を付ける。
-  // 上限後に完了した場合は cacheBuffer 側で波形を描き直す。
-  t.decodePromise=withTimeout(work,30000,"decode timeout");
-  try{ return await t.decodePromise; }
-  catch(e){
-    crashLogRecord("decode-error:"+(reason||"load"),{idx:tracks.indexOf(t),name:t.name,dur:Math.round((t.duration||0)*10)/10,ext:crashLogExt(t)});
-    if(!t.peaks) t.waveError=txt(74);
-    throw e;
-  }
-  finally{
-    t.decodePromise=null;
-    if(t.id===selectedId) drawWave();
-  }
+  const job={track:t,reason,priority:DECODE_PRIORITY[reason]??0,seq:decodeJobSeq++,
+    settled:false,promise:null,resolve:null,reject:null};
+  job.promise=new Promise((resolve,reject)=>{ job.resolve=resolve; job.reject=reject; });
+  decodeJobsByTrack.set(t.id,job);
+  t.decodePromise=job.promise;
+  decodePendingJobs.push(job);
+  pumpDecodeQueue();
+  // arrayBuffer取得・デコードのどちらで止まっても、表示が「読み込み中」のまま残らないよう上限を付ける。
+  // 上限後に完了した場合は cacheBuffer 側で波形を描き直す。キュー待ちの時間も含むが、
+  // デコード自体は1件ずつ短時間で終わる前提。
+  return withTimeout(job.promise,30000,"decode timeout");
 }
 let preloadTimer=null;
 function preloadNextTrack(){
@@ -4115,10 +4196,9 @@ function preloadNextTrack(){
     if(i<0) return;
     const nxt=tracks.slice(i+1).find(t=>!t.error&&!t.loading);
     const prv=[...tracks.slice(0,i)].reverse().find(t=>!t.error&&!t.loading);
-    (async()=>{
-      if(nxt&&!nxt.buffer) await ensureTrackBuffer(nxt,"preload").catch(()=>{});
-      if(prv&&!prv.buffer) await ensureTrackBuffer(prv,"preload").catch(()=>{});
-    })();
+    // 直列キューへ入れるだけ。選択が変わっていれば開始前に捨てられる
+    if(nxt&&!nxt.buffer) ensureTrackBuffer(nxt,"preload").catch(()=>{});
+    if(prv&&!prv.buffer) ensureTrackBuffer(prv,"preload").catch(()=>{});
   },1000);
 }
 
@@ -4158,11 +4238,15 @@ function crashLogSnapshot(){
   let bufN=0,bufMB=0,headN=0,headMB=0,decoding=0;
   try{
     for(const b of bufferCache.values()){ bufN++; bufMB+=crashLogBufferMB(b); }
+    // エンジンへ渡して解放した現曲はキャッシュに無いが、エンジン側に1曲分あるので数える
+    const loadedTrack=tracks.find(t=>t.id===engineLoadedTrackId);
+    if(loadedTrack&&headPlayingTrackId!==loadedTrack.id&&!bufferCache.has(loadedTrack.id)){
+      bufN++; bufMB+=Math.round((loadedTrack.duration||0)*48000*2*4/104857.6)/10;
+    }
     for(const t of tracks){
       if(t.headBuffer){ headN++; headMB+=crashLogBufferMB(t.headBuffer); }
-      if(t.decodePromise) decoding++;
     }
-    if(headBuildRunning) decoding++;
+    decoding=decodeRunningJob?1:0; // 直列化後は同時に1件まで（キュー待ちは数えない）
   }catch(e){}
   const t=selected();
   return {idx:t?tracks.indexOf(t):-1,name:t?t.name:"",
@@ -4354,12 +4438,12 @@ function crashLogInit(){
 async function loadSelectedIntoEngine(){
   const t=selected(); if(!t||t.error) return false;
   await ensureEngine();
+  if(engineLoadedTrackId===t.id&&engineLoadedIsFull){ applyEngineParams(); return true; }
   const buffer=await ensureTrackBuffer(t);
-  if(selectedId!==t.id) return false;
-  if(engineLoadedTrackId!==t.id){
-    engine.load(buffer);
-    engineLoadedTrackId=t.id;
-  }
+  if(!buffer||selectedId!==t.id) return false; // 捨てられた要求・移動済み
+  engine.load(buffer);
+  engineLoadedTrackId=t.id; engineLoadedIsFull=true; headPlayingTrackId=null;
+  releaseTrackBuffer(t); // エンジンへ渡した現曲の全体バッファは解放し、二重に持たない
   applyEngineParams();
   return true;
 }
@@ -4704,18 +4788,19 @@ async function selectTrackInner(id,autoplay,opts={}){
   wantPlaying=!!autoplay;
   selectedId=id; selectedMarkerId=null; waveView=null; resetWaveFollow(); loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=opts.fromAutoplay?0:(t.settings.position||0);
+  seekGuardUntil=Date.now()+400; seekGuardTarget=currentPos;
   renderTrackList(); scrollSelectedTrackIntoView(); refreshPlayer();
   crashLogRecord(autoplay?"select-play":"select");
   if(t.error){ updatePlayButton(); setStatus(txt(94,t.name)); return; }
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
   headPlayingTrackId=null;
-  if(autoplay&&!t.buffer&&t.headBuffer&&currentPos<HEAD_SECONDS-1&&engine){
+  if(autoplay&&!t.buffer&&t.headBuffer&&currentPos<HEAD_SECONDS-1&&engine&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
     // 頭だけ保持（試作）: 頭から即再生し、全体デコードが終わったら同じ位置で差し替える
     try{
       await ensureEngine();
       if(selectedId!==id) return;
-      engine.load(t.headBuffer); engineLoadedTrackId=id; headPlayingTrackId=id;
+      engine.load(t.headBuffer); engineLoadedTrackId=id; engineLoadedIsFull=false; headPlayingTrackId=id;
       applyEngineParams(); engine.seek(currentPos);
       drawWave(); preloadNextTrack();
       play(!!opts.fromAutoplay);
@@ -7276,6 +7361,10 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   exportCurrentSetlist,backupAllSetlists,buildZipForSetlists,stepTrack,jumpMarker,playTrackById,saveCurrentSetlist,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
   deleteLibrarySetlist,migrateLegacyStorage,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
   get bufferCacheSize(){return bufferCache.size;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,
+  get engineLoadedTrackId(){return engineLoadedTrackId;},
+  get decodeQueueState(){return {running:decodeRunningJob?{id:decodeRunningJob.track.id,reason:decodeRunningJob.reason}:null,
+    pending:decodePendingJobs.filter(j=>!j.settled).map(j=>({id:j.track.id,reason:j.reason}))};},
+  get engineLoadUsedTransfer(){return engine&&"lastLoadUsedTransfer" in engine?engine.lastLoadUsedTransfer:null;},
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},setRangeSelectionForTest(v){rangeSelection=v;updateSectionCreateButtons();},
   finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,addPoint,finishSectionAndLoop,openSectionOf,updateFinishLoopButton,play,pause,togglePlay,
   get loopApplySuspended(){return loopApplySuspended;},
