@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612272317 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612272345 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612272317">
+<meta name="yoshu-dev" content="2612272345">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -2550,6 +2550,8 @@ async function audioInfo(audioId){
   return null;
 }
 async function audioPut(audioId,blob,info={}){
+  // 安全策: 空の音源で保存済み音源を上書きしない（読み込み失敗時の空File等）
+  if(!blob||!blob.size) throw new Error(txt(66));
   await ensureStorageBackend();
   if(storageBackend==="opfs"){
     const dir=await opfsDir("yoshu-audio-v2",true);
@@ -6337,7 +6339,8 @@ async function saveCurrentSetlistInner(opts={}){
   try{
     persist({skipSchedule:true});
     for(const tr of tracks){
-      if(!tr.file){ failed.push(tr.name); tr.saveError=txt(66); continue; }
+      // 安全策: 音源なし状態（読み込み失敗の空File）は書き込まず失敗として扱う。保存済み音源を空で上書きしない
+      if(!tr.file||!tr.file.size){ failed.push(tr.name); tr.saveError=txt(66); continue; }
       try{
         if(!(tr._audioSavedKey===tr.key&&tr._audioSavedSize===tr.file.size)){
           const info=await audioInfo(tr.key);
@@ -6487,11 +6490,13 @@ async function buildZipForSetlists(kind,metas){
       if(!path){
         let blob=null;
         const currentTrack=tracks.find(x=>x.key===data.audioId);
-        if(currentTrack&&currentTrack.file) blob=currentTrack.file;
+        // 安全策: 音源なし状態（空File）を書き出さず、保存済み音源を取り直す
+        if(currentTrack&&currentTrack.file&&currentTrack.file.size) blob=currentTrack.file;
         else{
           try{ blob=await audioGetBlob(data.audioId); }
           catch(e){ failures.push({name:data.name,reason:txt(174)}); continue; }
         }
+        if(!blob||!blob.size){ failures.push({name:data.name,reason:txt(174)}); continue; }
         path="audio/"+safeStorageId(data.audioId)+"-"+sanitizeFileName(data.storedName||data.name,"track");
         audioPaths.set(data.audioId,path);
         entries.push({name:path,blob});
