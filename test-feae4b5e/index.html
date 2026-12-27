@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612280050 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612280108 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612280050">
+<meta name="yoshu-dev" content="2612280108">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4722,7 +4722,8 @@ function renderTrackList(){
       retry.addEventListener("click",e=>{ e.stopPropagation(); pickReplaceTrackFile(tr.id); });
       ops.appendChild(retry);
     }
-    const del=document.createElement("button"); del.type="button"; del.className="deleteBtn"; del.textContent=txt(69);
+    const del=document.createElement("button"); del.type="button"; del.className="deleteBtn trashBtn";
+    del.innerHTML=TRASH_SVG; del.title=txt(69); del.setAttribute("aria-label",txt(69));
     del.addEventListener("click",e=>{ e.stopPropagation(); deleteTrack(tr.id); });
     ops.append(del); li.appendChild(ops);
     ol.appendChild(li);
