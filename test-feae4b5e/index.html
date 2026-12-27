@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612271919 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612271924 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612271919">
+<meta name="yoshu-dev" content="2612271924">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4519,7 +4519,7 @@ function updateControls(){
   if(typeof updateSectionCreateButtons==="function") updateSectionCreateButtons();
 }
 function updatePlayButton(){
-  const playing=!!(engine&&engine.playing);
+  const playing=!!wantPlaying;
   const b=$("playBtn"); b.textContent=txt(playing?199:198);
   b.setAttribute("aria-label",txt(playing?201:200));
 }
@@ -4568,6 +4568,7 @@ function pause(){
   const stopNow=()=>{
     if(wantPlaying) return; // フェード中に再生へ戻ったら止めない
     if(engine) engine.pause();
+    updatePlayButton();
     // エンジン側で止まらなくても確実に無音にする。再生時はunlockAudioSync/recoverAudioがresumeする（1.0と同じ）
     try{ if(audioCtx&&audioCtx.state==="running") audioCtx.suspend().catch(()=>{}); }catch(e){}
   };
