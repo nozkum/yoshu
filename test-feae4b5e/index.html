@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1 / dev 2612272104 -->
+<!-- 夜愁 Yoshu 1.1 / dev 2612272124 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612272104">
+<meta name="yoshu-dev" content="2612272124">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -4092,9 +4092,11 @@ async function ensureTrackBuffer(t){
 }
 let preloadTimer=null;
 function preloadNextTrack(){
+  clearTimeout(preloadTimer);
+  // iPhoneは前後曲の全体デコードが重なりメモリで落ちるため先読みしない（切り替え時に展開待ちが入る）
+  if(/iPhone|iPod/.test(navigator.userAgent||"")) return;
   scheduleHeadBuild();
   // 再生・seek直後のデコード競合を避け、少し置いてから次曲を読む
-  clearTimeout(preloadTimer);
   preloadTimer=setTimeout(()=>{
     const i=tracks.findIndex(t=>t.id===selectedId);
     if(i<0) return;
@@ -7022,7 +7024,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportCurrentSetlist,backupAllSetlists,buildZipForSetlists,stepTrack,jumpMarker,playTrackById,saveCurrentSetlist,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
   deleteLibrarySetlist,migrateLegacyStorage,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
-  get bufferCacheSize(){return bufferCache.size;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,
+  get bufferCacheSize(){return bufferCache.size;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,
   get pendingSection(){return pendingSection;},get rangeSelection(){return rangeSelection;},setRangeSelectionForTest(v){rangeSelection=v;updateSectionCreateButtons();},
   finishPendingSection,confirmRangeSection,cancelPendingSection,startPendingSection,addPoint,finishSectionAndLoop,openSectionOf,updateFinishLoopButton,play,pause,togglePlay,
   get loopApplySuspended(){return loopApplySuspended;},
