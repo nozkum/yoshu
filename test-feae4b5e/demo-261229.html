@@ -7718,8 +7718,9 @@ init();
           later(2850,()=>{ speedDone=true; });
         }else if(speedDone){
           wrapsAt75++;
-          if(wrapsAt75>=3){
-            releaseLoop();
+          if(wrapsAt75>=2){
+            // 75%で2回目のループが始まって1秒後に解除する
+            later(1000,releaseLoop);
             return;
           }
         }
@@ -7730,13 +7731,14 @@ init();
     raf=setTimeout(check,16);
   }
   function releaseLoop(){
-    showScene('設定は曲ごとに残ります',()=>document.querySelector('#markerList li')||byId('sectionBox'));
     const loopBtn=document.querySelector('#markerList .loopIconBtn');
+    showScene('設定は曲ごとに残ります',()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
     if(loopBtn) tap(loopBtn);
     else toggleSectionLoop();
-    later(600,()=>{
+    later(1500,()=>{
       ensureAdjust(true);
-      later(250,()=>tap(byId('speedResetBtn')));
+      showScene('設定は曲ごとに残ります',()=>byId('speedResetBtn'));
+      tap(byId('speedResetBtn'));
     });
     later(9000,()=>{ running=false; hideScene(); });
   }
