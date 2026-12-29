@@ -7718,7 +7718,7 @@ init();
       if(wrapped){
         wraps++;
         if(wraps===1){
-          showScene('弾ける速さで',()=>document.querySelectorAll('.adjGroup')[2]);
+          showScene('テンポ下げて確認',()=>document.querySelectorAll('.adjGroup')[2]);
           // 100%で1周したあと、2周目で75%まで下げる
           for(let i=0;i<5;i++){
             later(350+i*500,()=>tap(speedMinus()));
@@ -7749,7 +7749,7 @@ init();
       showFocusOnly(()=>byId('speedResetBtn'));
       tap(byId('speedResetBtn'));
       // 全部終わった後に字幕を出す
-      later(800,()=>showScene('設定は曲ごとに残ります',null));
+      later(800,()=>showScene('確認作業、爆速。',null));
       later(6800,()=>{ running=false; hideScene(); });
     });
   }
@@ -7783,16 +7783,16 @@ init();
   }
   function schedule(){
     // 動画0〜3秒はサムネイル、3〜3.5秒でアプリ画面へクロスフェードする想定
-    later(8000,()=>showScene('曲を入れて、すぐ練習',()=>byId('trackList')));
-    later(10500,()=>showScene('波形を見ながら位置合わせ',()=>byId('waveWrap')));
+    later(8000,()=>showScene('曲を入れて、すぐ確認',()=>byId('trackList')));
+    later(10500,()=>showScene('波形で進行が分かる',()=>byId('waveWrap')));
     [10500,11700,12900,14100,15300].forEach(ms=>{
       later(ms,()=>tap(byId('waveZoomIn')));
     });
-    later(16500,()=>{ ensureAdjust(true); later(250,()=>showScene('譜面のキーに合わせる',()=>document.querySelectorAll('.adjGroup')[0])); });
+    later(16500,()=>{ ensureAdjust(true); later(250,()=>showScene('キー変更可能',()=>document.querySelectorAll('.adjGroup')[0])); });
     later(17300,()=>tap(pitchPlus()));
     later(18100,()=>tap(pitchPlus()));
     later(22500,()=>tap(byId('pitchResetBtn')));
-    later(23300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showScene('練習したい部分を繰り返す',()=>byId('sectionBox'))); });
+    later(23300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showScene('練習したい部分を設定',()=>byId('sectionBox'))); });
     // ループ説明開始は音源34s13f付近。セクション画面を見せてから開始点を置く
     waitForPosition(SECTION_START,()=>{
       tap(byId('addMarkerBtn'));
@@ -7803,7 +7803,7 @@ init();
         await new Promise(r=>setTimeout(r,80));
         const mm=selectedMarker();
         if(mm) setMarkerEnd(mm,SECTION_END,false);
-        showScene('そのままループ',()=>document.querySelector('#markerList li')||byId('sectionBox'));
+        showScene('ループ再生',()=>document.querySelector('#markerList li')||byId('sectionBox'));
         later(2000,()=>showScene('ループ位置は細かく調整',()=>byId('markerPanel')));
         watchLoop();
       });
