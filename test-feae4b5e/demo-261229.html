@@ -7738,7 +7738,6 @@ init();
       ensureAdjust(true);
       later(250,()=>tap(byId('speedResetBtn')));
     });
-    later(2100,()=>tap(byId('waveZoomAll')));
     later(9000,()=>{ running=false; hideScene(); });
   }
   async function begin(){
