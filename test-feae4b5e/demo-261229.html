@@ -7771,15 +7771,15 @@ init();
   function schedule(){
     // 動画0〜3秒はサムネイル、3〜3.5秒でアプリ画面へクロスフェードする想定
     later(8000,()=>showScene('曲を入れて、すぐ練習',()=>byId('trackList')));
-    later(8500,()=>showScene('波形を見ながら位置合わせ',()=>byId('waveWrap')));
-    [8500,9700,10900,12100,13300].forEach(ms=>{
+    later(10500,()=>showScene('波形を見ながら位置合わせ',()=>byId('waveWrap')));
+    [10500,11700,12900,14100,15300].forEach(ms=>{
       later(ms,()=>tap(byId('waveZoomIn')));
     });
-    later(14500,()=>{ ensureAdjust(true); later(250,()=>showScene('譜面のキーに合わせる',()=>document.querySelectorAll('.adjGroup')[0])); });
-    later(15300,()=>tap(pitchPlus()));
-    later(16100,()=>tap(pitchPlus()));
-    later(20500,()=>tap(byId('pitchResetBtn')));
-    later(21300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showScene('練習したい部分を繰り返す',()=>byId('sectionBox'))); });
+    later(16500,()=>{ ensureAdjust(true); later(250,()=>showScene('譜面のキーに合わせる',()=>document.querySelectorAll('.adjGroup')[0])); });
+    later(17300,()=>tap(pitchPlus()));
+    later(18100,()=>tap(pitchPlus()));
+    later(22500,()=>tap(byId('pitchResetBtn')));
+    later(23300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showScene('練習したい部分を繰り返す',()=>byId('sectionBox'))); });
     // ループ説明開始は音源34s13f付近。セクション画面を見せてから開始点を置く
     waitForPosition(SECTION_START,()=>{
       tap(byId('addMarkerBtn'));
