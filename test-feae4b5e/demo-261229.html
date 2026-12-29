@@ -7621,7 +7621,8 @@ init();
       status.textContent='この曲は短すぎます。46秒以上の曲を選んでください。';
       return null;
     }
-    pause();
+    wantPlaying=false;
+    if(engine) engine.pause();
     t.settings.pitch=0;
     t.settings.pitchCents=0;
     t.settings.speed=1;
@@ -7699,13 +7700,19 @@ init();
     });
   }
   async function begin(){
+    unlockAudioSync();
     const t=resetDemoState();
     if(!t) return;
     running=true;
     startBtn.disabled=true;
+    unlockAudioSync();
+    startSilentAudio();
+    try{ await ensureEngine(); await loadSelectedIntoEngine(); }catch(e){}
+    unlockAudioSync();
     let count=5;
     status.textContent=count+'秒後に再生します。録画の頭は後で切ってください。';
     const iv=setInterval(()=>{
+      unlockAudioSync();
       count--;
       if(count>0) status.textContent=count+'秒後に再生します。録画の頭は後で切ってください。';
       else{
