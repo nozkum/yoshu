@@ -7638,7 +7638,7 @@ init();
     pendingLoopRange=null;
     waveView=null;
     resetWaveFollow();
-    setAreaTab('section');
+    setAreaTab('setlist');
     ensureAdjust(false);
     seekTo(START_POS,true);
     persist();
@@ -7734,6 +7734,7 @@ init();
     later(15300,()=>tap(pitchPlus()));
     later(16100,()=>tap(pitchPlus()));
     later(20500,()=>tap(byId('pitchResetBtn')));
+    later(21300,()=>tap(document.querySelector('[data-tab-btn="section"]')));
     // ループ説明開始は音源34s13f付近。セクション画面を見せてから開始点を置く
     waitForPosition(SECTION_START,()=>{
       tap(byId('addMarkerBtn'));
