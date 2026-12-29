@@ -7740,13 +7740,13 @@ init();
   }
   function releaseLoop(){
     const loopBtn=document.querySelector('#markerList .loopIconBtn');
-    showFocusOnly(()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
+    showScene('ループ解除',()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
     if(loopBtn) tap(loopBtn);
     else toggleSectionLoop();
     // 75%のまま進み、音源44s00fの位置で100%へ戻す
     waitForPosition(44,()=>{
       ensureAdjust(true);
-      showFocusOnly(()=>byId('speedResetBtn'));
+      showScene('速度100%',()=>byId('speedResetBtn'));
       tap(byId('speedResetBtn'));
       // 全部終わった後に字幕を出す
       later(800,()=>showScene('確認作業、爆速。',null));
