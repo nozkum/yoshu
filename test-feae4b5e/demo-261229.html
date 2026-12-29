@@ -7568,7 +7568,7 @@ init();
 </style>
 <div id="demoPanel">
   <h2>夜愁 撮影用デモ</h2>
-  <p>下の「曲を選ぶ」から曲を入れてください。選択中の曲は、ピッチ±0・速度100％・セクションなし・音源17s13fへ戻ります。</p>
+  <p>下の「曲を選ぶ」から曲を入れてください。選択中の曲は、ピッチ±0・速度100％・セクションなし・音源12s13fへ戻ります。</p>
   <label id="demoFileLabel" for="demoFileInput">曲を選ぶ</label>
   <input type="file" id="demoFileInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.aiff,.aif,.flac,.ogg,.opus">
   <p id="demoStatus">まず「曲を選ぶ」を押してください。</p>
@@ -7577,7 +7577,7 @@ init();
 <script>
 (function(){
   const FPS=60;
-  const START_POS=17+13/FPS;
+  const START_POS=12+13/FPS;
   const SECTION_START=37+39/FPS;
   const SECTION_END=42+20/FPS;
   const panel=document.getElementById('demoPanel');
@@ -7727,13 +7727,13 @@ init();
   }
   function schedule(){
     // 動画0〜3秒はサムネイル、3〜3.5秒でアプリ画面へクロスフェードする想定
-    [3500,4700,5900,7100,8300].forEach(ms=>{
+    [8500,9700,10900,12100,13300].forEach(ms=>{
       later(ms,()=>tap(byId('waveZoomIn')));
     });
-    later(9500,()=>ensureAdjust(true));
-    later(10300,()=>tap(pitchPlus()));
-    later(11100,()=>tap(pitchPlus()));
-    later(15500,()=>tap(byId('pitchResetBtn')));
+    later(14500,()=>ensureAdjust(true));
+    later(15300,()=>tap(pitchPlus()));
+    later(16100,()=>tap(pitchPlus()));
+    later(20500,()=>tap(byId('pitchResetBtn')));
     // ループ説明開始は音源34s13f付近。セクション画面を見せてから開始点を置く
     waitForPosition(SECTION_START,()=>{
       tap(byId('addMarkerBtn'));
