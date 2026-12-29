@@ -7646,6 +7646,14 @@ init();
     clearInterval(focusTimer);
     focusTimer=setInterval(placeFocus,120);
   }
+  function showFocusOnly(target){
+    if(!showOverlay) return;
+    captionEl.classList.remove('show');
+    focusTarget=target||null;
+    placeFocus();
+    clearInterval(focusTimer);
+    focusTimer=setInterval(placeFocus,120);
+  }
   function hideScene(){
     captionEl.classList.remove('show');
     focusEl.classList.remove('show');
@@ -7732,15 +7740,17 @@ init();
   }
   function releaseLoop(){
     const loopBtn=document.querySelector('#markerList .loopIconBtn');
-    showScene('設定は曲ごとに残ります',()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
+    showFocusOnly(()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
     if(loopBtn) tap(loopBtn);
     else toggleSectionLoop();
     // 75%のまま進み、音源44s00fの位置で100%へ戻す
     waitForPosition(44,()=>{
       ensureAdjust(true);
-      showScene('設定は曲ごとに残ります',()=>byId('speedResetBtn'));
+      showFocusOnly(()=>byId('speedResetBtn'));
       tap(byId('speedResetBtn'));
-      later(6000,()=>{ running=false; hideScene(); });
+      // 全部終わった後に字幕を出す
+      later(800,()=>showScene('設定は曲ごとに残ります',null));
+      later(6800,()=>{ running=false; hideScene(); });
     });
   }
   async function begin(){
