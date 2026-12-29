@@ -7748,9 +7748,10 @@ init();
       ensureAdjust(true);
       showScene('速度100%',()=>byId('speedResetBtn'));
       tap(byId('speedResetBtn'));
-      // 全部終わった後に字幕を出す
-      later(800,()=>showScene('確認作業、爆速。',null));
-      later(6800,()=>{ running=false; hideScene(); });
+      // 速度100%を2秒表示し、少し開けてから最後の字幕を出す
+      later(2000,()=>hideScene());
+      later(2500,()=>showScene('確認作業、爆速。',null));
+      later(8500,()=>{ running=false; hideScene(); });
     });
   }
   async function begin(){
@@ -7792,9 +7793,10 @@ init();
     later(17300,()=>tap(pitchPlus()));
     later(18100,()=>tap(pitchPlus()));
     later(22500,()=>tap(byId('pitchResetBtn')));
-    later(23300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showScene('練習したい部分を設定',()=>byId('sectionBox'))); });
+    later(23300,()=>{ tap(document.querySelector('[data-tab-btn="section"]')); later(250,()=>showFocusOnly(()=>byId('sectionBox'))); });
     // ループ説明開始は音源34s13f付近。セクション画面を見せてから開始点を置く
     waitForPosition(SECTION_START,()=>{
+      showScene('練習したい部分を設定',()=>byId('sectionBox'));
       tap(byId('addMarkerBtn'));
       const m=selectedMarker();
       if(m) setMarkerTime(m,SECTION_START,false);
