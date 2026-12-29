@@ -7692,12 +7692,7 @@ init();
       later(250,()=>tap(byId('speedResetBtn')));
     });
     later(2100,()=>tap(byId('waveZoomAll')));
-    later(9000,()=>{
-      running=false;
-      panel.style.display='block';
-      status.textContent='デモ終了。もう一度撮る場合は開始を押してください。';
-      startBtn.disabled=false;
-    });
+    later(9000,()=>{ running=false; });
   }
   async function begin(){
     unlockAudioSync();
