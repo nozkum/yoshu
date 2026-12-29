@@ -7718,8 +7718,8 @@ init();
           later(2850,()=>{ speedDone=true; });
         }else if(speedDone){
           wrapsAt75++;
-          if(wrapsAt75>=2){
-            // 75%で2回目のループが始まって1秒後に解除する
+          if(wrapsAt75>=1){
+            // 全体で4周目（75%の周）が始まって1秒後に解除する
             later(1000,releaseLoop);
             return;
           }
