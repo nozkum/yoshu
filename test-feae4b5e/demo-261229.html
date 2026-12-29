@@ -7719,8 +7719,8 @@ init();
         }else if(speedDone){
           wrapsAt75++;
           if(wrapsAt75>=1){
-            // 全体で4周目（75%の周）が始まって1秒後に解除する
-            later(1000,releaseLoop);
+            // 全体で4周目（75%の周）、音源40s00fの位置で解除する
+            waitForPosition(40,releaseLoop);
             return;
           }
         }
@@ -7735,12 +7735,13 @@ init();
     showScene('設定は曲ごとに残ります',()=>document.querySelector('#markerList .loopIconBtn')||byId('sectionBox'));
     if(loopBtn) tap(loopBtn);
     else toggleSectionLoop();
-    later(1500,()=>{
+    // 75%のまま進み、音源44s00fの位置で100%へ戻す
+    waitForPosition(44,()=>{
       ensureAdjust(true);
       showScene('設定は曲ごとに残ります',()=>byId('speedResetBtn'));
       tap(byId('speedResetBtn'));
+      later(6000,()=>{ running=false; hideScene(); });
     });
-    later(9000,()=>{ running=false; hideScene(); });
   }
   async function begin(){
     unlockAudioSync();
