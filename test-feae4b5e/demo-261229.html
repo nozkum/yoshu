@@ -7791,7 +7791,7 @@ init();
         const mm=selectedMarker();
         if(mm) setMarkerEnd(mm,SECTION_END,false);
         showScene('そのままループ',()=>document.querySelector('#markerList li')||byId('sectionBox'));
-        later(2000,()=>{ ensureAdjust(true); later(250,()=>showScene('ピッチ・速度は微調整も可能',()=>byId('adjustBox'))); });
+        later(2000,()=>showScene('ループ位置は細かく調整',()=>byId('markerPanel')));
         watchLoop();
       });
     });
