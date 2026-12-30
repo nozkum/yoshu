@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.1.1 / dev 2612281607 -->
+<!-- 夜愁 Yoshu 1.1.1 / dev 2612302017 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612281607">
+<meta name="yoshu-dev" content="2612302017">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
-<meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。">
+<meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="夜愁 Yoshu - ライブ資料予習プレイヤー">
-<meta property="og:description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。">
+<meta property="og:description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:url" content="https://nozkum.github.io/yoshu/app/">
 <meta property="og:image" content="https://nozkum.github.io/yoshu/yoshu-note-thumbnail-pro.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="夜愁 Yoshu - ライブ資料予習プレイヤー">
-<meta name="twitter:description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを保存できるWebプレイヤーです。動画ファイルは音だけ取り込みます。">
+<meta name="twitter:description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta name="twitter:image" content="https://nozkum.github.io/yoshu/yoshu-note-thumbnail-pro.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -753,6 +753,22 @@ dialog .dialogText{white-space:pre-line}
 #addMarkerWrap #rangeConfirmBtn{flex:0 0 auto;width:auto;min-width:110px;height:36px;min-height:36px;border-radius:8px}
 #finishLoopBtn:disabled{background:var(--surface2);color:var(--muted);border-color:var(--border);opacity:1}
 #addMarkerBtn.limit-reached{width:auto;min-width:54px;padding:0 8px}
+
+/* 1.1.2: アプリ内確認・短い表示・操作表示 */
+#confirmDialog .confirmBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+#confirmDialog .dangerBtn{color:var(--danger);font-weight:700}
+#limitDialog ul{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+#limitDialog li{display:flex;align-items:center;gap:8px}
+#limitDialog li .limitName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#limitDialog li .dangerBtn{color:var(--danger);font-weight:700}
+.floatLabel{position:fixed;z-index:10002;transform:translate(-50%,-100%);background:rgba(20,20,24,.92);color:#fff;padding:5px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s ease}
+.floatLabel.show{opacity:1}
+.opFocus{position:fixed;z-index:10000;border:4px solid #ffd60a;border-radius:14px;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 18px rgba(255,214,10,.65);opacity:0;pointer-events:none;transition:left .2s ease,top .2s ease,width .2s ease,height .2s ease,opacity .25s ease}
+.opFocus.show{opacity:1}
+.opRipple{position:fixed;z-index:10000;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #fff;border-radius:50%;background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;animation:opRipple .55s ease-out forwards}
+@keyframes opRipple{from{transform:scale(.45);opacity:1}to{transform:scale(1.25);opacity:0}}
+.opKey{position:fixed;z-index:10001;left:50%;bottom:calc(var(--bottomBarH,0px) + 18px);transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:8px 18px;border-radius:999px;font-size:clamp(18px,4.5vw,26px);font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s ease}
+.opKey.show{opacity:1}
 </style>
 </head>
 <body data-tab="setlist">
@@ -773,7 +789,7 @@ dialog .dialogText{white-space:pre-line}
 <main>
   <section class="panel" id="setlistPanel" data-i18n-aria="14" aria-label="セットリスト">
     <div class="row" id="setlistNameRow"><h2 data-i18n="15">セットリスト</h2>
-    <span id="setlistNameWrap"><input type="text" id="setlistName" data-i18n-placeholder="16" data-i18n-aria="17" placeholder="セットリスト名（空欄はUntitled）" aria-label="セットリスト名"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" data-i18n="18" data-i18n-aria="19" data-i18n-title="20" aria-label="保存したセットリスト一覧を開く" title="保存したセットリストを選ぶ">∨</button></span></div>
+    <span id="setlistNameWrap"><input type="text" id="setlistName" data-i18n-placeholder="16" data-i18n-aria="17" placeholder="セットリスト名（空欄はUntitled）" aria-label="セットリスト名"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" data-i18n="18" data-i18n-aria="19" data-i18n-title="20" aria-label="セットリスト一覧を開く" title="セットリストを選ぶ">∨</button></span></div>
     <div id="setlistDropdown" hidden>
       <ul id="setlistDropdownList"></ul>
       <div id="setlistDropdownFoot">
@@ -828,7 +844,7 @@ dialog .dialogText{white-space:pre-line}
     <div id="waveTopInfo"><div id="status" role="status" aria-live="polite"></div></div>
     <div id="waveWrap">
       <canvas id="wave" data-i18n-aria="225" aria-label="波形。選ぶとその位置へ移動"></canvas>
-      <button type="button" id="waveMarkerDeleteBtn" class="trashBtn" data-i18n-title="227" data-i18n-aria="226" title="選択中のセクションを削除（undoで戻せます）" aria-label="削除"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
+      <button type="button" id="waveMarkerDeleteBtn" class="trashBtn" data-i18n-title="227" data-i18n-aria="226" title="選択中のセクションを削除" aria-label="削除"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
     </div>
     <div class="waveMetaRow">
       <span id="timeLabel">0:00 / 0:00</span>
@@ -889,6 +905,11 @@ dialog .dialogText{white-space:pre-line}
     <details class="fold" id="backupBox" open>
       <summary data-i18n="56">Backup</summary>
       <div id="backupRow"><button type="button" id="backupBtn" data-i18n="56">Backup</button><p class="small" id="settingsBackupNotice" data-i18n="511"></p></div>
+    </details>
+    <details class="fold" id="opShowBox" open>
+      <summary data-i18n="562">操作表示</summary>
+      <div class="row"><label class="small"><input type="checkbox" id="opShowEnabled"> <span data-i18n="562">操作表示</span></label></div>
+      <p class="small" data-i18n="563">押した操作を大きく見せます（配信・動画用）</p>
     </details>
     <details class="fold" id="languageBox" open>
       <summary>言語 / Language</summary>
@@ -966,6 +987,7 @@ dialog .dialogText{white-space:pre-line}
       <p class="small browserOnly" data-i18n="506"></p>
       <h4 data-i18n="507"></h4>
       <p class="small" data-i18n="508"></p>
+      <p class="small" data-i18n="567"></p>
       <p class="small browserOnly" data-i18n="509"></p>
       <p class="small iosOnly" data-i18n="510"></p>
       <p class="small" data-i18n="511"></p>
@@ -994,6 +1016,15 @@ dialog .dialogText{white-space:pre-line}
   <p class="small dialogText" id="importFailureText"></p>
   <ul id="importFailureList"></ul>
   <div class="row"><button type="button" id="importFailureRetryBtn" class="primary" data-i18n="525">再試行</button><button type="button" id="importFailureCloseBtn" data-i18n="37">閉じる</button></div>
+</dialog>
+<dialog id="confirmDialog" aria-label="確認">
+  <p class="small dialogText" id="confirmDialogText"></p>
+  <div class="confirmBtns"><button type="button" id="confirmDialogCancel" data-i18n="552">やめる</button><button type="button" id="confirmDialogOk" class="dangerBtn" data-i18n="551">削除する</button></div>
+</dialog>
+<dialog id="limitDialog" aria-label="セットリスト">
+  <p class="small dialogText" id="limitDialogText"></p>
+  <ul id="limitDialogList"></ul>
+  <div class="confirmBtns" style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="limitDialogCancel" data-i18n="552">やめる</button></div>
 </dialog>
 <dialog id="backupImportDialog" aria-label="Backup">
   <p class="small dialogText" id="backupImportText"></p>
@@ -1690,7 +1721,7 @@ function fmtTime(sec){
 }
 
 /* ---------- 表示文第5版・言語切替 ---------- */
-const YOSHU_TEXT={"1":["夜愁 Yoshu - ライブ資料予習プレイヤー","Yoshu — Rehearsal Player for Live Setlists"],"2":["夜愁 Yoshu","Yoshu"],"3":["夜愁 Yoshu","Yoshu"],"4":["ライブ資料予習プレイヤー","Rehearsal player for live setlists"],"5":["1.1.1","1.1.1"],"6":["その他","More"],"7":["その他を開く","Open More"],"8":["曲・セクションは、タップで選択、ダブルタップで再生します。セクションは旗ボタンで境目を順に置くか、波形を長押ししてなぞり「範囲を追加」で作ります。","Tap a song or section to select it, double-tap to play. To create sections, place boundaries in order with the flag button, or long-press and drag on the waveform, then tap \"Add Range\"."],"9":["曲・セクションは、クリックで選択、ダブルクリックで再生します。セクションは旗ボタンで境目を順に置くか、波形を長押ししてなぞり「範囲を追加」で作ります。","Click a song or section to select it, double-click to play. To create sections, place boundaries in order with the flag button, or long-press and drag on the waveform, then press \"Add Range\"."],"10":["わかった","Got it"],"11":["ここに音声・動画ファイルをドロップ","Drop audio or video files here"],"12":["音声・動画ファイル（複数可）。動画は音だけ取り込みます","Audio or video files (multiple allowed). Video is imported as audio only."],"13":["＋曲を追加","+ Add Song"],"14":["セットリスト","Setlist"],"15":["セットリスト","Setlist"],"16":["セットリスト名（空欄はUntitled）","Setlist name (blank = Untitled)"],"17":["セットリスト名","Setlist name"],"18":["∨","∨"],"19":["保存したセットリスト一覧を開く","Open saved setlists"],"20":["保存したセットリストを選ぶ","Choose a saved setlist"],"21":["再生モード","Playback mode"],"22":["再生モード","Playback mode"],"23":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）","Toggle playback mode (Play through / Loop all / Loop one)"],"24":["▶","▶"],"25":["次へ進んで最後で止まる","Play through to the end"],"26":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）","Toggle playback mode (Play through / Loop all / Loop one)"],"27":["1","1"],"28":["セットリスト合計時間","Total setlist time"],"30":["アプリを終了","Exit App"],"31":["新規","New"],"32":["Import","Import"],"33":["新しいセットリストを作りますか？\n今の曲一覧は空になります。曲ごとの設定は残るので、同じ音源を追加すると引き継げます。","Create a new setlist?\nThe current song list will be cleared. Per-song settings are kept, so re-adding the same audio will carry them over."],"34":["新しいセットリストを作りました。曲を追加してください。","New setlist created. Add songs."],"35":["iOSでは仕様上、タブで使うと保存した曲や設定が消えることがあります。ホーム画面に追加して、そこからお使いください。（タップで手順を表示）","On iOS, saved songs and settings may be cleared when used in a browser tab. Add it to your Home Screen and use it from there. (Tap to see steps)"],"36":["手順","Steps"],"37":["閉じる","Close"],"38":["ホーム画面への追加","Add to Home Screen"],"39":["まずホーム画面に追加してください","Add to your Home Screen first"],"40":["曲が入っています。先に「Export」でZIPを書き出してください。ホーム画面に追加した夜愁を開き、「Import」でそのZIPを読み込むと引き継げます。","You have songs saved. First export a ZIP with \"Export\". Then open Yoshu from your Home Screen and import that ZIP with \"Import\" to carry them over."],"41":["iOSでは仕様上、タブで使うと保存した曲や設定が消えることがあります。ホーム画面に追加して、そこからお使いください。","On iOS, saved songs and settings may be cleared when used in a browser tab. Add it to your Home Screen and use it from there."],"42":["共有ボタン（□に↑）をタップします","Tap the Share button (square with an up arrow)"],"43":["「ホーム画面に追加」を選びます","Select \"Add to Home Screen\""],"44":["「追加」をタップします","Tap \"Add\""],"45":["ホーム画面に追加された「夜愁」を開いて始めます","Open Yoshu from your Home Screen to get started"],"46":["曲の追加、トライアルの開始、Proキーの有効化は、ホーム画面の「夜愁」から行ってください。Safariのタブとは保存場所が別です。","Add songs, start a trial, and activate a Pro key from Yoshu on your Home Screen. Storage is separate from Safari tabs."],"47":["このまま使う","Continue anyway"],"48":["ブラウザで開く","Open in Browser"],"49":["ブラウザで開いてください","Open in a browser"],"50":["この画面では保存データが消えることがあります。メニューから「ブラウザで開く」を選んでください。見つからない場合は、URLをコピーしてブラウザで開いてください。","Saved data may be lost on this screen. Select \"Open in Browser\" from the menu. If you can't find it, copy the URL and open it in a browser."],"51":["わかった","Got it"],"55":["Export","Export"],"56":["Backup","Backup"],"57":["キャンセル","Cancel"],"58":["クリックで選択、ダブルクリックで曲の先頭から再生。ドラッグで曲順を変更","Click to select, double-click to play from the start. Drag to change the song order."],"59":["タップで選択、ダブルタップで曲の先頭から再生","Tap to select, double-tap to play from the start."],"60":["「{曲名}」を{番号}番目に移動しました。","Moved \"{name}\" to position {n}."],"61":["⠿","⠿"],"62":["ドラッグで並び替え","Drag to reorder"],"63":["{番号}. {曲名}","{n}. {name}"],"64":["読み込み中…","Loading…"],"65":["{長さ}（例: 3:45）","{length} (e.g., 3:45)"],"66":["保存できませんでした","Couldn't save"],"67":["{符号}{半音}半音{符号}{cent}cent（cent部分は変更時のみ）","{sign}{n} semitones {sign}{cents} cents (cents part only when changed)"],"68":["{速度}%","{speed}%"],"69":["削除","Delete"],"70":["合計 {長さ}","Total {length}"],"71":["合計 {長さ}（取得済み{取得済み曲数}/{総曲数}曲）","Total {length} ({known}/{total} songs loaded)"],"72":["「{曲名}」を削除しました。undoで戻せます。","Deleted \"{name}\". You can undo."],"73":["この曲を読み込めませんでした。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load this song. Replace the audio from the song row. Section settings will be kept. Your original file won't be changed."],"74":["波形を読み込めませんでした。曲を選ぶと、もう一度読み込みます。","Couldn't load the waveform. Select the song to try again."],"75":["読み込み中 {番号}/{総数}: {ファイル名}","Loading {n}/{total}: {file}"],"76":["追加済みのため、読み込みませんでした：{ファイル名}","Already added, so skipped: {file}"],"77":["このブラウザでは、この音源を読み込めませんでした。ファイル形式やコーデックに対応していない可能性があります。他の曲はそのまま使えます。","This browser couldn't load this audio. The file format or codec may not be supported. Other songs still work."],"78":["曲を読み込めませんでした。曲を選ぶと、もう一度読み込みます。","Couldn't load the song. Select the song to try again."],"79":["{曲数}曲を復元しました。曲を選んで「再生」を押してください。","Restored {n} songs. Select a song and press \"Play\"."],"80":["{曲数}曲を追加しました。曲を選んで「再生」を押してください。設定は自動で保存されます。","Added {n} songs. Select a song and press \"Play\". Settings are saved automatically."],"81":["1セットリスト{上限}曲までのため、{曲数}曲は追加されませんでした。Proでは無制限です。","The limit is {max} songs per setlist, so {n} songs weren't added. Pro is unlimited."],"82":["「{曲名}」は保存できませんでした。空き容量を確認してください。保存できた曲があれば、そのまま残ります。","Couldn't save \"{name}\". Check available storage. Any songs that did save will remain."],"83":["保存できるセットリストは2件までです。Proでは無制限です。ExportとBackupはいつでも利用できます。","You can save up to 2 setlists. Pro is unlimited. Export and Backup are always available."],"84":["このブラウザに保存しました。次回もこのセットリストを開けます。","Saved to this browser. You can reopen this setlist next time."],"86":["音源・動画","Audio & Video"],"87":["「{曲名}」に使う音源ファイルを選んでください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Choose an audio file for \"{song}\". Section and other settings will be carried over. The original file won't be changed."],"93":["別の音源ファイルに差し替えます。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Replace with a different audio file. Section and other settings will be carried over. The original file won't be changed."],"94":["{曲名}を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load {song}. Replace the audio from the song row. Section and other settings will be carried over. The original file won't be changed."],"95":["{曲名}を読み込めません。別の曲を選んでください。","Couldn't load {song}. Choose a different song."],"96":["＋曲を追加","+ Add Song"],"97":["「＋曲を追加」から音声・動画ファイルを選んでください。動画は音だけ取り込みます。","Choose an audio or video file from \"+ Add Song\". Only the audio from videos is imported."],"98":["ここに音声・動画ファイルをドロップ","Drop audio or video files here"],"122":["このブラウザでは保存できません。プライベートブラウズの場合は、通常のウィンドウで開いてください。大事なセットリストは「Export」または「Backup」でZIPを書き出してください。","Can't save in this browser. If you're in private browsing, open it in a regular window. Export important setlists as a ZIP using \"Export\" or \"Backup\"."],"126":["ファイル形式が違います","Unsupported file format."],"130":["このブラウザでは、セットリストをアプリ内に保存できません。","This browser can't save setlists in the app."],"131":["保存できるセットリストは2件までです（Untitled含む）。Proでは無制限です。","You can save up to 2 setlists (including Untitled). Pro is unlimited."],"132":["{セットリスト名}（使用中）","{setlist} (in use)"],"133":["セットリスト","Setlist"],"134":["{曲数}曲・{容量}","{songCount} songs · {size}"],"135":["Export","Export"],"136":["削除","Delete"],"141":["保存済みのセットリストはありません。","No saved setlists."],"142":["∧","∧"],"143":["∨","∨"],"144":["ZIPを書き出せませんでした。","Couldn't export the ZIP."],"150":["ZIPファイルではありません","Not a ZIP file."],"151":["このZIPを展開できません。音声・動画ファイルを個別に追加してください","Can't extract this ZIP. Add audio and video files individually."],"152":["このZIPの圧縮方式には対応していません（方式{番号}）","This ZIP uses an unsupported compression method (method {number})."],"153":["保存 {件数}件・{容量}","Saved {count} · {size}"],"154":["空き目安 {容量}","Approx. free space: {size}"],"155":["保存できるセットリストは2件までです（Untitled含む）。\n古い方の「{セットリスト名}」を削除して続けますか？","You can save up to 2 setlists (including Untitled).\nDelete the older \"{setlist}\" and continue?"],"156":["古いセットリストを削除できませんでした。","Couldn't delete the older setlist."],"157":["このブラウザでは、セットリストをアプリ内に保存できません。","This browser can't save setlists in the app."],"158":["保存する曲がありません。","No songs to save."],"159":["保存を中止しました。保存できるセットリストは2件までです（Untitled含む）。Proでは無制限です。","Save cancelled. You can save up to 2 setlists (including Untitled). Pro is unlimited."],"160":["「{曲名}」を保存できませんでした。空き容量を確認してください。保存できた曲があれば、そのまま残ります。","Couldn't save \"{song}\". Check available space. Any songs that were saved will remain."],"161":["セットリスト「{セットリスト名}」を保存しました。次回も開けます。","Saved setlist \"{setlist}\". You can open it next time."],"162":["セットリストを保存できませんでした。空き容量を確認してください。","Couldn't save the setlist. Check available space."],"163":["ZIPを読み込めませんでした：{詳細}","Couldn't load ZIP: {details}"],"164":["音源ファイルがありません。音源入りのZIPか、音声・動画ファイルを選んでください。","No audio files found. Choose a ZIP containing audio or an audio/video file."],"165":["読み込みを中止しました。保存できるセットリストは2件までです（Untitled含む）。Proでは無制限です。","Import cancelled. You can save up to 2 setlists (including Untitled). Pro is unlimited."],"166":["読み込めませんでした。空き容量を確認してください。","Couldn't import. Check available space."],"167":["セットリスト「{セットリスト名}」（{曲数}曲）を読み込みました。ただし「{曲名}」は保存できませんでした。","Imported setlist \"{setlistName}\" ({songCount} songs). However, \"{songName}\" could not be saved."],"168":["セットリスト「{セットリスト名}」を開きました。一部の音源を読み込めないため、曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Opened setlist \"{setlistName}\". Some audio couldn't be loaded, so please replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"169":["保存したセットリストを開けませんでした。","Couldn't open the saved setlist."],"170":["セットリスト「{セットリスト名}」を削除しますか？\nアプリ内に取り込んだ音源も削除されます。ほかのセットリストで使っている音源は残ります。元のファイルは削除されません。","Delete setlist \"{setlistName}\"?\nImported audio will also be deleted. Audio used in other setlists will be kept. Original files will not be deleted."],"171":["セットリストを削除しました。","Setlist deleted."],"172":["削除できませんでした。","Couldn't delete."],"173":["書き出すセットリストが見つかりません。","No setlist found to export."],"174":["音源ファイルを読み出せませんでした。","Couldn't read the audio file."],"176":["曲がありません。","No songs."],"177":["ZIPを作成しています…","Creating ZIP…"],"178":["Exportしました。読み込むときは「Import」を押してください。書き出したZIPは、ブラウザの保存領域とは別の場所に保管してください。","Exported. Press \"Import\" to import it. Store the exported ZIP somewhere other than the browser's storage area."],"179":["{セットリスト名}.zip","{setlistName}.zip"],"184":["このブラウザでは保存できません。プライベートブラウズの場合は、通常のウィンドウで開いてください。大事なセットリストは「Export」または「Backup」でZIPを書き出してください。","Can't save in this browser. If you're in private browsing, open it in a regular window. Export important setlists as a ZIP using \"Export\" or \"Backup\"."],"185":["前回のセットリストを復元しています…","Restoring previous setlist…"],"186":["前回のセットリストと音源を読み込んでいます…","Loading previous setlist and audio…"],"187":["前回のセットリストを復元しました。曲を選んで「再生」を押してください。","Previous setlist restored. Select a song and press \"Play\"."],"189":["前回の保存データの一部が見つかりませんでした。書き出したZIPがあれば、「Import」から読み込んでください。","Some of the previous saved data was missing. If you have an exported ZIP, import it with \"Import\"."],"190":["プレイヤー","Player"],"193":["{曲名}","{songName}"],"194":["曲が選ばれていません","No song selected"],"195":["{速度}%","{speed}%"],"196":["{符号}{半音}半音・{速度}%","{sign}{semitones} semitones · {speed}%"],"197":["0半音・100%","0 semitones · 100%"],"198":["▶","▶"],"199":["Ⅱ","Ⅱ"],"200":["再生","Play"],"201":["一時停止","Pause"],"202":["音声を再生できません（状態：{状態}）。もう一度「再生」を押してください。iPadではマナーモードと音量も確認してください。","Can't play audio (state: {state}). Press \"Play\" again. On iPad, also check Silent Mode and volume."],"203":["再生が終わりました。「次の曲へ自動再生」はOFFです。","Playback finished. \"Autoplay next song\" is OFF."],"204":["1曲ループ：{曲名}","1-song loop: {songName}"],"205":["次の曲「{曲名}」を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load next song \"{songName}\". Please replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"206":["次の曲を再生します：{曲名}","Playing next song: {songName}"],"207":["セットリストの最後の曲まで再生しました。","Played through the last song in the setlist."],"208":["{現在位置} / {長さ}","{currentPosition} / {duration}"],"209":["{曲名}／夜愁 Yoshu／{セットリスト名}","{songName} / Yoshu / {setlistName}"],"210":["ピッチ・速度 ∨","Pitch · Speed ∨"],"211":["ピッチ・速度 ^","Pitch · Speed ^"],"212":["ピッチ・速度の調整を閉じる","Close pitch and speed adjustment"],"213":["ピッチ・速度の調整を開く","Open pitch and speed adjustment"],"214":["1半音上げる","Raise by 1 semitone"],"215":["1半音下げる","Lower by 1 semitone"],"216":["{cent}cent上げる","Raise by {cent} cents"],"217":["{cent}cent下げる","Lower by {cent} cents"],"218":["5%上げる","Increase by 5%"],"219":["5%下げる","Decrease by 5%"],"220":["{符号}{数値}","{sign}{value}"],"221":["ピッチを0半音に戻しました（この曲の設定に保存されます）。","Pitch reset to 0 semitones (saved to this song's settings)."],"222":["centを0に戻しました（この曲の設定に保存されます）。","Cents reset to 0 (saved to this song's settings)."],"223":["再生速度を100%に戻しました（この曲の設定に保存されます）。","Playback speed reset to 100% (saved to this song's settings)."],"224":["音源・動画を追加すると、ここに波形が表示されます。動画は音だけ取り込みます。追加したファイルはアップロードされません。","Add audio or video to see the waveform here. Only the audio from videos is imported. Added files are not uploaded."],"225":["波形。選ぶとその位置へ移動","Waveform. Select to jump to that position"],"226":["削除","Delete"],"227":["選択中のセクションを削除（undoで戻せます）","Delete selected section (undo to restore)"],"228":["0:00 / 0:00","0:00 / 0:00"],"229":["波形ズーム","Waveform zoom"],"230":["−","−"],"231":["波形を縮小","Zoom out waveform"],"232":["波形を縮小","Zoom out waveform"],"233":["＋","+"],"234":["波形を拡大","Zoom in waveform"],"235":["波形を拡大","Zoom in waveform"],"236":["All","All"],"237":["波形を全体表示","Show entire waveform"],"238":["全体","Entire"],"239":["「{名前}」を削除","Delete \"{name}\""],"240":["セクション「{名前}」を削除しました。undoで戻せます。","Section \"{name}\" deleted. Undo to restore."],"241":["全体","Entire"],"242":["{開始} 〜 {終了}","{start} – {end}"],"243":["音源・動画を追加すると、ここに波形が表示されます。","Add audio or video to see the waveform here."],"244":["この曲を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load this song. Replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"245":["波形を読み込んでいます…","Loading waveform…"],"246":["曲を選ぶと波形を読み込みます。","Select a song to load its waveform."],"247":["{名前}","{name}"],"248":["範囲選択中","Selecting range"],"249":["{時刻}","{time}"],"250":["メインコントロール","Main controls"],"251":["||<","||<"],"252":["曲頭へ","Go to start of song"],"253":["曲頭へ","Go to start of song"],"254":["|<","|<"],"255":["前のセクション境界へ","Go to previous section boundary"],"256":["前のセクション境界へ","Go to previous section boundary"],"257":["<<","<<"],"258":["2秒戻す","Back 2 seconds"],"259":["2秒戻す","Back 2 seconds"],"260":["▶","▶"],"261":["再生／一時停止","Play / Pause"],"262":["再生","Play"],"263":[">>",">>"],"264":["2秒進める","Forward 2 seconds"],"265":["2秒進める","Forward 2 seconds"],"266":[">|",">|"],"267":["次のセクション境界へ","Go to next section boundary"],"268":["次のセクション境界へ","Go to next section boundary"],"269":[">||",">||"],"270":["次の曲","Next song"],"271":["次の曲","Next song"],"272":["次へ進んで最後で止まる","Play through to the end"],"273":["全曲ループ","Loop all songs"],"274":["1曲ループ","Loop 1 song"],"275":["▶","▶"],"276":["❚❚","❚❚"],"277":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）。現在：{モード}","Toggle playback mode (Play through / Loop all / Loop one). Current: {mode}"],"278":["次の曲へ自動再生：{ON/OFF}（{挙動}）","Autoplay next song: {ON/OFF} ({behavior})"],"279":["再生モード：{モード}（{挙動}）","Playback mode: {mode} ({behavior})"],"280":["曲の再生が終わると停止します。ループ設定はそのまま残ります","Stops when the song ends. Loop settings remain unchanged."],"281":["次の曲へ進み、最後の曲の次は最初の曲に戻ります","Moves to the next song, and returns to the first song after the last song."],"282":["今の曲を繰り返し再生します","Repeats the current song."],"283":["次の曲へ進み、セットリストの最後で止まります","Moves to the next song and stops at the end of the setlist."],"284":["ピッチ変更機能を読み込めませんでした。再生速度は変更できます。ローカルファイルで開いた場合、ブラウザの制限が原因の可能性があります。","Could not load the pitch change feature. Playback speed can still be changed. If opened as a local file, this may be due to browser restrictions."],"285":["このブラウザではピッチを変更できません。再生速度は変更できます。Chrome / Edge / Safari の新しい版で開くとピッチも使えます。","Pitch cannot be changed in this browser. Playback speed can still be changed. Open in a recent version of Chrome / Edge / Safari to use pitch."],"286":["曲ごとの設定","Per-song settings"],"287":["ピッチ（半音）","Pitch (semitones)"],"288":["ピッチ","Pitch"],"289":["ピッチ（半音、タイプ入力）","Pitch (semitones, type to enter)"],"290":["半音","Semitones"],"291":["リセット","Reset"],"292":["ピッチを0半音に戻す","Reset pitch to 0 semitones"],"293":["ピッチ微調整（cent）","Pitch fine adjustment (cents)"],"294":["cent","cents"],"295":["ピッチ微調整（cent、タイプ入力）","Fine-tune pitch (cents, type to enter)"],"296":["cent","cents"],"297":["リセット","Reset"],"298":["centを0に戻す","Reset cents to 0"],"299":["再生速度","Playback speed"],"300":["速度","Speed"],"301":["100%","100%"],"302":["リセット","Reset"],"303":["再生速度を100%に戻す","Reset playback speed to 100%"],"304":["エリア切り替え","Switch area"],"305":["セットリスト","Setlist"],"306":["セクション","Section"],"307":["その他","More"],"308":["その他を開く","Open More"],"309":["ピッチ・速度 ^","Pitch · Speed ^"],"310":["ピッチ・速度の調整を開く","Open pitch and speed adjustment"],"311":["セクション","Sections"],"312":["境界を置く","Place a point"],"313":["M","M"],"314":["今の位置に境目を置く（Mキー）","Place a point at the current position (M key)"],"315":["範囲を追加","Add Range"],"316":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"317":["undo","Undo"],"318":["undo（⌘Z）","Undo (⌘Z)"],"319":["undo","Undo"],"320":["redo","Redo"],"321":["redo（⌘⇧Z）","Redo (⌘⇧Z)"],"322":["redo","Redo"],"323":["セクションはまだありません。旗ボタンか、波形の範囲選択で「範囲を追加」して作成できます。","No sections yet. Create one with the flag button or by selecting a range on the waveform and choosing \"Add Range\"."],"324":["セクション「{名前}」の開始：{時刻}","Section \"{name}\" start: {time}"],"325":["セクション「{名前}」の終了：{時刻}","Section \"{name}\" end: {time}"],"326":["{秒}秒進める","Forward {seconds} seconds"],"327":["{秒}秒戻す","Backward {seconds} seconds"],"328":["{符号}{秒}（−10/−1/−0.1/+0.1/+1/+10）","{sign}{seconds} (−10/−1/−0.1/+0.1/+1/+10)"],"329":["「{名前}」長さ {長さ}","\"{name}\" length {length}"],"330":["Now","Now"],"331":["クリックで選択、ダブルクリックで開始位置から再生","Click to select, double-click to play from start"],"332":["タップで選択、ダブルタップで開始位置から再生","Tap to select, double-tap to play from start"],"333":["{番号}.","{number}."],"334":["セクション名","Section name"],"335":["セクション名を変更","Rename section"],"336":["{開始}〜{終了}","{start}–{end}"],"337":["削除","Delete"],"338":["セクション「{名前}」を削除","Delete section \"{name}\""],"339":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"340":["今の再生位置に境目を置きます（Mキー）","Place a point at the current playback position (M key)"],"341":["境界を置く（Mキー）","Place a point (M key)"],"342":["(Pro)","(Pro)"],"343":["範囲を追加","Add Range"],"344":["範囲を追加 (Pro)","Add Range (Pro)"],"345":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"346":["{A〜Z}／M{番号}","{A-Z} / M{number}"],"347":["セクション「{名前}」の開始位置です。選択しました。","Selected the start of section \"{name}\"."],"348":["境目が近すぎます。少し先へ進めてから旗ボタンを押してください。","Too close to the previous point. Move forward a bit, then press the flag button."],"349":["セクション「{名前}」の終了を{時刻}にしました。セクションは1曲につき2つまでです。Proで無制限です。","Set the end of section \"{name}\" to {time}. Up to 2 sections per song. Unlimited with Pro."],"350":["セクションは1曲につき2つまでです。Proで無制限です。","Up to 2 sections per song. Unlimited with Pro."],"351":["境目が近すぎます。少し離れた位置で旗ボタンを押してください。","Too close. Press the flag button a little farther away."],"352":["セクション「{名前}」を作成しました（{開始}〜{終了}）。名前は一覧で、開始・終了時刻は編集欄で変更できます。","Created section \"{name}\" ({start}–{end}). Change the name in the list; edit start and end times in the edit fields."],"353":["セクション「{名前}」を作成しました。","Created section \"{name}\"."],"354":["undoしました（{操作名}）。","Undid {operation}."],"355":["やり直しました（{操作名}）。","Redid {operation}."],"356":["undoしました（曲の削除）。","Undid song deletion."],"357":["やり直しました（曲の削除）。","Redid song deletion."],"358":["時刻の形式が違います。「1:23.5」のように入力してください。","Invalid time format. Enter it like \"1:23.5\"."],"359":["iOS:「波形をなぞって、範囲を選んでください。指を離すと範囲が決まります。」／それ以外:「波形をなぞって、範囲を選んでください。ボタンを離すと範囲が決まります。」（実装で出し分け）","iOS: \"Drag across the waveform to select a range. Release your finger to set the range.\" / Other: \"Drag across the waveform to select a range. Release the button to set the range.\""],"360":["セクション「{名前}」の{開始/終了}：{時刻}（長さ {長さ}）","{start/end} of section \"{name}\": {time} (length {length})"],"361":["範囲が短すぎます。長押しして、もう少し長くなぞってください。","Range is too short. Long-press and drag a little longer."],"362":["範囲を選択しました。「範囲を追加」を押すとセクションになります。別の場所を{タップ/クリック}すると選択を解除します。","Range selected. Press \"Add Range\" to create a section. {tap/click} elsewhere to clear the selection."],"363":["セクション「{名前}」を選択しました。波形の「削除」で削除できます（undoで元に戻せます）。","Selected section \"{name}\". Delete it with \"Delete\" on the waveform (undo available)."],"364":["範囲選択を解除しました。","Cleared range selection."],"365":["セクション名を「{名前}」に変更しました。","Renamed section to \"{name}\"."],"366":["セクション名の候補","Section name suggestions"],"367":["イントロ","Intro"],"368":["A","A"],"369":["B","B"],"370":["サビ","Chorus"],"371":["ソロ","Solo"],"372":["エンディング","Ending"],"373":["開始","Start"],"374":["開始時刻","Start time"],"375":["Now","Now"],"376":["今の再生位置を開始位置にする","Set start to current playback position"],"377":["終了","End"],"378":["終了時刻","End time"],"379":["Now","Now"],"380":["今の再生位置を終了位置にする","Set end to current playback position"],"381":["セクション「{名前}」のループ中","Looping section \"{name}\""],"382":["セクション「{名前}」のループ（設定あり・今は無効）","Section \"{name}\" loop set (inactive now)"],"383":["セクション「{名前}」のループなし","No loop for section \"{name}\""],"384":["ループ中。{タップ/クリック}で解除","Looping. {tap/click} to clear"],"385":["ループ設定あり（現在は無効）。{タップ/クリック}で解除","Loop set (currently inactive). {tap/click} to clear"],"386":["{タップ/クリック}すると、このセクションをループ再生します","{tap/click} to loop this section"],"387":["「{名前}」のループを解除しました。","Loop for \"{name}\" cleared."],"388":["「{名前}」のループを設定しました。今の再生位置では無効です。このセクションを選んで再生すると有効になります。","Set loop for \"{name}\". Inactive at the current playback position. Select this section and play to activate it."],"389":["「{名前}」のループを設定しました。再生位置が範囲に入るとループします。","Set loop for \"{name}\". It will loop when the playback position enters the range."],"390":["「{名前}」をループ再生します。","Looping \"{name}\"."],"391":["セクションがありません。旗ボタンで作成してください。","No sections. Create one with the flag button."],"392":["ループを解除しました。","Loop cleared."],"393":["セットリストとセクションの境目","Divider between setlist and sections"],"394":["ドラッグして幅を調整","Drag to resize"],"395":["曲の削除","Delete song"],"396":["セクション削除","Delete section"],"397":["セクション時刻の変更","Change section time"],"398":["セクション名の変更","Rename section"],"399":["セクション追加","Add section"],"400":["境目を置く","Place a point"],"401":["境目を置く（終了確定）","Place a point (confirm end)"],"402":["セクションのドラッグ移動","Drag to move section"],"403":["セクションループ切替","Toggle section loop"],"404":["ループ解除","Clear loop"],"407":["その他","More"],"408":["その他","More"],"409":["閉じる","Close"],"410":["ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。","Pitch processing library: bungee-web (MIT License) / Bungee Basic (Mozilla Public License 2.0, © Parabola Research Limited. Source: github.com/bungee-audio-stretch/bungee)."],"411":["1.1.1／{日時版番号}","1.1.1 / {build}"],"412":["開発用表示を{通常/Pro}に切り替えました。","Switched dev display to {Standard/Pro}."],"413":["夜愁を終了しました。このタブは閉じて大丈夫です。","Yoshu closed. You can close this tab."],"414":["Pro・ライセンス","Pro License"],"415":["Proでは次の制限がなくなります：保存できるセットリスト数（通常は2件まで、Untitled含む）、1セットリストの曲数（15曲）、1曲のセクション数（2つ）。\nProは¥1,500／$10の買い切りで、5台まで有効化できます。使わなくなった環境は購入者ポータルで解除でき、枠が戻ります。","Pro removes these limits: number of saved setlists (up to 2 normally, including Untitled), songs per setlist (15), sections per song (2).\nPro is a one-time purchase of ¥1,500 / $10, activatable on up to 5 devices. You can deactivate unused devices in the customer portal to free up a slot."],"416":["購入者ポータル","Customer portal"],"417":["Proを7日間試す（登録なし）","Try Pro for 7 Days (No Sign-Up)"],"418":["Proを購入（準備中）","Buy Pro (Coming Soon)"],"419":["購入時に入力したメールアドレスは、キー送付と連絡のためにこちらにも届きます。それ以外の用途には使いません。","The email address you enter at purchase will also be sent to us to deliver your key and contact you. We won't use it for anything else."],"420":["ライセンスキー","License key"],"421":["ライセンスキー","License key"],"422":["有効化","Activate"],"423":["開発用表示","Developer View"],"424":["開発用の通常・Pro切替","Developer: Switch between Standard and Pro"],"425":["Pro","Pro"],"426":["通常","Standard"],"427":["ローカルで開いたときだけ表示されます","Only shown when opened locally"],"428":["Pro","Pro"],"429":["キャンペーン中","Campaign Active"],"430":["Pro残り{日数}日","Pro: {days} days left"],"431":["トライアル残り{日数}日","Trial: {days} days left"],"432":["Pro（開発用）","Pro (Developer)"],"433":["Proです。この端末でキー（末尾：{キー末尾}）を有効化しています。最終確認：{日時}。オフラインでは、最終確認から30日間使えます。","You're on Pro. The key ending in {keySuffix} is activated on this device. Last verified: {dateTime}. You can use it offline for 30 days after the last verification."],"434":["Proは{日時}まで利用できます（このブラウザでの終了日です）。終了後もデータは消えません。","Pro is available until {dateTime} (end date for this browser). Your data won't be deleted after it ends."],"435":["Proトライアル中です（残り{日数}日）。終了：{日時}。終了後もデータは消えません。キャンペーン中のため、{日時}まで全機能を使えます。","You're in the Pro trial ({days} days left). Ends: {dateTime}. Your data won't be deleted after it ends. Because a campaign is active, you can use all features until {dateTime}."],"436":["保存されているライセンスキーは現在使えません。返金・無効化・期限切れの可能性があります。別のキーを入力するか、購入先に確認してください。","The saved license key can't be used right now. It may have been refunded, deactivated, or expired. Enter a different key or contact your seller."],"437":["キーは保存されていますが、30日以上オンライン確認ができていません。インターネットに接続して、夜愁を再起動してください。","Your key is saved, but it hasn't been verified online for over 30 days. Connect to the internet and restart Yoshu."],"438":["キャンペーン期間中です。{日時}まで全機能を使えます。終了後も保存データは残ります。","A campaign is active. You can use all features until {dateTime}. Your saved data will remain after it ends."],"439":["トライアルは終了しました。Proを使うには、購入したライセンスキーを入力してください。保存データは残っています。","Your trial has ended. To use Pro, enter the license key you purchased. Your saved data is still here."],"440":["登録なしで、Proを7日間無料で試せます。購入済みのキーは下に入力してください。","Try Pro free for 7 days, no sign-up required. Enter a purchased key below."],"441":["Proトライアル中","Pro Trial Active"],"442":["トライアル終了","Trial Ended"],"443":["Proを7日間試す（登録なし）","Try Pro for 7 Days (No Sign-Up)"],"444":["Proを購入","Buy Pro"],"445":["Proを購入（準備中）","Buy Pro (Coming Soon)"],"446":["すでにProです。","You're already on Pro."],"447":["Proトライアル中です。","You're in the Pro trial."],"448":["トライアルは終了しています。","Your trial has ended."],"449":["Proトライアルを開始しました。終了: {日時}。","Pro trial started. Ends: {dateTime}."],"450":["ライセンスキーを入力してください。","Please enter your license key."],"451":["購入機能とキーの確認は準備中です。販売開始後に利用できます。","Purchase and key verification are coming soon. They'll be available after sales launch."],"452":["ライセンスキーを確認しています…","Verifying license key…"],"453":["有効化の結果を確認できませんでした。","Couldn't confirm the activation result."],"454":["このキーは夜愁 Yoshu Proのものではありません。","This key isn't for Yoshu Pro."],"455":["この端末でライセンスキーを有効化しました。利用期限：{日時}","License key activated on this device. Expires: {dateTime}"],"456":["この端末でProを有効化しました。","Pro activated on this device."],"457":["キーを有効化できませんでした。キーが無効か、有効化できる端末数の上限（5台）に達しています。","Could not activate the key. The key may be invalid or the 5-device limit has been reached."],"458":["キーが見つかりません。入力内容を確認してください。","Key not found. Please check your input."],"459":["キーを確認できませんでした：{詳細}","Could not verify the key: {details}"],"460":["購入機能とキーの確認は準備中です。","Purchasing and key verification are coming soon."],"461":["Proのライセンスキーを確認しました。","Pro license key verified."],"462":["保存されているライセンスキーは現在使えません。","The saved license key is currently unusable."],"463":["キー確認に接続できませんでした。最終確認から30日間は、Proのまま使えます。","Could not connect to verify the key. You can continue using Pro for 30 days after your last check."],"464":["{端末} {環境} {年月日}（端末: iPhone/iPad/Mac/Windows/Android/Web、環境: ホーム画面版/Chrome/Edge/Safari/ブラウザ）","{device} {environment} {date}"],"474":["{機能}を使うにはProが必要です。","{feature} requires Pro."],"475":["利用状況の集計","Usage Statistics"],"476":["改善のため、アプリの利用状況を匿名で集計しています。曲名・セットリスト名・ファイル名など、個人や演奏内容を特定できる情報は送信しません。アプリが途中で終了した場合は、その記録（曲名などは含みません）も匿名で送信します。","We collect anonymous usage data to improve the app. We don't send information that could identify you or your performance, such as song names, setlist names, or file names. If the app ends unexpectedly, a record of that (without song names or similar) is also sent anonymously."],"477":["匿名の利用集計を送る","Send anonymous usage data"],"478":["Do Not Trackが有効なため、このブラウザから利用状況は送信されません。","Do Not Track is on, so no usage data will be sent from this browser."],"479":["試用レポート","Trial Report"],"480":["使ってみた感想をお聞かせください。便利だったこと、分かりにくかった操作、動かなかったことなどを送れます。","Let us know what you thought after trying it. You can tell us what was helpful, confusing, or didn't work."],"481":["感想・不具合・要望","Feedback, issues, or requests"],"482":["レポート本文","Report message"],"483":["メールアドレス（任意）","Email address (optional)"],"484":["メールアドレス","Email address"],"486":["レポートを送る","Send Report"],"487":["レポート送信","Send report"],"488":["メールアドレスの形式を確認してください。入力しなくても送信できます。","Please check the email address format. You can send without entering one."],"489":["送信しています…","Sending…"],"490":["レポートを送信しました。ありがとうございます。","Report sent. Thank you."],"491":["送信できたか確認できませんでした。通信状態を確認して、もう一度お試しください。","Couldn't confirm if it was sent. Check your connection and try again."],"492":["ボタンの意味","What the Buttons Do"],"493":["再生操作","Playback Controls"],"494":["||<　曲頭へ","||< Start of song"],"495":["|<　前のセクション境界へ","|< Previous section boundary"],"496":["<<　2秒戻る","<< Back 2 seconds"],"497":["▶ 再生／Ⅱ 一時停止","▶ Play / Ⅱ Pause"],"498":[">>　2秒進む",">> Forward 2 seconds"],"499":[">|　次のセクション境界へ",">| Next section boundary"],"500":[">||　次の曲へ",">|| Next song"],"501":["曲・セクションの操作","Songs and Sections"],"502":["曲やセクションは、タップで選択、ダブルタップで再生します（曲は先頭から、セクションは開始位置から）。\n旗ボタン（＋⚑）を押すと、今の再生位置にセクションの境目を置けます。押すたびに、前のセクションの終了位置と次のセクションの開始位置が決まります。その隣の旗と回転矢印のボタンは、今の位置を終了位置にして、そのセクションを開始位置からループ再生します。\nセクション左のループアイコンは、青＝ループ中、グレー塗り＝設定あり（現在は無効）、透明＝ループ設定なしです。","Tap a song or section to select it, double-tap to play it (songs from the beginning, sections from their start).\nPress the flag button (+⚑) to place a section boundary at the current playback position. Each press sets the end of the previous section and the start of the next. The flag-and-loop button next to it sets the end at the current position and loops that section from its start.\nThe loop icon on the left of a section is blue when looping, filled gray when a loop is set but inactive, and transparent when no loop is set."],"503":["曲やセクションは、クリックで選択、ダブルクリックで再生します（曲は先頭から、セクションは開始位置から）。\n旗ボタン（＋⚑）を押すと、今の再生位置にセクションの境目を置けます。押すたびに、前のセクションの終了位置と次のセクションの開始位置が決まります。その隣の旗と回転矢印のボタンは、今の位置を終了位置にして、そのセクションを開始位置からループ再生します。\nセクション左のループアイコンは、青＝ループ中、グレー塗り＝設定あり（現在は無効）、透明＝ループ設定なしです。","Click a song or section to select it, double-click to play it (songs from the beginning, sections from their start).\nPress the flag button (+⚑) to place a section boundary at the current playback position. Each press sets the end of the previous section and the start of the next. The flag-and-loop button next to it sets the end at the current position and loops that section from its start.\nThe loop icon on the left of a section is blue when looping, filled gray when a loop is set but inactive, and transparent when no loop is set."],"504":["波形の操作","Waveform Controls"],"505":["波形をタップすると、その位置に再生位置が移ります。拡大中はスワイプで表示範囲を動かせます。開始・終了のつまみはドラッグして調整します。\n波形を長押ししてなぞると範囲を選択できます。「範囲を追加」を押すとセクションになります。別の場所をタップすると選択が解除されます。\nピンチ操作、または波形下の「−」「＋」「All」で拡大・縮小できます。","Tap the waveform to move the playback position there. While zoomed in, swipe to scroll the view. Drag the start and end handles to adjust them.\nLong-press and drag on the waveform to select a range; press \"Add Range\" to make it a section. Tapping elsewhere clears the selection.\nPinch, or use \"−\", \"+\", or \"All\" below the waveform to zoom in and out."],"506":["波形をクリックすると、その位置に再生位置が移ります。拡大中はドラッグで表示範囲を動かせます。開始・終了のつまみはドラッグして調整します。\n波形を長押ししてなぞると範囲を選択できます。「範囲を追加」を押すとセクションになります。別の場所をクリックすると選択が解除されます。\n波形下の「−」「＋」「All」で拡大・縮小できます。","Click the waveform to move the playhead to that position. While zoomed in, drag to scroll the view.\nLong-press and drag on the waveform to select a range. Press \"Add Range\" to make it a section. Click elsewhere to clear the selection.\nUse \"−\", \"+\", and \"All\" below the waveform to zoom in and out."],"507":["取り消し・やり直し","Undo / Redo"],"508":["undo／redoで、セクションの操作や曲の削除を取り消したり、やり直したりできます。","Use Undo/Redo to undo or redo section edits and song deletions."],"509":["曲を追加すると、このブラウザ内に取り込んで保存されます。元のファイルは変更されません。大きな音源は容量を減らすため変換して取り込むことがあります。その場合、アプリ内に残るのは変換した音です。元のファイルは残しておいてください。動画は音だけ取り込みます。\n「Export」は現在のセットリスト、「Backup」（設定内）は保存中の全セットリストを、音源入りのZIPで書き出します。読み込むときは「Import」を使います。ライセンスキーは含まれません。","Adding a song imports and saves it in this browser. Your original file won't be changed. Large audio files may be converted to save space. In that case, only the converted audio remains in the app, so please keep your original file. Videos are imported as audio only.\n\"Export\" exports the current setlist, and \"Backup\" (in Settings) exports all saved setlists as a ZIP with audio included. Use \"Import\" to import them. License keys are not included."],"510":["曲を追加すると、このブラウザ内に取り込んで保存されます。元のファイルは変更されません。大きな音源は容量を減らすため変換して取り込むことがあります。その場合、アプリ内に残るのは変換した音です。元のファイルは残しておいてください。動画は音だけ取り込みます。\n「Export」は現在のセットリスト、「Backup」（設定内）は保存中の全セットリストを、音源入りのZIPで書き出します。読み込むときは「Import」を使います。ライセンスキーは含まれません。","Adding a song imports and saves it in this browser. Your original file won't be changed. Large audio files may be converted to save space. In that case, only the converted audio remains in the app, so please keep your original file. Videos are imported as audio only.\n\"Export\" exports the current setlist, and \"Backup\" (in Settings) exports all saved setlists as a ZIP with audio included. Use \"Import\" to import them. License keys are not included."],"511":["ブラウザの仕様により、保存データが消えることがあります。消えるとセットリストは元に戻せません。大事なセットリストは書き出し保存をお願いします。","Saved data may be lost due to browser limitations. If that happens, your setlists can't be restored. Please export and save any important setlists."],"512":["取り込み中 {番号}/{総数}：{ファイル名}","Importing {number}/{total}: {fileName}"],"513":["取り込めなかった曲が{失敗件数}曲あります：{曲名一覧}（{理由}）。取り込めた曲はそのまま残ります。「再試行」で、失敗した曲だけもう一度取り込めます。","{failedCount} song(s) couldn't be imported: {songList} ({reason}). Songs that were imported were kept. Use \"Retry\" to import only the failed songs again."],"514":["動画は音だけ取り込みました。映像は再生されません。","Only the audio was imported. The video itself won't play."],"515":["読み込み中…この端末で再生できない形式の音源を変換しています。","Importing… Converting audio in a format this device can't play."],"516":["Backupを書き出しました。読み込むときは「Import」を押してください。書き出したZIPは、ブラウザの保存領域とは別の場所に保管してください。","Backup exported. Press \"Import\" to import it. Store the exported ZIP somewhere other than the browser's storage area."],"517":["Backupを読み込みました（{件数}件）。","Imported the Backup ({count} setlists)."],"519":["Backupのセットリストを追加で読み込みます。今のセットリストは消えません。同名のセットリストは「{名前}（2）」として残します。","This will add setlists from the Backup. Your current setlists won't be deleted. A setlist with the same name will be kept as \"{name} (2)\"."],"520":["このBackupには{件数}件のセットリストが入っています。保存できるのは2件までです（Untitled含む）。読み込むセットリストを選んでください。選ばなかった分はZIPに残り、再度「Import」すれば選び直せます。","This Backup contains {count} setlists. You can save up to 2 (including Untitled). Choose which setlists to import. Unselected setlists will remain in the ZIP, and you can choose again by importing it again."],"521":["上限を超える曲数・セクション数も、そのまま読み込みました。再生できますが、曲・セクションの追加はProが必要です。","Songs and sections over the limits were imported as-is. You can play them, but adding songs or sections requires Pro."],"522":["保存済みのセットリストはそのまま残ります。新しいセットリストの追加は、2件以内になるまでできません。Proでは無制限です。","Your saved setlists will stay as they are. You can't add a new setlist until you're within the 2-setlist limit. Pro is unlimited."],"523":["20分を超えるような長い音源は、端末によって再生できないことがあります。ライブ通しの録音などは、曲ごとに分けてから読み込んでください。","Audio longer than about 20 minutes may not play on some devices. For full live recordings, please split them into individual songs before importing."],"524":["WAV、MP3、m4a、FLACなどの音源と、MP4、MOVなどの動画（音だけ取り込みます）に対応しています。環境によって読み込めない形式があります。","Supports audio such as WAV, MP3, m4a, and FLAC, and video such as MP4 and MOV (audio only). Some formats may not load depending on your environment."],"525":["再試行","Retry"],"526":["Untitled","Untitled"],"527":["URLをコピー","Copy URL"],"528":["Proトライアル中です（残り{日数}日）。終了：{日時}。終了後もデータは消えません。","You're in the Pro trial ({days} days left). Ends: {dateTime}. Your data won't be deleted after it ends."],"529":["ロック画面やコントロールセンター、AirPodsでは再生を止めることができます。再開はアプリから行ってください。","You can pause playback from the lock screen, Control Center, or AirPods. Resume playback in the app."],"530":["複製","Duplicate"],"531":["「{曲名}」を本当に削除しますか？","Really delete \"{name}\"?"],"532":["セットリストを複製しました。","Setlist duplicated."],"533":["今の位置で終了して、このセクションをループ再生","End here and loop this section"],"534":["今の位置で終了して、このセクションをループ再生","End here and loop this section"],"535":["セクション「{名前}」の終了を{時刻}にして、ループ再生します。","Set the end of section \"{name}\" to {time} and looping it."],"536":["終了してループ","End and loop"],"537":["曲の終わりで止まりました。再生を押すと再生モードに従って進みます。","Stopped at the end of the song. Press play to continue according to the playback mode."],"538":["最後の曲の終わりです。","This is the end of the last song."],"539":["前回、アプリが途中で終了した記録があります。","A record of the app ending unexpectedly last time is available."],"540":["詳細","Details"],"541":["コピー","Copy"],"542":["前回の異常終了の記録","Previous unexpected-end record"],"543":["コピーしました。","Copied."],"544":["記録を消去しました。","Record deleted."],"545":["送信済み","Sent"],"546":["未送信","Not sent"],"547":["異常終了の記録","Unexpected-end record"],"548":["{ms}ms進める","Forward {ms} ms"],"549":["{ms}ms戻す","Backward {ms} ms"],"550":["微調整：100・10はms","Adjust: 100 and 10 are ms"]};
+const YOSHU_TEXT={"1":["夜愁 Yoshu - ライブ資料予習プレイヤー","Yoshu — Rehearsal Player for Live Setlists"],"2":["夜愁 Yoshu","Yoshu"],"3":["夜愁 Yoshu","Yoshu"],"4":["ライブ資料予習プレイヤー","Rehearsal player for live setlists"],"5":["1.1.1","1.1.1"],"6":["その他","More"],"7":["その他を開く","Open More"],"8":["曲・セクションは、タップで選択、ダブルタップで再生します。セクションは旗ボタンで境目を順に置くか、波形を長押ししてなぞり「範囲を追加」で作ります。","Tap a song or section to select it, double-tap to play. To create sections, place boundaries in order with the flag button, or long-press and drag on the waveform, then tap \"Add Range\"."],"9":["曲・セクションは、クリックで選択、ダブルクリックで再生します。セクションは旗ボタンで境目を順に置くか、波形を長押ししてなぞり「範囲を追加」で作ります。","Click a song or section to select it, double-click to play. To create sections, place boundaries in order with the flag button, or long-press and drag on the waveform, then press \"Add Range\"."],"10":["わかった","Got it"],"11":["ここに音声・動画ファイルをドロップ","Drop audio or video files here"],"12":["音声・動画ファイル（複数可）。動画は音だけ取り込みます","Audio or video files (multiple allowed). Video is imported as audio only."],"13":["＋曲を追加","+ Add Song"],"14":["セットリスト","Setlist"],"15":["セットリスト","Setlist"],"16":["セットリスト名（空欄はUntitled）","Setlist name (blank = Untitled)"],"17":["セットリスト名","Setlist name"],"18":["∨","∨"],"19":["セットリスト一覧を開く","Open setlists"],"20":["セットリストを選ぶ","Choose a setlist"],"21":["再生モード","Playback mode"],"22":["再生モード","Playback mode"],"23":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）","Toggle playback mode (Play through / Loop all / Loop one)"],"24":["▶","▶"],"25":["次へ進んで最後で止まる","Play through to the end"],"26":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）","Toggle playback mode (Play through / Loop all / Loop one)"],"27":["1","1"],"28":["セットリスト合計時間","Total setlist time"],"30":["アプリを終了","Exit App"],"31":["新規","New"],"32":["Import","Import"],"33":["新しいセットリストを作りますか？\n今の曲一覧は空になります。曲ごとの設定は残るので、同じ音源を追加すると引き継げます。","Create a new setlist?\nThe current song list will be cleared. Per-song settings are kept, so re-adding the same audio will carry them over."],"34":["新しいセットリストを作りました。曲を追加してください。","New setlist created. Add songs."],"35":["iOSでは仕様上、タブで使うと、アプリ内の曲や設定が消えることがあります。ホーム画面に追加して、そこからお使いください。（タップで手順を表示）","On iOS, songs and settings in the app may be cleared when used in a browser tab. Add it to your Home Screen and use it from there. (Tap to see steps)"],"36":["手順","Steps"],"37":["閉じる","Close"],"38":["ホーム画面への追加","Add to Home Screen"],"39":["まずホーム画面に追加してください","Add to your Home Screen first"],"40":["曲が入っています。先に「Export」でZIPを書き出してください。ホーム画面に追加した夜愁を開き、「Import」でそのZIPを読み込むと引き継げます。","You have songs in the app. First export a ZIP with \"Export\". Then open Yoshu from your Home Screen and import that ZIP with \"Import\" to carry them over."],"41":["iOSでは仕様上、タブで使うと、アプリ内の曲や設定が消えることがあります。ホーム画面に追加して、そこからお使いください。","On iOS, songs and settings in the app may be cleared when used in a browser tab. Add it to your Home Screen and use it from there."],"42":["共有ボタン（□に↑）をタップします","Tap the Share button (square with an up arrow)"],"43":["「ホーム画面に追加」を選びます","Select \"Add to Home Screen\""],"44":["「追加」をタップします","Tap \"Add\""],"45":["ホーム画面に追加された「夜愁」を開いて始めます","Open Yoshu from your Home Screen to get started"],"46":["曲の追加、トライアルの開始、Proキーの有効化は、ホーム画面の「夜愁」から行ってください。ホーム画面の夜愁とSafariのタブでは、曲や設定が共有されません。","Add songs, start a trial, and activate a Pro key from Yoshu on your Home Screen. Songs and settings are not shared between the Home Screen app and Safari tabs."],"47":["このまま使う","Continue anyway"],"48":["ブラウザで開く","Open in Browser"],"49":["ブラウザで開いてください","Open in a browser"],"50":["この画面では、アプリ内のデータが消えることがあります。メニューから「ブラウザで開く」を選んでください。見つからない場合は、URLをコピーしてブラウザで開いてください。","Data in the app may be lost on this screen. Select \"Open in Browser\" from the menu. If you can't find it, copy the URL and open it in a browser."],"51":["わかった","Got it"],"55":["Export","Export"],"56":["Backup","Backup"],"57":["キャンセル","Cancel"],"58":["クリックで選択、ダブルクリックで曲の先頭から再生。ドラッグで曲順を変更","Click to select, double-click to play from the start. Drag to change the song order."],"59":["タップで選択、ダブルタップで曲の先頭から再生","Tap to select, double-tap to play from the start."],"60":["「{曲名}」を{番号}番目に移動しました。","Moved \"{name}\" to position {n}."],"61":["⠿","⠿"],"62":["ドラッグで並び替え","Drag to reorder"],"63":["{番号}. {曲名}","{n}. {name}"],"64":["読み込み中…","Loading…"],"65":["{長さ}（例: 3:45）","{length} (e.g., 3:45)"],"66":["アプリ内に残せませんでした","Couldn't keep in the app"],"67":["{符号}{半音}半音{符号}{cent}cent（cent部分は変更時のみ）","{sign}{n} semitones {sign}{cents} cents (cents part only when changed)"],"68":["{速度}%","{speed}%"],"69":["削除","Delete"],"70":["合計 {長さ}","Total {length}"],"71":["合計 {長さ}（取得済み{取得済み曲数}/{総曲数}曲）","Total {length} ({known}/{total} songs loaded)"],"72":["「{曲名}」を削除しました。","Deleted \"{name}\"."],"73":["この曲を読み込めませんでした。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load this song. Replace the audio from the song row. Section settings will be kept. Your original file won't be changed."],"74":["波形を読み込めませんでした。曲を選ぶと、もう一度読み込みます。","Couldn't load the waveform. Select the song to try again."],"75":["読み込み中 {番号}/{総数}: {ファイル名}","Loading {n}/{total}: {file}"],"76":["追加済みのため、読み込みませんでした：{ファイル名}","Already added, so skipped: {file}"],"77":["このブラウザでは、この音源を読み込めませんでした。ファイル形式やコーデックに対応していない可能性があります。他の曲はそのまま使えます。","This browser couldn't load this audio. The file format or codec may not be supported. Other songs still work."],"78":["曲を読み込めませんでした。曲を選ぶと、もう一度読み込みます。","Couldn't load the song. Select the song to try again."],"79":["{曲数}曲を復元しました。曲を選んで「再生」を押してください。","Restored {n} songs. Select a song and press \"Play\"."],"80":["{曲数}曲を追加しました。曲を選んで「再生」を押してください。設定は自動で残ります。","Added {n} songs. Select a song and press \"Play\". Settings are kept automatically."],"81":["1セットリスト{上限}曲までのため、{曲数}曲は追加されませんでした。Proでは無制限です。","The limit is {max} songs per setlist, so {n} songs weren't added. Pro is unlimited."],"82":["「{曲名}」をアプリ内に残せませんでした","Couldn't keep \"{name}\" in the app."],"83":["セットリストは2件までです。Proでは無制限です。ExportとBackupはいつでも利用できます。","Up to 2 setlists. Pro is unlimited. Export and Backup are always available."],"84":["アプリ内に残しました。次回もこのセットリストを開けます。","Kept in the app. You can reopen this setlist next time."],"86":["音源・動画","Audio & Video"],"87":["「{曲名}」に使う音源ファイルを選んでください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Choose an audio file for \"{song}\". Section and other settings will be carried over. The original file won't be changed."],"93":["別の音源ファイルに差し替えます。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Replace with a different audio file. Section and other settings will be carried over. The original file won't be changed."],"94":["{曲名}を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load {song}. Replace the audio from the song row. Section and other settings will be carried over. The original file won't be changed."],"95":["{曲名}を読み込めません。別の曲を選んでください。","Couldn't load {song}. Choose a different song."],"96":["＋曲を追加","+ Add Song"],"97":["「＋曲を追加」から音声・動画ファイルを選んでください。動画は音だけ取り込みます。","Choose an audio or video file from \"+ Add Song\". Only the audio from videos is imported."],"98":["ここに音声・動画ファイルをドロップ","Drop audio or video files here"],"122":["このブラウザでは、アプリ内に残せません。プライベートブラウズの場合は、通常のウィンドウで開いてください。大事なセットリストは「Export」または「Backup」でZIPを書き出してください。","Can't keep data in the app in this browser. If you're in private browsing, open it in a regular window. Export important setlists as a ZIP using \"Export\" or \"Backup\"."],"126":["ファイル形式が違います","Unsupported file format."],"130":["このブラウザでは、セットリストをアプリ内に残せません。","This browser can't keep setlists in the app."],"131":["セットリストは2件までです。Proでは無制限です。","Up to 2 setlists. Pro is unlimited."],"132":["{セットリスト名}（使用中）","{setlist} (in use)"],"133":["セットリスト","Setlist"],"134":["{曲数}曲・{容量}","{songCount} songs · {size}"],"135":["Export","Export"],"136":["削除","Delete"],"141":["セットリストはありません。","No setlists."],"142":["∧","∧"],"143":["∨","∨"],"144":["ZIPを書き出せませんでした。","Couldn't export the ZIP."],"150":["ZIPファイルではありません","Not a ZIP file."],"151":["このZIPを展開できません。音声・動画ファイルを個別に追加してください","Can't extract this ZIP. Add audio and video files individually."],"152":["このZIPの圧縮方式には対応していません（方式{番号}）","This ZIP uses an unsupported compression method (method {number})."],"153":["{件数}件・{容量}","{count} · {size}"],"154":["空き目安 {容量}","Approx. free space: {size}"],"155":["セットリストは2件までです。1件削除してください","Up to 2 setlists. Delete one to continue."],"156":["古いセットリストを削除できませんでした。","Couldn't delete the older setlist."],"157":["このブラウザでは、セットリストをアプリ内に残せません。","This browser can't keep setlists in the app."],"158":["曲がありません。","No songs."],"159":["中止しました。セットリストは2件までです。Proでは無制限です。","Cancelled. Up to 2 setlists. Pro is unlimited."],"160":["「{曲名}」をアプリ内に残せませんでした","Couldn't keep \"{song}\" in the app."],"161":["セットリスト「{セットリスト名}」を残しました。次回も開けます。","Kept setlist \"{setlist}\". You can open it next time."],"162":["セットリストをアプリ内に残せませんでした","Couldn't keep the setlist in the app."],"163":["ZIPを読み込めませんでした：{詳細}","Couldn't load ZIP: {details}"],"164":["音源ファイルがありません。音源入りのZIPか、音声・動画ファイルを選んでください。","No audio files found. Choose a ZIP containing audio or an audio/video file."],"165":["読み込みを中止しました。セットリストは2件までです。Proでは無制限です。","Import cancelled. Up to 2 setlists. Pro is unlimited."],"166":["読み込めませんでした。空き容量を確認してください。","Couldn't import. Check available space."],"167":["セットリスト「{セットリスト名}」（{曲数}曲）を読み込みました。ただし「{曲名}」はアプリ内に残せませんでした。","Imported setlist \"{setlistName}\" ({songCount} songs). However, \"{songName}\" could not be kept in the app."],"168":["セットリスト「{セットリスト名}」を開きました。一部の音源を読み込めないため、曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Opened setlist \"{setlistName}\". Some audio couldn't be loaded, so please replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"169":["セットリストを開けませんでした。","Couldn't open the setlist."],"170":["セットリスト『{セットリスト名}』を削除しますか？","Delete setlist \"{setlistName}\"?"],"171":["セットリストを削除しました。","Setlist deleted."],"172":["削除できませんでした。","Couldn't delete."],"173":["書き出すセットリストが見つかりません。","No setlist found to export."],"174":["音源ファイルを読み出せませんでした。","Couldn't read the audio file."],"176":["曲がありません。","No songs."],"177":["ZIPを作成しています…","Creating ZIP…"],"178":["書き出しました","Exported."],"179":["{セットリスト名}.zip","{setlistName}.zip"],"184":["このブラウザでは、アプリ内に残せません。プライベートブラウズの場合は、通常のウィンドウで開いてください。大事なセットリストは「Export」または「Backup」でZIPを書き出してください。","Can't keep data in the app in this browser. If you're in private browsing, open it in a regular window. Export important setlists as a ZIP using \"Export\" or \"Backup\"."],"185":["前回のセットリストを復元しています…","Restoring previous setlist…"],"186":["前回のセットリストと音源を読み込んでいます…","Loading previous setlist and audio…"],"187":["前回のセットリストを復元しました。曲を選んで「再生」を押してください。","Previous setlist restored. Select a song and press \"Play\"."],"189":["前回のデータの一部が見つかりませんでした。書き出したZIPがあれば、「Import」から読み込んでください。","Some of the previous data was missing. If you have an exported ZIP, import it with \"Import\"."],"190":["プレイヤー","Player"],"193":["{曲名}","{songName}"],"194":["曲が選ばれていません","No song selected"],"195":["{速度}%","{speed}%"],"196":["{符号}{半音}半音・{速度}%","{sign}{semitones} semitones · {speed}%"],"197":["0半音・100%","0 semitones · 100%"],"198":["▶","▶"],"199":["Ⅱ","Ⅱ"],"200":["再生","Play"],"201":["一時停止","Pause"],"202":["音声を再生できません（状態：{状態}）。もう一度「再生」を押してください。iPadではマナーモードと音量も確認してください。","Can't play audio (state: {state}). Press \"Play\" again. On iPad, also check Silent Mode and volume."],"203":["再生が終わりました。「次の曲へ自動再生」はOFFです。","Playback finished. \"Autoplay next song\" is OFF."],"204":["1曲ループ：{曲名}","1-song loop: {songName}"],"205":["次の曲「{曲名}」を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load next song \"{songName}\". Please replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"206":["次の曲を再生します：{曲名}","Playing next song: {songName}"],"207":["セットリストの最後の曲まで再生しました。","Played through the last song in the setlist."],"208":["{現在位置} / {長さ}","{currentPosition} / {duration}"],"209":["{曲名}／夜愁 Yoshu／{セットリスト名}","{songName} / Yoshu / {setlistName}"],"210":["ピッチ・速度 ∨","Pitch · Speed ∨"],"211":["ピッチ・速度 ^","Pitch · Speed ^"],"212":["ピッチ・速度の調整を閉じる","Close pitch and speed adjustment"],"213":["ピッチ・速度の調整を開く","Open pitch and speed adjustment"],"214":["1半音上げる","Raise by 1 semitone"],"215":["1半音下げる","Lower by 1 semitone"],"216":["{cent}cent上げる","Raise by {cent} cents"],"217":["{cent}cent下げる","Lower by {cent} cents"],"218":["5%上げる","Increase by 5%"],"219":["5%下げる","Decrease by 5%"],"220":["{符号}{数値}","{sign}{value}"],"221":["ピッチを0半音に戻しました。","Pitch reset to 0 semitones."],"222":["centを0に戻しました。","Cents reset to 0."],"223":["再生速度を100%に戻しました。","Playback speed reset to 100%."],"224":["音源・動画を追加すると、ここに波形が表示されます。動画は音だけ取り込みます。追加したファイルはアップロードされません。","Add audio or video to see the waveform here. Only the audio from videos is imported. Added files are not uploaded."],"225":["波形。選ぶとその位置へ移動","Waveform. Select to jump to that position"],"226":["削除","Delete"],"227":["選択中のセクションを削除","Delete selected section"],"228":["0:00 / 0:00","0:00 / 0:00"],"229":["波形ズーム","Waveform zoom"],"230":["−","−"],"231":["波形を縮小","Zoom out waveform"],"232":["波形を縮小","Zoom out waveform"],"233":["＋","+"],"234":["波形を拡大","Zoom in waveform"],"235":["波形を拡大","Zoom in waveform"],"236":["All","All"],"237":["波形を全体表示","Show entire waveform"],"238":["全体","Entire"],"239":["「{名前}」を削除","Delete \"{name}\""],"240":["セクション「{名前}」を削除しました。","Section \"{name}\" deleted."],"241":["全体","Entire"],"242":["{開始} 〜 {終了}","{start} – {end}"],"243":["音源・動画を追加すると、ここに波形が表示されます。","Add audio or video to see the waveform here."],"244":["この曲を読み込めません。曲の行から音源を差し替えてください。セクションなどの設定は引き継がれます。元のファイルは変更されません。","Couldn't load this song. Replace the audio from the song row. Section and other settings will be carried over. Your original file won't be changed."],"245":["波形を読み込んでいます…","Loading waveform…"],"246":["曲を選ぶと波形を読み込みます。","Select a song to load its waveform."],"247":["{名前}","{name}"],"248":["範囲選択中","Selecting range"],"249":["{時刻}","{time}"],"250":["メインコントロール","Main controls"],"251":["||<","||<"],"252":["曲頭へ","Go to start of song"],"253":["曲頭へ","Go to start of song"],"254":["|<","|<"],"255":["前のセクション境界へ","Go to previous section boundary"],"256":["前のセクション境界へ","Go to previous section boundary"],"257":["<<","<<"],"258":["2秒戻す","Back 2 seconds"],"259":["2秒戻す","Back 2 seconds"],"260":["▶","▶"],"261":["再生／一時停止","Play / Pause"],"262":["再生","Play"],"263":[">>",">>"],"264":["2秒進める","Forward 2 seconds"],"265":["2秒進める","Forward 2 seconds"],"266":[">|",">|"],"267":["次のセクション境界へ","Go to next section boundary"],"268":["次のセクション境界へ","Go to next section boundary"],"269":[">||",">||"],"270":["次の曲","Next song"],"271":["次の曲","Next song"],"272":["次へ進んで最後で止まる","Play through to the end"],"273":["全曲ループ","Loop all songs"],"274":["1曲ループ","Loop 1 song"],"275":["▶","▶"],"276":["❚❚","❚❚"],"277":["再生モードを切り替え（次へ／全曲ループ／1曲ループ）。現在：{モード}","Toggle playback mode (Play through / Loop all / Loop one). Current: {mode}"],"278":["次の曲へ自動再生：{ON/OFF}（{挙動}）","Autoplay next song: {ON/OFF} ({behavior})"],"279":["再生モード：{モード}（{挙動}）","Playback mode: {mode} ({behavior})"],"280":["曲の再生が終わると停止します。ループ設定はそのまま残ります","Stops when the song ends. Loop settings remain unchanged."],"281":["次の曲へ進み、最後の曲の次は最初の曲に戻ります","Moves to the next song, and returns to the first song after the last song."],"282":["今の曲を繰り返し再生します","Repeats the current song."],"283":["次の曲へ進み、セットリストの最後で止まります","Moves to the next song and stops at the end of the setlist."],"284":["ピッチ変更機能を読み込めませんでした。再生速度は変更できます。ローカルファイルで開いた場合、ブラウザの制限が原因の可能性があります。","Could not load the pitch change feature. Playback speed can still be changed. If opened as a local file, this may be due to browser restrictions."],"285":["このブラウザではピッチを変更できません。再生速度は変更できます。Chrome / Edge / Safari の新しい版で開くとピッチも使えます。","Pitch cannot be changed in this browser. Playback speed can still be changed. Open in a recent version of Chrome / Edge / Safari to use pitch."],"286":["曲ごとの設定","Per-song settings"],"287":["ピッチ（半音）","Pitch (semitones)"],"288":["ピッチ","Pitch"],"289":["ピッチ（半音、タイプ入力）","Pitch (semitones, type to enter)"],"290":["半音","Semitones"],"291":["リセット","Reset"],"292":["ピッチを0半音に戻す","Reset pitch to 0 semitones"],"293":["ピッチ微調整（cent）","Pitch fine adjustment (cents)"],"294":["cent","cents"],"295":["ピッチ微調整（cent、タイプ入力）","Fine-tune pitch (cents, type to enter)"],"296":["cent","cents"],"297":["リセット","Reset"],"298":["centを0に戻す","Reset cents to 0"],"299":["再生速度","Playback speed"],"300":["速度","Speed"],"301":["100%","100%"],"302":["リセット","Reset"],"303":["再生速度を100%に戻す","Reset playback speed to 100%"],"304":["エリア切り替え","Switch area"],"305":["セットリスト","Setlist"],"306":["セクション","Section"],"307":["その他","More"],"308":["その他を開く","Open More"],"309":["ピッチ・速度 ^","Pitch · Speed ^"],"310":["ピッチ・速度の調整を開く","Open pitch and speed adjustment"],"311":["セクション","Sections"],"312":["境界を置く","Place a point"],"313":["M","M"],"314":["今の位置に境目を置く（Mキー）","Place a point at the current position (M key)"],"315":["範囲を追加","Add Range"],"316":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"317":["undo","Undo"],"318":["undo（⌘Z）","Undo (⌘Z)"],"319":["undo","Undo"],"320":["redo","Redo"],"321":["redo（⌘⇧Z）","Redo (⌘⇧Z)"],"322":["redo","Redo"],"323":["セクションはまだありません。旗ボタンか、波形の範囲選択で「範囲を追加」して作成できます。","No sections yet. Create one with the flag button or by selecting a range on the waveform and choosing \"Add Range\"."],"324":["セクション「{名前}」の開始：{時刻}","Section \"{name}\" start: {time}"],"325":["セクション「{名前}」の終了：{時刻}","Section \"{name}\" end: {time}"],"326":["{秒}秒進める","Forward {seconds} seconds"],"327":["{秒}秒戻す","Backward {seconds} seconds"],"328":["{符号}{秒}（−10/−1/−0.1/+0.1/+1/+10）","{sign}{seconds} (−10/−1/−0.1/+0.1/+1/+10)"],"329":["「{名前}」長さ {長さ}","\"{name}\" length {length}"],"330":["Now","Now"],"331":["クリックで選択、ダブルクリックで開始位置から再生","Click to select, double-click to play from start"],"332":["タップで選択、ダブルタップで開始位置から再生","Tap to select, double-tap to play from start"],"333":["{番号}.","{number}."],"334":["セクション名","Section name"],"335":["セクション名を変更","Rename section"],"336":["{開始}〜{終了}","{start}–{end}"],"337":["削除","Delete"],"338":["セクション「{名前}」を削除","Delete section \"{name}\""],"339":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"340":["今の再生位置に境目を置きます（Mキー）","Place a point at the current playback position (M key)"],"341":["境界を置く（Mキー）","Place a point (M key)"],"342":["(Pro)","(Pro)"],"343":["範囲を追加","Add Range"],"344":["範囲を追加 (Pro)","Add Range (Pro)"],"345":["セクションは1曲につき2つまで。Proで無制限","Up to 2 sections per song. Unlimited with Pro."],"346":["{A〜Z}／M{番号}","{A-Z} / M{number}"],"347":["セクション「{名前}」の開始位置です。選択しました。","Selected the start of section \"{name}\"."],"348":["境目が近すぎます。少し先へ進めてから旗ボタンを押してください。","Too close to the previous point. Move forward a bit, then press the flag button."],"349":["セクション「{名前}」の終了を{時刻}にしました。セクションは1曲につき2つまでです。Proで無制限です。","Set the end of section \"{name}\" to {time}. Up to 2 sections per song. Unlimited with Pro."],"350":["セクションは1曲につき2つまでです。Proで無制限です。","Up to 2 sections per song. Unlimited with Pro."],"351":["境目が近すぎます。少し離れた位置で旗ボタンを押してください。","Too close. Press the flag button a little farther away."],"352":["セクション「{名前}」を作成しました（{開始}〜{終了}）。名前は一覧で、開始・終了時刻は編集欄で変更できます。","Created section \"{name}\" ({start}–{end}). Change the name in the list; edit start and end times in the edit fields."],"353":["セクション「{名前}」を作成しました。","Created section \"{name}\"."],"354":["undoしました（{操作名}）。","Undid {operation}."],"355":["やり直しました（{操作名}）。","Redid {operation}."],"356":["undoしました（曲の削除）。","Undid song deletion."],"357":["やり直しました（曲の削除）。","Redid song deletion."],"358":["時刻の形式が違います。「1:23.5」のように入力してください。","Invalid time format. Enter it like \"1:23.5\"."],"359":["iOS:「波形をなぞって、範囲を選んでください。指を離すと範囲が決まります。」／それ以外:「波形をなぞって、範囲を選んでください。ボタンを離すと範囲が決まります。」（実装で出し分け）","iOS: \"Drag across the waveform to select a range. Release your finger to set the range.\" / Other: \"Drag across the waveform to select a range. Release the button to set the range.\""],"360":["セクション「{名前}」の{開始/終了}：{時刻}（長さ {長さ}）","{start/end} of section \"{name}\": {time} (length {length})"],"361":["範囲が短すぎます。長押しして、もう少し長くなぞってください。","Range is too short. Long-press and drag a little longer."],"362":["範囲を選択しました。「範囲を追加」を押すとセクションになります。別の場所を{タップ/クリック}すると選択を解除します。","Range selected. Press \"Add Range\" to create a section. {tap/click} elsewhere to clear the selection."],"363":["セクション「{名前}」を選択しました。波形の「削除」で削除できます。","Selected section \"{name}\". Delete it with \"Delete\" on the waveform."],"364":["範囲選択を解除しました。","Cleared range selection."],"365":["セクション名を「{名前}」に変更しました。","Renamed section to \"{name}\"."],"366":["セクション名の候補","Section name suggestions"],"367":["イントロ","Intro"],"368":["A","A"],"369":["B","B"],"370":["サビ","Chorus"],"371":["ソロ","Solo"],"372":["エンディング","Ending"],"373":["開始","Start"],"374":["開始時刻","Start time"],"375":["Now","Now"],"376":["今の再生位置を開始位置にする","Set start to current playback position"],"377":["終了","End"],"378":["終了時刻","End time"],"379":["Now","Now"],"380":["今の再生位置を終了位置にする","Set end to current playback position"],"381":["セクション「{名前}」のループ中","Looping section \"{name}\""],"382":["セクション「{名前}」のループ（設定あり・今は無効）","Section \"{name}\" loop set (inactive now)"],"383":["セクション「{名前}」のループなし","No loop for section \"{name}\""],"384":["ループ中。{タップ/クリック}で解除","Looping. {tap/click} to clear"],"385":["ループ設定あり（現在は無効）。{タップ/クリック}で解除","Loop set (currently inactive). {tap/click} to clear"],"386":["{タップ/クリック}すると、このセクションをループ再生します","{tap/click} to loop this section"],"387":["「{名前}」のループを解除しました。","Loop for \"{name}\" cleared."],"388":["「{名前}」のループを設定しました。今の再生位置では無効です。このセクションを選んで再生すると有効になります。","Set loop for \"{name}\". Inactive at the current playback position. Select this section and play to activate it."],"389":["「{名前}」のループを設定しました。再生位置が範囲に入るとループします。","Set loop for \"{name}\". It will loop when the playback position enters the range."],"390":["「{名前}」をループ再生します。","Looping \"{name}\"."],"391":["セクションがありません。旗ボタンで作成してください。","No sections. Create one with the flag button."],"392":["ループを解除しました。","Loop cleared."],"393":["セットリストとセクションの境目","Divider between setlist and sections"],"394":["ドラッグして幅を調整","Drag to resize"],"395":["曲の削除","Delete song"],"396":["セクション削除","Delete section"],"397":["セクション時刻の変更","Change section time"],"398":["セクション名の変更","Rename section"],"399":["セクション追加","Add section"],"400":["境目を置く","Place a point"],"401":["境目を置く（終了確定）","Place a point (confirm end)"],"402":["セクションのドラッグ移動","Drag to move section"],"403":["セクションループ切替","Toggle section loop"],"404":["ループ解除","Clear loop"],"407":["その他","More"],"408":["その他","More"],"409":["閉じる","Close"],"410":["ピッチ処理のライブラリ: bungee-web（MIT License）／Bungee Basic（Mozilla Public License 2.0, © Parabola Research Limited。ソース: github.com/bungee-audio-stretch/bungee）。","Pitch processing library: bungee-web (MIT License) / Bungee Basic (Mozilla Public License 2.0, © Parabola Research Limited. Source: github.com/bungee-audio-stretch/bungee)."],"411":["1.1.1／{日時版番号}","1.1.1 / {build}"],"412":["開発用表示を{通常/Pro}に切り替えました。","Switched dev display to {Standard/Pro}."],"413":["夜愁を終了しました。このタブは閉じて大丈夫です。","Yoshu closed. You can close this tab."],"414":["Pro・ライセンス","Pro License"],"415":["Proでは次の制限がなくなります：セットリスト数（通常は2件まで）、1セットリストの曲数（15曲）、1曲のセクション数（2つ）。\nProは¥1,500／$10の買い切りで、5台まで有効化できます。使わなくなった環境は購入者ポータルで解除でき、枠が戻ります。","Pro removes these limits: number of setlists (up to 2 normally), songs per setlist (15), sections per song (2).\nPro is a one-time purchase of ¥1,500 / $10, activatable on up to 5 devices. You can deactivate unused devices in the customer portal to free up a slot."],"416":["購入者ポータル","Customer portal"],"417":["Proを7日間試す（登録なし）","Try Pro for 7 Days (No Sign-Up)"],"418":["Proを購入（準備中）","Buy Pro (Coming Soon)"],"419":["購入時に入力したメールアドレスは、キー送付と連絡のためにこちらにも届きます。それ以外の用途には使いません。","The email address you enter at purchase will also be sent to us to deliver your key and contact you. We won't use it for anything else."],"420":["ライセンスキー","License key"],"421":["ライセンスキー","License key"],"422":["有効化","Activate"],"423":["開発用表示","Developer View"],"424":["開発用の通常・Pro切替","Developer: Switch between Standard and Pro"],"425":["Pro","Pro"],"426":["通常","Standard"],"427":["ローカルで開いたときだけ表示されます","Only shown when opened locally"],"428":["Pro","Pro"],"429":["キャンペーン中","Campaign Active"],"430":["Pro残り{日数}日","Pro: {days} days left"],"431":["トライアル残り{日数}日","Trial: {days} days left"],"432":["Pro（開発用）","Pro (Developer)"],"433":["Proです。この端末でキー（末尾：{キー末尾}）を有効化しています。最終確認：{日時}。オフラインでは、最終確認から30日間使えます。","You're on Pro. The key ending in {keySuffix} is activated on this device. Last verified: {dateTime}. You can use it offline for 30 days after the last verification."],"434":["Proは{日時}まで利用できます（このブラウザでの終了日です）。終了後もデータは消えません。","Pro is available until {dateTime} (end date for this browser). Your data won't be deleted after it ends."],"435":["Proトライアル中です（残り{日数}日）。終了：{日時}。終了後もデータは消えません。キャンペーン中のため、{日時}まで全機能を使えます。","You're in the Pro trial ({days} days left). Ends: {dateTime}. Your data won't be deleted after it ends. Because a campaign is active, you can use all features until {dateTime}."],"436":["入力済みのライセンスキーは現在使えません。返金・無効化・期限切れの可能性があります。別のキーを入力するか、購入先に確認してください。","The entered license key can't be used right now. It may have been refunded, deactivated, or expired. Enter a different key or contact your seller."],"437":["ライセンスキーは入力されていますが、30日以上オンライン確認ができていません。インターネットに接続して、夜愁を再起動してください。","Your license key is entered, but it hasn't been verified online for over 30 days. Connect to the internet and restart Yoshu."],"438":["キャンペーン期間中です。{日時}まで全機能を使えます。終了後もデータは残ります。","A campaign is active. You can use all features until {dateTime}. Your data will remain after it ends."],"439":["トライアルは終了しました。Proを使うには、購入したライセンスキーを入力してください。データは残っています。","Your trial has ended. To use Pro, enter the license key you purchased. Your data is still here."],"440":["登録なしで、Proを7日間無料で試せます。購入済みのキーは下に入力してください。","Try Pro free for 7 days, no sign-up required. Enter a purchased key below."],"441":["Proトライアル中","Pro Trial Active"],"442":["トライアル終了","Trial Ended"],"443":["Proを7日間試す（登録なし）","Try Pro for 7 Days (No Sign-Up)"],"444":["Proを購入","Buy Pro"],"445":["Proを購入（準備中）","Buy Pro (Coming Soon)"],"446":["すでにProです。","You're already on Pro."],"447":["Proトライアル中です。","You're in the Pro trial."],"448":["トライアルは終了しています。","Your trial has ended."],"449":["Proトライアルを開始しました。終了: {日時}。","Pro trial started. Ends: {dateTime}."],"450":["ライセンスキーを入力してください。","Please enter your license key."],"451":["購入機能とキーの確認は準備中です。販売開始後に利用できます。","Purchase and key verification are coming soon. They'll be available after sales launch."],"452":["ライセンスキーを確認しています…","Verifying license key…"],"453":["有効化の結果を確認できませんでした。","Couldn't confirm the activation result."],"454":["このキーは夜愁 Yoshu Proのものではありません。","This key isn't for Yoshu Pro."],"455":["この端末でライセンスキーを有効化しました。利用期限：{日時}","License key activated on this device. Expires: {dateTime}"],"456":["この端末でProを有効化しました。","Pro activated on this device."],"457":["キーを有効化できませんでした。キーが無効か、有効化できる端末数の上限（5台）に達しています。","Could not activate the key. The key may be invalid or the 5-device limit has been reached."],"458":["キーが見つかりません。入力内容を確認してください。","Key not found. Please check your input."],"459":["キーを確認できませんでした：{詳細}","Could not verify the key: {details}"],"460":["購入機能とキーの確認は準備中です。","Purchasing and key verification are coming soon."],"461":["Proのライセンスキーを確認しました。","Pro license key verified."],"462":["入力済みのライセンスキーは現在使えません。","The entered license key is currently unusable."],"463":["キー確認に接続できませんでした。最終確認から30日間は、Proのまま使えます。","Could not connect to verify the key. You can continue using Pro for 30 days after your last check."],"464":["{端末} {環境} {年月日}（端末: iPhone/iPad/Mac/Windows/Android/Web、環境: ホーム画面版/Chrome/Edge/Safari/ブラウザ）","{device} {environment} {date}"],"474":["{機能}を使うにはProが必要です。","{feature} requires Pro."],"475":["利用状況の集計","Usage Statistics"],"476":["改善のため、アプリの利用状況を匿名で集計しています。曲名・セットリスト名・ファイル名など、個人や演奏内容を特定できる情報は送信しません。アプリが途中で終了した場合は、その記録（曲名などは含みません）も匿名で送信します。","We collect anonymous usage data to improve the app. We don't send information that could identify you or your performance, such as song names, setlist names, or file names. If the app ends unexpectedly, a record of that (without song names or similar) is also sent anonymously."],"477":["匿名の利用集計を送る","Send anonymous usage data"],"478":["Do Not Trackが有効なため、このブラウザから利用状況は送信されません。","Do Not Track is on, so no usage data will be sent from this browser."],"479":["試用レポート","Trial Report"],"480":["使ってみた感想をお聞かせください。便利だったこと、分かりにくかった操作、動かなかったことなどを送れます。","Let us know what you thought after trying it. You can tell us what was helpful, confusing, or didn't work."],"481":["感想・不具合・要望","Feedback, issues, or requests"],"482":["レポート本文","Report message"],"483":["メールアドレス（任意）","Email address (optional)"],"484":["メールアドレス","Email address"],"486":["レポートを送る","Send Report"],"487":["レポート送信","Send report"],"488":["メールアドレスの形式を確認してください。入力しなくても送信できます。","Please check the email address format. You can send without entering one."],"489":["送信しています…","Sending…"],"490":["レポートを送信しました。ありがとうございます。","Report sent. Thank you."],"491":["送信できたか確認できませんでした。通信状態を確認して、もう一度お試しください。","Couldn't confirm if it was sent. Check your connection and try again."],"492":["ボタンの意味","What the Buttons Do"],"493":["再生操作","Playback Controls"],"494":["||<　曲頭へ","||< Start of song"],"495":["|<　前のセクション境界へ","|< Previous section boundary"],"496":["<<　2秒戻る","<< Back 2 seconds"],"497":["▶ 再生／Ⅱ 一時停止","▶ Play / Ⅱ Pause"],"498":[">>　2秒進む",">> Forward 2 seconds"],"499":[">|　次のセクション境界へ",">| Next section boundary"],"500":[">||　次の曲へ",">|| Next song"],"501":["曲・セクションの操作","Songs and Sections"],"502":["曲やセクションは、タップで選択、ダブルタップで再生します（曲は先頭から、セクションは開始位置から）。\n旗ボタン（＋⚑）を押すと、今の再生位置にセクションの境目を置けます。押すたびに、前のセクションの終了位置と次のセクションの開始位置が決まります。その隣の旗と回転矢印のボタンは、今の位置を終了位置にして、そのセクションを開始位置からループ再生します。\nセクション左のループアイコンは、青＝ループ中、グレー塗り＝設定あり（現在は無効）、透明＝ループ設定なしです。","Tap a song or section to select it, double-tap to play it (songs from the beginning, sections from their start).\nPress the flag button (+⚑) to place a section boundary at the current playback position. Each press sets the end of the previous section and the start of the next. The flag-and-loop button next to it sets the end at the current position and loops that section from its start.\nThe loop icon on the left of a section is blue when looping, filled gray when a loop is set but inactive, and transparent when no loop is set."],"503":["曲やセクションは、クリックで選択、ダブルクリックで再生します（曲は先頭から、セクションは開始位置から）。\n旗ボタン（＋⚑）を押すと、今の再生位置にセクションの境目を置けます。押すたびに、前のセクションの終了位置と次のセクションの開始位置が決まります。その隣の旗と回転矢印のボタンは、今の位置を終了位置にして、そのセクションを開始位置からループ再生します。\nセクション左のループアイコンは、青＝ループ中、グレー塗り＝設定あり（現在は無効）、透明＝ループ設定なしです。","Click a song or section to select it, double-click to play it (songs from the beginning, sections from their start).\nPress the flag button (+⚑) to place a section boundary at the current playback position. Each press sets the end of the previous section and the start of the next. The flag-and-loop button next to it sets the end at the current position and loops that section from its start.\nThe loop icon on the left of a section is blue when looping, filled gray when a loop is set but inactive, and transparent when no loop is set."],"504":["波形の操作","Waveform Controls"],"505":["波形をタップすると、その位置に再生位置が移ります。拡大中はスワイプで表示範囲を動かせます。開始・終了のつまみはドラッグして調整します。\n波形を長押ししてなぞると範囲を選択できます。「範囲を追加」を押すとセクションになります。別の場所をタップすると選択が解除されます。\nピンチ操作、または波形下の「−」「＋」「All」で拡大・縮小できます。","Tap the waveform to move the playback position there. While zoomed in, swipe to scroll the view. Drag the start and end handles to adjust them.\nLong-press and drag on the waveform to select a range; press \"Add Range\" to make it a section. Tapping elsewhere clears the selection.\nPinch, or use \"−\", \"+\", or \"All\" below the waveform to zoom in and out."],"506":["波形をクリックすると、その位置に再生位置が移ります。拡大中はドラッグで表示範囲を動かせます。開始・終了のつまみはドラッグして調整します。\n波形を長押ししてなぞると範囲を選択できます。「範囲を追加」を押すとセクションになります。別の場所をクリックすると選択が解除されます。\n波形下の「−」「＋」「All」で拡大・縮小できます。","Click the waveform to move the playhead to that position. While zoomed in, drag to scroll the view.\nLong-press and drag on the waveform to select a range. Press \"Add Range\" to make it a section. Click elsewhere to clear the selection.\nUse \"−\", \"+\", and \"All\" below the waveform to zoom in and out."],"507":["取り消し・やり直し","Undo / Redo"],"508":["undo／redoで、セクションの操作や曲の削除を取り消したり、やり直したりできます。","Use Undo/Redo to undo or redo section edits and song deletions."],"509":["曲を追加すると、アプリ内に取り込まれます。元のファイルは変更されません。大きな音源は容量を減らすため変換して取り込むことがあります。その場合、アプリ内に残るのは変換した音です。元のファイルは残しておいてください。動画は音だけ取り込みます。\n「Export」は現在のセットリスト、「Backup」（設定内）はアプリ内の全セットリストを、音源入りのZIPで書き出します。読み込むときは「Import」を使います。ライセンスキーは含まれません。書き出したZIPは、消えない場所に保管してください。","Adding a song imports it into the app. Your original file won't be changed. Large audio files may be converted to reduce size. In that case, only the converted audio remains in the app, so please keep your original file. Videos are imported as audio only.\n\"Export\" exports the current setlist, and \"Backup\" (in Settings) exports all setlists in the app as a ZIP with audio included. Use \"Import\" to import them. License keys are not included. Store the exported ZIP somewhere it won't be deleted."],"510":["曲を追加すると、アプリ内に取り込まれます。元のファイルは変更されません。大きな音源は容量を減らすため変換して取り込むことがあります。その場合、アプリ内に残るのは変換した音です。元のファイルは残しておいてください。動画は音だけ取り込みます。\n「Export」は現在のセットリスト、「Backup」（設定内）はアプリ内の全セットリストを、音源入りのZIPで書き出します。読み込むときは「Import」を使います。ライセンスキーは含まれません。書き出したZIPは、消えない場所に保管してください。","Adding a song imports it into the app. Your original file won't be changed. Large audio files may be converted to reduce size. In that case, only the converted audio remains in the app, so please keep your original file. Videos are imported as audio only.\n\"Export\" exports the current setlist, and \"Backup\" (in Settings) exports all setlists in the app as a ZIP with audio included. Use \"Import\" to import them. License keys are not included. Store the exported ZIP somewhere it won't be deleted."],"511":["ブラウザの仕様により、アプリ内のデータが消えることがあります。消えるとセットリストは元に戻せません。大事なセットリストは書き出してください。","Data in the app may be lost due to browser limitations. If that happens, your setlists can't be restored. Please export any important setlists."],"512":["取り込み中 {番号}/{総数}：{ファイル名}","Importing {number}/{total}: {fileName}"],"513":["取り込めなかった曲が{失敗件数}曲あります：{曲名一覧}（{理由}）。取り込めた曲はそのまま残ります。「再試行」で、失敗した曲だけもう一度取り込めます。","{failedCount} song(s) couldn't be imported: {songList} ({reason}). Songs that were imported were kept. Use \"Retry\" to import only the failed songs again."],"514":["動画は音だけ取り込みました。映像は再生されません。","Only the audio was imported. The video itself won't play."],"515":["読み込み中…この端末で再生できない形式の音源を変換しています。","Importing… Converting audio in a format this device can't play."],"516":["書き出しました","Exported."],"517":["Backupを読み込みました（{件数}件）。","Imported the Backup ({count} setlists)."],"519":["Backupのセットリストを追加で読み込みます。今のセットリストは消えません。同名のセットリストは「{名前}（2）」として残します。","This will add setlists from the Backup. Your current setlists won't be deleted. A setlist with the same name will be kept as \"{name} (2)\"."],"520":["このBackupには{件数}件のセットリストが入っています。セットリストは2件までです。読み込むセットリストを選んでください。選ばなかった分はZIPに残り、再度「Import」すれば選び直せます。","This Backup contains {count} setlists. Up to 2 setlists. Choose which setlists to import. Unselected setlists will remain in the ZIP, and you can choose again by importing it again."],"521":["上限を超える曲数・セクション数も、そのまま読み込みました。再生できますが、曲・セクションの追加はProが必要です。","Songs and sections over the limits were imported as-is. You can play them, but adding songs or sections requires Pro."],"522":["既存のセットリストはそのまま残ります。新しいセットリストの追加は、2件以内になるまでできません。Proでは無制限です。","Your existing setlists will stay as they are. You can't add a new setlist until you're within the 2-setlist limit. Pro is unlimited."],"523":["20分を超えるような長い音源は、端末によって再生できないことがあります。ライブ通しの録音などは、曲ごとに分けてから読み込んでください。","Audio longer than about 20 minutes may not play on some devices. For full live recordings, please split them into individual songs before importing."],"524":["WAV、MP3、m4a、FLACなどの音源と、MP4、MOVなどの動画（音だけ取り込みます）に対応しています。環境によって読み込めない形式があります。","Supports audio such as WAV, MP3, m4a, and FLAC, and video such as MP4 and MOV (audio only). Some formats may not load depending on your environment."],"525":["再試行","Retry"],"526":["Untitled","Untitled"],"527":["URLをコピー","Copy URL"],"528":["Proトライアル中です（残り{日数}日）。終了：{日時}。終了後もデータは消えません。","You're in the Pro trial ({days} days left). Ends: {dateTime}. Your data won't be deleted after it ends."],"529":["ロック画面やコントロールセンター、AirPodsでは再生を止めることができます。再開はアプリから行ってください。","You can pause playback from the lock screen, Control Center, or AirPods. Resume playback in the app."],"530":["複製","Duplicate"],"531":["『{曲名}』を削除しますか？","Delete \"{name}\"?"],"532":["セットリストを複製しました。","Setlist duplicated."],"533":["今の位置で終了して、このセクションをループ再生","End here and loop this section"],"534":["今の位置で終了して、このセクションをループ再生","End here and loop this section"],"535":["セクション「{名前}」の終了を{時刻}にして、ループ再生します。","Set the end of section \"{name}\" to {time} and looping it."],"536":["終了してループ","End and loop"],"537":["曲の終わりで止まりました。再生を押すと再生モードに従って進みます。","Stopped at the end of the song. Press play to continue according to the playback mode."],"538":["最後の曲の終わりです。","This is the end of the last song."],"539":["前回、アプリが途中で終了した記録があります。","A record of the app ending unexpectedly last time is available."],"540":["詳細","Details"],"541":["コピー","Copy"],"542":["前回の異常終了の記録","Previous unexpected-end record"],"543":["コピーしました。","Copied."],"544":["記録を消去しました。","Record deleted."],"545":["送信済み","Sent"],"546":["未送信","Not sent"],"547":["異常終了の記録","Unexpected-end record"],"548":["{ms}ms進める","Forward {ms} ms"],"549":["{ms}ms戻す","Backward {ms} ms"],"550":["微調整：100・10はms","Adjust: 100 and 10 are ms"],"551":["削除する","Delete"],"552":["やめる","Cancel"],"553":["次へ進む","Play through"],"554":["ループ有効","Loop on"],"555":["ループ無効","Loop off"],"556":["境界を追加","Boundary added"],"557":["閉じてループ再生","Closed — looping"],"558":["開いているセクションがありません","No open section"],"559":["ここでは閉じられません","Can't close here"],"560":["範囲選択中です","Range selected"],"561":["セクションは2つまでです","Up to 2 sections"],"562":["操作表示","Show operations"],"563":["押した操作を大きく見せます（配信・動画用）","Shows operations large (for streaming / video)"],"564":["書き出しました","Exported."],"565":["全曲ループ","Loop all"],"566":["1曲ループ","Loop one"],"567":["セクション行のループ表示：点灯＝ループ有効、薄い点灯＝設定済みで今の位置では無効、消灯＝ループ無効。","Section loop indicator: lit = loop on, faint = set but inactive at the current position, off = loop off."]};
 const LANGUAGE_STORE_KEY="yoshu-language";
 let languagePref="auto";
 try{ const v=localStorage.getItem(LANGUAGE_STORE_KEY); if(["auto","ja","en"].includes(v)) languagePref=v; }catch(e){}
@@ -3664,6 +3695,164 @@ let selectedMarkerId=null, selectionAnchorId=null;
 const selected=()=>tracks.find(t=>t.id===selectedId)||null;
 
 function setStatus(msg){ $("status").textContent=msg; }
+/* ---------- 1.1.2: アプリ内確認・上限選択・短い表示・操作表示 ---------- */
+let confirmDialogState=null;
+function appConfirm(message){
+  return new Promise(resolve=>{
+    const dlg=$("confirmDialog");
+    if(!dlg||typeof dlg.showModal!=="function"){ resolve(false); return; }
+    if(confirmDialogState) confirmDialogState.resolve(false);
+    confirmDialogState={resolve};
+    $("confirmDialogText").textContent=message;
+    try{ dlg.showModal(); }catch(e){ confirmDialogState=null; resolve(false); }
+  });
+}
+function settleConfirmDialog(ok){
+  const st=confirmDialogState; confirmDialogState=null;
+  const dlg=$("confirmDialog"); if(dlg&&dlg.open) dlg.close();
+  if(st) st.resolve(!!ok);
+}
+let limitDialogState=null;
+function chooseSetlistToDelete(){
+  // 無料上限: 既存セットリストを一覧で出し、削除するものを選んでもらう。削除できたらtrue
+  return new Promise(resolve=>{
+    const dlg=$("limitDialog"), list=$("limitDialogList");
+    if(!dlg||!list||typeof dlg.showModal!=="function"){ resolve(false); return; }
+    if(limitDialogState) limitDialogState.resolve(false);
+    limitDialogState={resolve};
+    $("limitDialogText").textContent=txt(155);
+    list.innerHTML="";
+    for(const meta of libraryEntries){
+      const li=document.createElement("li");
+      const name=document.createElement("span"); name.className="limitName";
+      name.textContent=displaySetlistName(meta);
+      const del=document.createElement("button"); del.type="button"; del.className="dangerBtn";
+      del.textContent=txt(69);
+      del.addEventListener("click",async()=>{
+        const st=limitDialogState; limitDialogState=null;
+        if(dlg.open) dlg.close();
+        try{
+          await setlistMetaDelete(meta.id);
+          if(currentLibraryId===meta.id){
+            clearTracksForReplace(); setCurrentLibraryId(null);
+            $("setlistName").value=""; saved={setlistName:"",order:[],tracks:{}};
+            persist(); renderTrackList(); refreshPlayer();
+          }
+          await listLibraryEntries(); await gcAudio(); updateSavedNote(); renderSetlistDropdown();
+          if(st) st.resolve(true);
+        }catch(e){ setStatus(txt(156)); if(st) st.resolve(false); }
+      });
+      li.append(name,del); list.appendChild(li);
+    }
+    try{ dlg.showModal(); }catch(e){ limitDialogState=null; resolve(false); }
+  });
+}
+function settleLimitDialog(ok){
+  const st=limitDialogState; limitDialogState=null;
+  const dlg=$("limitDialog"); if(dlg&&dlg.open) dlg.close();
+  if(st) st.resolve(!!ok);
+}
+let floatLabelEl=null, floatLabelTimer=0;
+function showFloatLabel(anchorEl,message){
+  if(!anchorEl||!message) return;
+  if(!floatLabelEl){ floatLabelEl=document.createElement("div"); floatLabelEl.className="floatLabel"; document.body.appendChild(floatLabelEl); }
+  const r=anchorEl.getBoundingClientRect();
+  floatLabelEl.textContent=message;
+  floatLabelEl.style.left=clamp(r.left+r.width/2,60,Math.max(60,innerWidth-60))+"px";
+  floatLabelEl.style.top=Math.max(28,r.top-6)+"px";
+  floatLabelEl.classList.add("show");
+  clearTimeout(floatLabelTimer);
+  floatLabelTimer=setTimeout(()=>{ if(floatLabelEl) floatLabelEl.classList.remove("show"); },1000);
+}
+/* 操作表示（配信・動画用）: 注目枠＋波紋＋キー表示。既定オフ */
+const OP_SHOW_KEY="yoshu-op-show";
+let opShowEnabled=false;
+try{ opShowEnabled=localStorage.getItem(OP_SHOW_KEY)==="on"; }catch(e){}
+let opFocusEl=null, opFocusTimer=0, opKeyEl=null, opKeyTimer=0;
+function opShowFocus(el){
+  if(!opShowEnabled||!el) return;
+  const r=el.getBoundingClientRect();
+  if(!r.width||!r.height) return;
+  if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
+  const pad=6;
+  const left=Math.max(2,r.left-pad), top=Math.max(2,r.top-pad);
+  const right=Math.min(innerWidth-2,r.right+pad), bottom=Math.min(innerHeight-2,r.bottom+pad);
+  opFocusEl.style.left=left+"px"; opFocusEl.style.top=top+"px";
+  opFocusEl.style.width=Math.max(0,right-left)+"px"; opFocusEl.style.height=Math.max(0,bottom-top)+"px";
+  opFocusEl.classList.add("show");
+  clearTimeout(opFocusTimer);
+  opFocusTimer=setTimeout(()=>{ if(opFocusEl) opFocusEl.classList.remove("show"); },900);
+}
+function opShowRipple(x,y){
+  if(!opShowEnabled) return;
+  const d=document.createElement("div"); d.className="opRipple";
+  d.style.left=x+"px"; d.style.top=y+"px";
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),600);
+}
+function opShowKey(label){
+  if(!opShowEnabled||!label) return;
+  if(!opKeyEl){ opKeyEl=document.createElement("div"); opKeyEl.className="opKey"; document.body.appendChild(opKeyEl); }
+  opKeyEl.textContent=label;
+  opKeyEl.classList.add("show");
+  clearTimeout(opKeyTimer);
+  opKeyTimer=setTimeout(()=>{ if(opKeyEl) opKeyEl.classList.remove("show"); },1000);
+}
+function floatLabelInit(){
+  document.addEventListener("pointerdown",e=>{
+    const t=selected();
+    const range=!!(rangeSelection&&t&&rangeSelection.trackId===t.id);
+    const hitBtn=(id)=>{ const b=$(id); if(!b||!b.disabled) return null;
+      const r=b.getBoundingClientRect();
+      return (e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)?b:null; };
+    const fin=hitBtn("finishLoopBtn");
+    if(fin){
+      let msg;
+      if(range) msg=txt(560);
+      else if(t&&(openSectionOf(t)||(finishLoopTarget&&finishLoopTarget.trackId===t.id))) msg=txt(559);
+      else msg=txt(558);
+      showFloatLabel(fin,msg); return;
+    }
+    const add=hitBtn("addMarkerBtn");
+    if(add&&t&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT&&!openSectionOf(t))
+      showFloatLabel(add,txt(561));
+  },true);
+}
+function opShowInit(){
+  const cb=$("opShowEnabled");
+  if(cb){ cb.checked=opShowEnabled;
+    cb.addEventListener("change",()=>{
+      opShowEnabled=!!cb.checked;
+      try{ localStorage.setItem(OP_SHOW_KEY,opShowEnabled?"on":"off"); }catch(e){}
+      if(!opShowEnabled){ if(opFocusEl)opFocusEl.classList.remove("show"); if(opKeyEl)opKeyEl.classList.remove("show"); }
+    });
+  }
+  document.addEventListener("pointerdown",e=>{
+    if(!opShowEnabled) return;
+    opShowRipple(e.clientX,e.clientY);
+    const el=e.target&&e.target.closest?e.target.closest("button,select,input,label,summary,[data-tab-btn]"):null;
+    if(el) opShowFocus(el);
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(!opShowEnabled||e.repeat) return;
+    const k=e.key===" "?"Space":e.key;
+    if(k&&k.length<=12) opShowKey((e.metaKey?"⌘":"")+(e.ctrlKey?"Ctrl+":"")+(e.shiftKey&&k.length>1?"Shift+":"")+k);
+  },true);
+  const ok=$("confirmDialogOk"), cancel=$("confirmDialogCancel"), dlg=$("confirmDialog");
+  if(ok) ok.addEventListener("click",()=>settleConfirmDialog(true));
+  if(cancel) cancel.addEventListener("click",()=>settleConfirmDialog(false));
+  if(dlg){
+    dlg.addEventListener("cancel",e=>{ e.preventDefault(); settleConfirmDialog(false); });
+    dlg.addEventListener("click",e=>{ if(e.target===dlg) settleConfirmDialog(false); });
+  }
+  const lc=$("limitDialogCancel"), ldlg=$("limitDialog");
+  if(lc) lc.addEventListener("click",()=>settleLimitDialog(false));
+  if(ldlg){
+    ldlg.addEventListener("cancel",e=>{ e.preventDefault(); settleLimitDialog(false); });
+    ldlg.addEventListener("click",e=>{ if(e.target===ldlg) settleLimitDialog(false); });
+  }
+}
+
 function setProgress(frac){ // nullで隠す
   const w=$("progressWrap");
   if(frac===null){ w.style.display="none"; $("progressBar").style.width="0"; }
@@ -4105,6 +4294,7 @@ async function buildHeadsInBackground(){
   try{
     for(const t of [...tracks]){
       if(t.error||t.loading||t.headBuffer||t.buffer||!t.file||!t.file.arrayBuffer) continue;
+      if(document.visibilityState!=="visible") break; // 画面を離れた後は展開しない
       if(engine&&engine.playing) break; // 再生中は邪魔しない。次の機会に続きから
       // デコードは直列キュー経由（優先度は最低）。再生が始まっていたら開始前に捨てられる
       try{ await ensureTrackBuffer(t,"head-build"); }catch(e){}
@@ -4286,10 +4476,13 @@ async function ensureTrackBuffer(t,reason){
 let preloadTimer=null;
 function preloadNextTrack(){
   clearTimeout(preloadTimer);
+  // 止まっている時・画面を離れている後は先読み展開をしない（保持量を増やさない）
+  if(document.visibilityState!=="visible"||!(engine&&engine.playing)) return;
   crashLogRecord("preload-scheduled");
   scheduleHeadBuild();
   // 再生・seek直後のデコード競合を避け、少し置いてから次曲を読む
   preloadTimer=setTimeout(()=>{
+    if(document.visibilityState!=="visible"||!(engine&&engine.playing)) return;
     const i=tracks.findIndex(t=>t.id===selectedId);
     if(i<0) return;
     const nxt=tracks.slice(i+1).find(t=>!t.error&&!t.loading);
@@ -4308,6 +4501,7 @@ const CRASH_LOG_ENDPOINT="https://script.google.com/macros/s/AKfycbx_ySmIYcFL5wC
 const CRASH_LOG_CURRENT_KEY="yoshu-crashlog-current-v1";
 const CRASH_LOG_REPORT_KEY="yoshu-crashlog-report-v1";
 const CRASH_LOG_MAX_EVENTS=120;
+const CRASH_LOG_HIDDEN_LONG_SEC=600; // hiddenのまま10分以上で止められたら異常終了として数えない
 let crashLogSession=null, crashLogReport=null, crashLogTestSender=null;
 let crashLogEndpointOverride=null, crashLogSending=false;
 function crashLogNowDev(){ return (document.querySelector('meta[name="yoshu-dev"]')||{}).content||""; }
@@ -4398,7 +4592,7 @@ function crashLogAnonymize(report){
   const s=(report&&report.session)||{};
   const start=s.startedAt||0;
   return {v:1,id:s.id||"",dev:s.dev||"",lang:s.lang||"",device:s.device||"",
-    detectedAt:report?report.detectedAt:0,
+    detectedAt:report?report.detectedAt:0,elapsedSinceLastOpSec:s.elapsedSinceLastOpSec||0,
     events:(s.events||[]).map(ev=>({dt:start?Math.round((ev.t-start)/100)/10:0,
       op:ev.op,idx:ev.idx,dur:ev.dur,ext:ev.ext,pos:ev.pos,playing:!!ev.playing,
       bufN:ev.bufN,bufMB:ev.bufMB,headN:ev.headN,headMB:ev.headMB,decoding:ev.decoding,missing:ev.missing||0,total:ev.total||0}))};
@@ -4461,8 +4655,12 @@ function crashLogInit(){
     try{ const raw=localStorage.getItem(CRASH_LOG_CURRENT_KEY); if(raw) prev=JSON.parse(raw); }catch(e){}
     try{ const raw=localStorage.getItem(CRASH_LOG_REPORT_KEY); if(raw) crashLogReport=JSON.parse(raw); }catch(e){}
     if(prev&&!prev.cleanExit&&(prev.events||[]).length){
-      // 未送信の記録が残っている場合はそちらを優先し、二重に作らない
-      if(!crashLogReport||crashLogReport.sentAt){
+      const lastEv=prev.events[prev.events.length-1];
+      prev.elapsedSinceLastOpSec=Math.max(0,Math.round((Date.now()-(lastEv.t||prev.lastAliveAt||Date.now()))/1000));
+      // hiddenのまま長時間経って止められたものは異常終了として数えない
+      const hiddenLong=lastEv.op==="hidden"&&prev.elapsedSinceLastOpSec>=CRASH_LOG_HIDDEN_LONG_SEC;
+      if(!hiddenLong&&(!crashLogReport||crashLogReport.sentAt)){
+        // 未送信の記録が残っている場合はそちらを優先し、二重に作らない
         crashLogReport={detectedAt:Date.now(),sentAt:null,gcSent:false,session:prev};
         crashLogSaveReport();
       }
@@ -4772,10 +4970,10 @@ function moveTrack(id,dir){
   [tracks[i],tracks[j]]=[tracks[j],tracks[i]];
   persist(); renderTrackList();
 }
-function deleteTrack(id,opts={}){
+async function deleteTrack(id,opts={}){
   const i=tracks.findIndex(x=>x.id===id); if(i<0) return;
   const tr=tracks[i];
-  if(!opts.fromUndo&&!confirm(txt(531,tr.name))) return;
+  if(!opts.fromUndo&&!(await appConfirm(txt(531,tr.name)))) return;
   const wasSelected=selectedId===id;
   if(!opts.fromUndo){
     pushUndoEntry({type:"track-delete",labelId:395,index:i,wasSelected,
@@ -5229,7 +5427,12 @@ function alignWaveToLoopOnce(t){
 function followWaveToSpl(){
   const t=selected();
   if(!t||!t.duration||!waveView) return false;
-  if(waveLoopActive(t)){ alignWaveToLoopOnce(t); return false; }
+  if(waveLoopActive(t)){
+    const lr=loopRange(t);
+    // ループ範囲外を再生している間は、ループ区間へ戻さず再生位置が見えるよう追従する
+    if(lr&&currentPos>=lr.start-0.001&&currentPos<lr.end-0.001){ alignWaveToLoopOnce(t); return false; }
+    waveLoopAlignKey=null; // 範囲へ戻ったら合わせ直す
+  }
   waveLoopAlignKey=null; // ループを抜けたら整列キーを消し、再入場時に合わせ直す
   if(!waveFollowEnabled) return false;
   if(waveMarkerDragging) return false;
@@ -5509,11 +5712,10 @@ function renderMarkerPanel(){
   }
 function updateMarkerCheckUI(){ updateSectionLoopButton(); }
 async function newSetlist(){
-  if(tracks.length&&!confirm(txt(33))) return false;
   if(tracks.length||currentLibraryId){
     const res=await saveCurrentSetlist({auto:true,prompt:true});
     if(res&&res.blocked){ setStatus(txt(159)); return false; }
-    if(!res||res.ok===false){ if(!confirm(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162))) return false; }
+    if(!res||res.ok===false){ setStatus(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162)); return false; }
   }
   await listLibraryEntries();
   if(!hasPaidAccess()&&libraryEntries.length>FREE_SAVED_SETLIST_LIMIT){
@@ -5646,7 +5848,7 @@ function renderMarkers(){
     loopBtn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
     loopBtn.setAttribute("aria-label",txt(isLoop?(held?382:381):383,m.name));
     const tapWord=isIOSDevice()?(currentLanguage==="en"?"Tap":"タップ"):(currentLanguage==="en"?"Click":"クリック"); loopBtn.title=txt(isLoop?(held?385:384):386,tapWord);
-    loopBtn.addEventListener("click",(e)=>{ e.stopPropagation(); toggleMarkerLoop(m); });
+    loopBtn.addEventListener("click",(e)=>{ e.stopPropagation(); const wasLoop=selected()&&selected().settings.loopId===m.id; toggleMarkerLoop(m); showFloatLabel(loopBtn,txt(wasLoop?555:554)); });
     const dot=document.createElement("span"); dot.className="dot"; dot.style.background=markerColor(m.name);
     const num=document.createElement("span"); num.textContent=txt(333,i+1);
     const nameInp=document.createElement("input"); nameInp.type="text"; nameInp.className="markerNameInput";
@@ -5961,7 +6163,10 @@ function toggleSectionLoop(){
   const m=selectedMarker()||currentSectionMarker(t);
   if(!m){ setStatus(txt(391)); return; }
   // Lキーは行左アイコンと同じON/OFF・切替（再生位置は動かさない）
+  const wasLoop=t.settings.loopId===m.id;
   toggleMarkerLoop(m);
+  const rowBtn=document.querySelector('#markerList li[data-marker-id="'+m.id+'"] .loopIconBtn');
+  if(rowBtn) showFloatLabel(rowBtn,txt(wasLoop?555:554));
 }
 function updateSectionLoopButton(){
   // ループ状態は各セクション行左のアイコンで表示する
@@ -6149,6 +6354,7 @@ function cycleSetlistLoopMode(){
   setlistLoopMode=setlistLoopMode==="off"?"list":setlistLoopMode==="list"?"one":"off";
   // セットリスト側の切り替えではセクションループを外さず保持する
   updatePlaybackSwitches(); persist();
+  showFloatLabel($("setlistLoopBtn"),txt(setlistLoopMode==="list"?565:setlistLoopMode==="one"?566:553));
   setStatus(txt(279,setlistLoopLabel(setlistLoopMode),playbackNote()));
 }
 /* ---------- 保存したセットリスト一覧 ---------- */
@@ -6320,25 +6526,15 @@ async function ensureFreeSetlistSlots(additionalCount,opts={}){
   }
   let replaceCurrentId=null;
   while(libraryEntries.length+additionalCount>FREE_SAVED_SETLIST_LIMIT){
-    const victims=libraryEntries.filter(m=>m.id!==currentLibraryId)
-      .sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
-    if(victims.length){
-      const victim=victims[0];
-      if(opts.prompt===false) return {ok:false,blocked:true};
-      if(!confirm(txt(155,displaySetlistName(victim)))) return {ok:false,cancelled:true};
-      try{ await setlistMetaDelete(victim.id); }
-      catch(e){ setStatus(txt(156)); return {ok:false}; }
-      await listLibraryEntries();
-      continue;
+    if(opts.prompt===false) return {ok:false,blocked:true};
+    if(currentLibraryId&&additionalCount>1&&!replaceCurrentId
+       &&libraryEntries.length+additionalCount-1<=FREE_SAVED_SETLIST_LIMIT){
+      // 今のセットリストを置き換える分で足りる場合は、選択画面で今の分も選べる
     }
-    if(currentLibraryId&&additionalCount>1&&!replaceCurrentId){
-      const current=libraryEntries.find(m=>m.id===currentLibraryId);
-      if(opts.prompt===false) return {ok:false,blocked:true};
-      if(!confirm(txt(155,displaySetlistName(current||"")))) return {ok:false,cancelled:true};
-      replaceCurrentId=currentLibraryId;
-      break;
-    }
-    return {ok:false,blocked:true};
+    const deleted=await chooseSetlistToDelete();
+    if(!deleted) return {ok:false,cancelled:true};
+    await listLibraryEntries();
+    if(currentLibraryId&&!libraryEntries.some(m=>m.id===currentLibraryId)) replaceCurrentId=null;
   }
   return {ok:true,replaceCurrentId};
 }
@@ -6458,7 +6654,7 @@ async function openLibrarySetlist(id,opts={}){
   if(!opts.skipSaveCurrent&&(tracks.length||currentLibraryId)){
     const savedRes=await saveCurrentSetlist({auto:true,prompt:true});
     if(savedRes&&savedRes.blocked){ setStatus(txt(159)); return false; }
-    if(!savedRes||savedRes.ok===false){ if(!confirm(savedRes&&savedRes.failed&&savedRes.failed.length?txt(160,savedRes.failed[0]):txt(162))) return false; }
+    if(!savedRes||savedRes.ok===false){ setStatus(savedRes&&savedRes.failed&&savedRes.failed.length?txt(160,savedRes.failed[0]):txt(162)); return false; }
   }
   clearTimeout(librarySaveTimer);
   for(let i=0;i<40&&librarySaving;i++) await new Promise(r=>setTimeout(r,50));
@@ -6507,7 +6703,7 @@ async function openLibrarySetlist(id,opts={}){
 }
 async function deleteLibrarySetlist(id){
   const meta=libraryEntries.find(m=>m.id===id);
-  if(!confirm(txt(170,displaySetlistName(meta||"")))) return false;
+  if(!(await appConfirm(txt(170,displaySetlistName(meta||""))))) return false;
   try{
     await setlistMetaDelete(id);
     if(currentLibraryId===id){
@@ -6528,6 +6724,33 @@ function downloadBlob(blob,name){
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function saveBlobToUser(blob,name){
+  // Mac Chrome等: 保存ダイアログ。Safari・iPhone・Android Chrome: 共有シート。
+  // どちらも使えない環境は従来のダウンロード。キャンセルはfalse（表示を変えない）。
+  if(typeof window.showSaveFilePicker==="function"){
+    try{
+      const handle=await window.showSaveFilePicker({suggestedName:name,
+        types:[{description:"ZIP",accept:{"application/zip":[".zip"]}}]});
+      const writable=await handle.createWritable();
+      await writable.write(blob); await writable.close();
+      return true;
+    }catch(e){
+      if(e&&e.name==="AbortError") return false;
+      // 保存ダイアログが使えない場合は共有／ダウンロードへ落とす
+    }
+  }
+  try{
+    const file=new File([blob],name,{type:"application/zip"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+      await navigator.share({files:[file],title:name});
+      return true;
+    }
+  }catch(e){
+    if(e&&e.name==="AbortError") return false;
+  }
+  downloadBlob(blob,name);
+  return true;
 }
 function manifestTrackData(data,path){
   return {audioId:data.audioId,name:data.name,storedName:data.storedName||data.name,
@@ -6579,8 +6802,9 @@ async function exportCurrentSetlist(){
       showImportFailures(result.failures,()=>exportCurrentSetlist());
       return false;
     }
-    downloadBlob(result.blob,txt(179,sanitizeFileName(displaySetlistName(meta),"Untitled")));
-    setStatus(txt(178));
+    const savedOk=await saveBlobToUser(result.blob,txt(179,sanitizeFileName(displaySetlistName(meta),"Untitled")));
+    if(!savedOk) return false;
+    setStatus(txt(564));
     return true;
   }catch(e){
     console.warn("export failed",e); setStatus(txt(144)); return false;
@@ -6604,8 +6828,9 @@ async function backupAllSetlists(){
     const d=new Date();
     const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")
       +"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
-    downloadBlob(result.blob,"Yoshu-backup-"+stamp+".zip");
-    setStatus(txt(516));
+    const savedOk=await saveBlobToUser(result.blob,"Yoshu-backup-"+stamp+".zip");
+    if(!savedOk) return false;
+    setStatus(txt(564));
     return true;
   }catch(e){
     console.warn("backup failed",e); setStatus(txt(144)); return false;
@@ -6721,7 +6946,7 @@ async function importManifestZipInner(manifest,entries){
   if(tracks.length||currentLibraryId){
     const res=await saveCurrentSetlist({auto:true,prompt:true});
     if(res&&res.blocked){ setStatus(txt(165)); return false; }
-    if(!res||res.ok===false){ if(!confirm(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162))) return false; }
+    if(!res||res.ok===false){ setStatus(res&&res.failed&&res.failed.length?txt(160,res.failed[0]):txt(162)); return false; }
   }
   await listLibraryEntries();
   let selected=manifest.setlists;
@@ -6934,6 +7159,7 @@ setTimeout(()=>{ checkForUpdate(true); },1200);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible")checkForUpdate(false); });
 window.addEventListener("pageshow",(e)=>{ if(e.persisted)checkForUpdate(false); });
 function init(){
+  opShowInit(); floatLabelInit();
   crashLogInit();
   analyticsInit();
   recordCampaignUseIfNeeded();
@@ -7027,8 +7253,8 @@ function init(){
   $("waveZoomAll").addEventListener("click",()=>{ waveView=null; resetWaveFollow(); drawWave(); });
   $("undoBtn").addEventListener("click",undoMarkers);
   $("redoBtn").addEventListener("click",redoMarkers);
-  $("addMarkerBtn").addEventListener("click",addManualMarker);
-  $("finishLoopBtn").addEventListener("click",()=>{ finishSectionAndLoop(); });
+  $("addMarkerBtn").addEventListener("click",()=>{ const before=selected()?selected().settings.markers.length:-1; addManualMarker(); const t=selected(); if(t&&t.settings.markers.length>before) showFloatLabel($("addMarkerBtn"),txt(556)); });
+  $("finishLoopBtn").addEventListener("click",async()=>{ if(await finishSectionAndLoop()) showFloatLabel($("finishLoopBtn"),txt(557)); });
   $("editMarkerStart").addEventListener("change",()=>{
     const m=selectedMarker(); if(!m) return;
     const v=parseTimeInput($("editMarkerStart").value);
@@ -7529,7 +7755,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get wakeLockActive(){return !!wakeLockSentinel;},recoverAudio,updateMediaSession,setupMediaSession,
   get wantPlaying(){return wantPlaying;},
   analyticsEvent,analyticsFirst,analyticsAddPlaySeconds,analyticsPageview,
-  crashLogRecord,crashLogAnonymize,crashLogMaybeSend,crashLogRender,crashLogDetailText,
+  crashLogRecord,crashLogAnonymize,crashLogMaybeSend,crashLogRender,crashLogDetailText,appConfirm,chooseSetlistToDelete,showFloatLabel,saveBlobToUser,get opShowEnabled(){return opShowEnabled;},
   get crashLogState(){return {session:crashLogSession,report:crashLogReport,
     endpoint:crashLogEndpointOverride!==null?crashLogEndpointOverride:CRASH_LOG_ENDPOINT};},
   setCrashLogForTest(opts){ opts=opts||{};
