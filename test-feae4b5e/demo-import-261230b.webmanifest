@@ -1,0 +1,31 @@
+{
+  "background_color": "#101014",
+  "description": "夜愁 Yoshu 撮影用デモ",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "apple-touch-icon.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "ja",
+  "name": "夜愁デモ",
+  "scope": "./",
+  "short_name": "夜愁デモ",
+  "start_url": "demo-import-261230b.html",
+  "theme_color": "#101014"
+}
