@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2612312145 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701010342 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612312145">
+<meta name="yoshu-dev" content="2701010342">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -885,6 +885,43 @@ header h1,#settingsTabBtn{flex:none}
   #areaTabs .areaTabGroup button{flex:1 1 0;min-width:0;border:none;border-radius:0;background:transparent;padding:8px 1px}
   #areaTabs .areaTabGroup button[aria-selected="true"]{background:var(--accent);color:var(--accent-text)}
   #areaTabs #settingsTabBtnMobile{display:block;flex:0 0 44px;margin-left:8px}
+}
+
+/* 1.2: ⋯メニュー配置・フローティング・アニメーション・Chrome風タブ・波形高さ連動 */
+:root{--tab-off:#ececf0}
+@media (prefers-color-scheme:dark){:root{--tab-off:#16161a}}
+.foldRowLabel{flex:none}
+#licenseKeyInput{flex:0 1 340px;width:340px;max-width:100%;min-width:0}
+.moreBtn .moreGlyph{display:inline-block;transition:transform .2s ease}
+body.settings-drawer-open .moreBtn .moreGlyph{transform:rotate(90deg)}
+#settingsPanel{transition:opacity .2s ease,transform .2s ease}
+body.settings-drawer-open:not(.settings-shown) #settingsPanel{opacity:0;transform:translateY(-6px);pointer-events:none}
+body.settings-shown #settingsPanel{opacity:1;transform:none}
+#setlistDropdown{transition:opacity .2s ease,transform .2s ease;transform-origin:top left}
+#setlistDropdown:not(.dd-open){opacity:0;transform:translateY(-6px) scaleY(.98);pointer-events:none}
+#setlistListBtn .triGlyph{display:inline-block;transition:transform .2s ease}
+#setlistListBtn.open .triGlyph{transform:rotate(180deg)}
+@media (min-width:861px){
+  body.settings-drawer-open #settingsPanel{left:auto;right:12px;bottom:auto;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 76px);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 32px rgba(0,0,0,.22)}
+  body.settings-drawer-open #bottomBar{display:block}
+}
+@media (min-width:601px){
+  #bottomBar canvas#wave{height:clamp(72px,12dvh,120px)}
+}
+@media (max-width:860px){
+  #areaTabs{background:var(--bg);border-bottom:none;padding:6px 8px 0;align-items:flex-end}
+  .areaTabGroup{border:none;border-radius:0;background:transparent;overflow:visible;gap:2px}
+  #areaTabs .areaTabGroup button{position:relative;background:var(--tab-off);color:var(--muted);border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;padding:9px 1px 8px}
+  #areaTabs .areaTabGroup button[aria-selected="true"]{background:var(--surface);color:var(--accent);border-color:var(--border);margin-bottom:-1px;padding-bottom:9px;z-index:2}
+  #areaTabs .areaTabGroup button[aria-selected="true"]::before,
+  #areaTabs .areaTabGroup button[aria-selected="true"]::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+  #areaTabs .areaTabGroup button[aria-selected="true"]::before{left:-13px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surface) 12px)}
+  #areaTabs .areaTabGroup button[aria-selected="true"]::after{right:-13px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surface) 12px)}
+  main{padding-top:0}
+  #areaTabs #settingsTabBtnMobile{align-self:flex-start;height:38px;min-height:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  #settingsPanel,#setlistDropdown,.moreBtn .moreGlyph,#setlistListBtn .triGlyph{transition:none}
 }
 </style>
 </head>
@@ -5091,7 +5128,7 @@ function renderTrackList(){
         lastTrackTapAt.delete(tr.id); playTrackById(tr.id); return;
       }
       lastTrackTapAt.set(tr.id,now);
-      if(tr.id!==selectedId) selectTrack(tr.id,false);
+      if(tr.id!==selectedId){ if(engine&&engine.playing) playTrackById(tr.id); else selectTrack(tr.id,false); }
     });
     li.addEventListener("dblclick",e=>{ e.preventDefault(); playTrackById(tr.id); });
     li.addEventListener("dragstart",e=>{
@@ -5131,7 +5168,8 @@ function renderTrackList(){
         lastTrackTapAt.delete(tr.id); playTrackById(tr.id); return;
       }
       lastTrackTapAt.set(tr.id,now);
-      selectTrack(tr.id,false); });
+      if(tr.id!==selectedId&&engine&&engine.playing) playTrackById(tr.id);
+      else selectTrack(tr.id,false); });
     li.appendChild(nameBtn);
     const meta=document.createElement("div"); meta.className="meta";
     const bits=[];
@@ -5524,8 +5562,8 @@ function seekTo(sec,keepLoopState,opts){
   t.settings.position=currentPos; persist({positionOnly:true});
   resumeWaveFollow();
   if(opts&&opts.fromWaveTap&&waveView&&Math.abs(currentPos-oldPos)>0.001){
-    // 拡大時タップ: 波形ごと動かさずSPLをタップ位置へ。前は中央まで固定、後ろは数秒かけて中央へ
-    if(currentPos>oldPos){ finishWaveAnim(); waveTapHold=true; }
+    // 拡大時タップ: 波形ごと動かさずSPLをタップ位置へ。後ろ（未来）はスクロールしながら数秒かけて中央へ、前（過去）は中央まで波形固定
+    if(currentPos<oldPos){ finishWaveAnim(); waveTapHold=true; }
     else{ waveTapHold=false;
       const span=waveView[1]-waveView[0];
       animateWaveView(null,2500,()=>{ const tt=selected(); if(!tt) return waveView;
@@ -5632,9 +5670,10 @@ let waveEndLockedTrackId=null; // 表示右端が曲の最後に届いた曲は�
 let waveLoopAlignKey=null;
 let waveMarkerDragging=false;
 let waveAnim=null; // {from,to,dynamicTo,t0,dur} 表示範囲の0.25秒アニメーション
-let waveTapHold=false; // 前へタップ移動後、SPLが中央に来るまで波形を固定
+let waveTapHold=false; // 前（過去）へタップ移動後、SPLが中央に来るまで波形を固定
+let waveLoopFixed=false; // ループに合わせて拡大表示した間は波形固定でSPLだけ動く
 let waveLoopManualZoom=false; // ループ中に手で拡大率を変えたら強制変更しない
-function resetWaveFollow(){ waveFollowEnabled=true; waveEndLockedTrackId=null; waveLoopAlignKey=null; waveAnim=null; waveTapHold=false; waveLoopManualZoom=false; }
+function resetWaveFollow(){ waveFollowEnabled=true; waveEndLockedTrackId=null; waveLoopAlignKey=null; waveAnim=null; waveTapHold=false; waveLoopManualZoom=false; waveLoopFixed=false; }
 function resumeWaveFollow(){ waveFollowEnabled=true; waveEndLockedTrackId=null; waveLoopAlignKey=null; }
 function suspendWaveFollow(){ waveFollowEnabled=false; }
 function waveLoopActive(t){
@@ -5677,7 +5716,7 @@ function fitWaveToLoop(fromPos){
   let span=(lr.end-baseStart)/0.8;
   span=clamp(span,5,t.duration);
   const a=clamp(baseStart-span*0.1,0,Math.max(0,t.duration-span));
-  waveLoopManualZoom=false; waveTapHold=false;
+  waveLoopManualZoom=false; waveTapHold=false; waveLoopFixed=true;
   waveLoopAlignKey=t.id+"|"+lr.id+"|"+lr.start+"|"+lr.end;
   animateWaveView(span>=t.duration?null:[a,a+span],250);
   return true;
@@ -5712,6 +5751,7 @@ function followWaveToSpl(){
   if(!waveFollowEnabled) return false; // 手動パン中はループ表示も上書きしない
   if(waveLoopActive(t)){
     const lr=loopRange(t);
+    if(waveLoopFixed&&lr&&currentPos>=waveView[0]&&currentPos<=waveView[1]) return false; // ループ合わせ表示は波形固定、SPLだけ動く（IN前開始・折り返し含む）
     if(lr&&currentPos>=lr.start-0.001&&currentPos<lr.end-0.001){
       // ループ範囲が表示を超える場合: IN10%で固定→中央でスクロール→OUT90%で固定
       // 範囲が表示に収まる場合も同じ式で、IN/OUTが見える位置に収まる
@@ -5749,7 +5789,7 @@ function waveZoomBy(f){ // 拡大縮小はSPL（再生位置）を中心に。�
   const [va,vb]=(waveAnim&&!waveAnim.dynamicTo)?(waveAnim.to||[0,n]):waveRangeOf(t);
   const c=clamp(currentPos,0,n), span=Math.max(5,Math.min(n,(vb-va)*f));
   const a=Math.max(0,Math.min(n-span,c-span/2));
-  waveLoopManualZoom=true; waveTapHold=false;
+  waveLoopManualZoom=true; waveTapHold=false; waveLoopFixed=false;
   resumeWaveFollow();
   animateWaveView(span>=n?null:[a,a+span],250);
 }
@@ -6566,6 +6606,7 @@ function setSpeed(v){
 /* ---------- エリアタブ（iPhone）・下部固定バー・再生まわりの配置 ---------- */
 let areaTab="setlist";
 let tabBeforeSettings="setlist";
+let settingsOpen=false, settingsCloseTimer=null;
 function positionSettingsDrawer(){
   const panel=$("settingsPanel"); if(!panel) return;
   if(!document.body.classList.contains("settings-drawer-open")){ panel.style.top=""; return; }
@@ -6573,18 +6614,21 @@ function positionSettingsDrawer(){
   const tabs=$("areaTabs");
   let top=header?header.getBoundingClientRect().bottom:0;
   if(tabs&&getComputedStyle(tabs).display!=="none") top=Math.max(top,tabs.getBoundingClientRect().bottom);
-  panel.style.top=top+"px";
+  panel.style.top=(window.innerWidth>860?top+6:top)+"px";
+  panel.style.maxHeight=window.innerWidth>860?Math.max(160,innerHeight-top-18)+"px":"";
 }
 function updateMoreButtons(){
-  const open=document.body.classList.contains("settings-drawer-open");
+  const open=settingsOpen;
   for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const b=$(id); if(!b) continue;
-    b.textContent=open?"×":"⋯";
+    b.innerHTML='<span class="moreGlyph">'+(open?"×":"⋯")+"</span>";
     b.setAttribute("aria-selected",open?"true":"false");
     b.setAttribute("aria-label",txt(open?575:7)); b.setAttribute("aria-expanded",open?"true":"false"); }
 }
 function openSettingsDrawer(){
   closeSetlistDropdown();
+  settingsOpen=true; clearTimeout(settingsCloseTimer);
   document.body.classList.add("settings-drawer-open");
+  requestAnimationFrame(()=>{ if(settingsOpen) document.body.classList.add("settings-shown"); });
   positionSettingsDrawer();
   const sp=$("settingsPanel"); if(sp) sp.scrollTop=0; // Backupから見える位置で開く
   updateMoreButtons();
@@ -6595,15 +6639,22 @@ function openSettingsDrawer(){
   if(typeof updateStorageUsage==="function") updateStorageUsage();
 }
 function closeSettingsDrawer(){
-  document.body.classList.remove("settings-drawer-open");
-  positionSettingsDrawer();
+  if(!settingsOpen&&!document.body.classList.contains("settings-drawer-open")) return;
+  settingsOpen=false;
+  document.body.classList.remove("settings-shown");
   document.body.classList.remove("settings-open");
   updateMoreButtons();
   if(window.innerWidth<=860&&areaTab==="settings") setAreaTab(tabBeforeSettings||"setlist");
+  clearTimeout(settingsCloseTimer);
+  settingsCloseTimer=setTimeout(()=>{
+    if(settingsOpen) return;
+    document.body.classList.remove("settings-drawer-open");
+    positionSettingsDrawer(); updateBottomBarHeight(); drawWave();
+  },200);
   updateBottomBarHeight(); drawWave();
 }
 function toggleSettingsDrawer(){
-  if(document.body.classList.contains("settings-drawer-open")) closeSettingsDrawer();
+  if(settingsOpen) closeSettingsDrawer();
   else openSettingsDrawer();
 }
 function setAreaTab(name){
@@ -6612,7 +6663,9 @@ function setAreaTab(name){
   if(name==="settings"){ openSettingsDrawer(); return; }
   areaTab=name;
   document.body.dataset.tab=name;
+  settingsOpen=false; clearTimeout(settingsCloseTimer);
   document.body.classList.remove("settings-open");
+  document.body.classList.remove("settings-shown");
   document.body.classList.remove("settings-drawer-open");
   updateMoreButtons();
   document.querySelectorAll("[data-tab-btn]").forEach(b=>
@@ -6814,11 +6867,12 @@ function renderSetlistDropdown(){
   const btn=$("setlistListBtn");
   const dd=$("setlistDropdown");
   if(btn&&dd){
-    // 🔽と🔼は同じ場所。開いている間は🔼になり、押すと閉じる
-    btn.textContent=dd.hidden?txt(18):txt(142);
-    btn.setAttribute("aria-expanded",dd.hidden?"false":"true");
-    btn.setAttribute("aria-label",dd.hidden?txt(19):txt(573));
-    btn.title=dd.hidden?txt(20):txt(573);
+    // 三角は同じ場所で回転する。開いている間は上向きになり、押すと閉じる
+    btn.innerHTML='<span class="triGlyph">'+txt(18)+"</span>";
+    btn.classList.toggle("open",setlistDdOpen);
+    btn.setAttribute("aria-expanded",setlistDdOpen?"true":"false");
+    btn.setAttribute("aria-label",setlistDdOpen?txt(573):txt(19));
+    btn.title=setlistDdOpen?txt(573):txt(20);
   }
   updateStorageUsage();
   if(dd&&!dd.hidden) positionSetlistDropdown();
@@ -6843,18 +6897,25 @@ function setlistOutsideCloseEvent(e){
   // iPad・Macでは外側タップ／クリックで閉じる（閉じるだけで下のボタンは押されない）。
   // iPhone幅ではほぼ全画面になるため、閉じるのは🔼のみ
   const dd=$("setlistDropdown");
-  if(!dd||dd.hidden||innerWidth<=600) return false;
+  if(!dd||!setlistDdOpen||innerWidth<=600) return false;
   if(document.querySelector("dialog[open]")) return false;
   const t=e.target;
   if(t&&t.closest&&(dd.contains(t)||t.closest("#setlistNameRow"))) return false;
   return true;
 }
+let setlistDdOpen=false, setlistDdTimer=null;
 function toggleSetlistDropdown(force){
   const dd=$("setlistDropdown"); if(!dd) return;
-  const show=force!==undefined?force:dd.hidden;
-  dd.hidden=!show;
-  if(show) renderSetlistDropdown();
-  else renderSetlistDropdown(); // 🔼→🔽とaria表示を戻す
+  const show=force!==undefined?force:!setlistDdOpen;
+  if(show===setlistDdOpen&&force!==undefined&&!show&&dd.hidden) return;
+  setlistDdOpen=show; clearTimeout(setlistDdTimer);
+  if(show){
+    dd.hidden=false; renderSetlistDropdown(); positionSetlistDropdown();
+    requestAnimationFrame(()=>{ if(setlistDdOpen) dd.classList.add("dd-open"); });
+  }else{
+    dd.classList.remove("dd-open"); renderSetlistDropdown();
+    setlistDdTimer=setTimeout(()=>{ if(!setlistDdOpen) dd.hidden=true; },200);
+  }
 }
 function closeSetlistDropdown(){ toggleSetlistDropdown(false); }
 let dropdownAutoOpened=false;
@@ -8123,10 +8184,20 @@ setStatus(txt(360,dragMarker.name,dragMarkerEdge==="start"?"IN":"OUT",fmtTimeInp
   // 外側タップ／クリックは閉じるだけ。下のボタンは押されない
   let swallowSetlistOutsideClickUntil=0;
   document.addEventListener("pointerdown",e=>{
-    if(!setlistOutsideCloseEvent(e)) return;
-    e.preventDefault(); e.stopPropagation();
-    swallowSetlistOutsideClickUntil=Date.now()+600;
-    closeSetlistDropdown();
+    if(setlistOutsideCloseEvent(e)){
+      e.preventDefault(); e.stopPropagation();
+      swallowSetlistOutsideClickUntil=Date.now()+600;
+      closeSetlistDropdown(); return;
+    }
+    // ⋯メニュー（広い画面のフローティング）は枠外タップで×と同じ。下のボタンは押されない
+    if(settingsOpen&&innerWidth>860&&!document.querySelector("dialog[open]")){
+      const t=e.target, panel=$("settingsPanel");
+      if(t&&t.closest&&panel&&!panel.contains(t)&&!t.closest("#settingsTabBtn,#settingsTabBtnMobile")){
+        e.preventDefault(); e.stopPropagation();
+        swallowSetlistOutsideClickUntil=Date.now()+600;
+        closeSettingsDrawer();
+      }
+    }
   },true);
   document.addEventListener("click",e=>{
     if(Date.now()<swallowSetlistOutsideClickUntil){
