@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2612310152 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2612311808 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2612310152">
+<meta name="yoshu-dev" content="2612311808">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -838,16 +838,32 @@ body.ios #dropZone{border:none;padding:4px 0}
 .sectionListCol{flex:0 1 auto;min-height:0;height:auto;max-height:100%;overflow-y:auto;overflow-x:hidden}
 #markerPanel{flex:none;position:static;margin-top:6px;box-shadow:none;max-height:none}
 
-/* 1.2: セットリスト選択は全画面フローティング。🔼でのみ閉じる */
-#setlistDropdown{position:fixed;inset:0;z-index:50;margin:0;border:none;border-radius:0;background:var(--surface);display:flex;flex-direction:column;padding:10px;overflow:hidden}
+/* 1.2: セットリスト選択は🔽行の下に出る必要範囲だけのフローティング。同じ場所の🔼で閉じる */
+#setlistDropdown{position:fixed;z-index:50;margin:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 10px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;padding:8px;overflow:hidden}
 #setlistDropdown[hidden]{display:none}
-#setlistFloatHead{display:flex;gap:6px;align-items:stretch;flex:none;max-width:900px;width:100%;margin:0 auto}
+#setlistFloatHead{display:flex;gap:6px;align-items:stretch;flex:none;width:100%}
 #setlistFloatHead .setlistMenuRow{flex:1;margin-top:0}
-#setlistFloatCloseBtn{flex:none;width:52px;font-size:18px}
-#setlistDropdownList{flex:1;min-height:0;max-height:none;overflow-y:auto;max-width:900px;width:100%;margin:8px auto 0}
-#setlistDropdownList .ddName{font-weight:600}
-#setlistDropdownList .ddMeta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right}
-#setlistDropdownFoot{flex:none;max-width:900px;width:100%;margin:0 auto}
+#setlistDropdownList{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;width:100%;margin:8px 0 0}
+#setlistDropdownList .ddName{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#setlistDropdownList .ddMeta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;flex:none}
+#setlistDropdownFoot{flex:none;width:100%;margin:0}
+/* 1.2: 「その他」ボタンの場所固定。ヘッダーとタブはその他画面より上に出し、画面はその下から開く */
+header{position:relative;z-index:46;flex-wrap:nowrap}
+header .badge{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header h1,#settingsTabBtn{flex:none}
+#areaTabs{position:relative;z-index:46}
+/* 1.2: 読み込みバーは報告行の中。行の高さ固定で波形・曲名が動かない */
+#waveTopInfo{position:relative;height:20px;align-items:center}
+#status{height:20px;line-height:20px}
+#waveTopInfo.loading #status{visibility:hidden}
+#progressWrap{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);width:auto;height:6px;z-index:2}
+/* 1.2: 操作枠は対象に付いていく。並び替えの大きな移動だけ滑らかに追う */
+.opFocus{transition:opacity .25s ease}
+.opFocus.follow{transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease,opacity .25s ease}
+.opHold{pointer-events:none!important}
+#markerList li.opDeleting{opacity:.55}
+#markerList li.opCollapsing{overflow:hidden;transition:height .3s ease,opacity .3s ease,margin-bottom .3s ease,padding-top .3s ease,padding-bottom .3s ease}
+@media (max-width:600px){#setlistDropdownList li{gap:4px;padding:6px 6px}#setlistDropdownList .ddMeta{font-size:11px}}
 /* 1.2: その他1行目固定・言語プルダウン・スライドスイッチ */
 #settingsCloseRow{position:sticky;top:-10px;z-index:6;background:var(--surface);padding:10px 0 6px;margin-top:-10px}
 .foldRow{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:8px 9px;margin-top:8px}
@@ -868,7 +884,6 @@ body.ios #dropZone{border:none;padding:4px 0}
   <span class="badge" id="yoshu-version">1.2</span>
   <span class="badge" id="planBadge" style="display:none"></span>
   <button type="button" id="settingsTabBtn" aria-selected="false" data-i18n="6" data-i18n-aria="7" aria-label="その他を開く">その他</button>
-  <div id="progressWrap"><div id="progressBar"></div></div>
 </header>
 
 <nav id="areaTabs" data-i18n-aria="304" aria-label="エリア切り替え">
@@ -882,7 +897,7 @@ body.ios #dropZone{border:none;padding:4px 0}
     <span id="setlistNameWrap"><input type="text" id="setlistName" data-i18n-placeholder="16" data-i18n-aria="17" placeholder="セットリスト名（空欄はUntitled）" aria-label="セットリスト名"><button type="button" id="setlistListBtn" aria-expanded="false" aria-haspopup="true" data-i18n="18" data-i18n-aria="19" data-i18n-title="20" aria-label="セットリスト一覧を開く" title="セットリストを選ぶ">∨</button></span></div>
     <div id="setlistDropdown" hidden>
       <div id="setlistFloatHead">
-        <div class="setlistMenuRow"><button type="button" id="newSetlistBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></svg><span data-i18n="31">新規</span></button><button type="button" id="duplicateSetlistBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-i18n="530">複製</span></button><button type="button" id="importBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="32">Import</span></button><button type="button" id="exportBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="55">Export</span></button></div><button type="button" id="setlistFloatCloseBtn" data-i18n="142" data-i18n-aria="573" data-i18n-title="573" aria-label="セットリスト一覧を閉じる" title="セットリスト一覧を閉じる">∧</button><input type="file" id="libraryInput" accept=".zip,application/zip" hidden>
+        <div class="setlistMenuRow"><button type="button" id="newSetlistBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></svg><span data-i18n="31">新規</span></button><button type="button" id="duplicateSetlistBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-i18n="530">複製</span></button><button type="button" id="importBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="32">Import</span></button><button type="button" id="exportBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span data-i18n="55">Export</span></button></div><input type="file" id="libraryInput" accept=".zip,application/zip" hidden>
       </div>
       <ul id="setlistDropdownList"></ul>
       <div id="setlistDropdownFoot">
@@ -932,7 +947,7 @@ body.ios #dropZone{border:none;padding:4px 0}
       </div>
     </div>
     <div id="waveSticky">
-    <div id="waveTopInfo"><div id="status" role="status" aria-live="polite"></div></div>
+    <div id="waveTopInfo"><div id="status" role="status" aria-live="polite"></div><div id="progressWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar"></div></div></div>
     <div id="waveWrap">
       <canvas id="wave" data-i18n-aria="225" aria-label="波形。選ぶとその位置へ移動"></canvas>
       <button type="button" id="waveMarkerDeleteBtn" class="trashBtn" data-i18n-title="227" data-i18n-aria="226" title="選択中のセクションを削除" aria-label="削除"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/></svg></button>
@@ -3777,7 +3792,12 @@ let adding=false;
 let selectedMarkerId=null, selectionAnchorId=null;
 const selected=()=>tracks.find(t=>t.id===selectedId)||null;
 
-function setStatus(msg){ $("status").textContent=msg; }
+let progressSources=new Set(), progressPendingStatus=null, progressHasPendingStatus=false;
+function setStatus(msg){
+  // 読み込みバー表示中の報告は、バーが終わってから出す
+  if(progressSources.size){ progressPendingStatus=msg; progressHasPendingStatus=true; return; }
+  $("status").textContent=msg;
+}
 /* ---------- 1.1.2: アプリ内確認・上限選択・短い表示・操作表示 ---------- */
 let confirmDialogState=null;
 function appConfirm(message){
@@ -3847,24 +3867,104 @@ function showFloatLabel(anchorEl,message){
   clearTimeout(floatLabelTimer);
   floatLabelTimer=setTimeout(()=>{ if(floatLabelEl) floatLabelEl.classList.remove("show"); },1000);
 }
-/* 操作表示（配信・動画用）: 注目枠＋波紋＋キー表示。既定オフ */
+/* 操作表示（配信・動画用）: 注目枠＋波紋＋キー表示。既定オフ。
+   枠の一般ルール: 対象が画面に表示されなくなったら枠も消し、対象が移動したら付いていく。
+   対象が画面外に出たら消え、戻っても復活しない。グレーアウトのボタンには点かない。 */
 const OP_SHOW_KEY="yoshu-op-show";
+const OP_FRAME_MS=900, OP_FADE_MS=250; // 枠は0.9秒表示し、0.25秒かけて消える
 let opShowEnabled=false;
 try{ opShowEnabled=localStorage.getItem(OP_SHOW_KEY)==="on"; }catch(e){}
-let opFocusEl=null, opFocusTimer=0, opKeyEl=null, opKeyTimer=0;
-function opShowFocus(el){
-  if(!opShowEnabled||!el) return;
-  const r=el.getBoundingClientRect();
-  if(!r.width||!r.height) return;
-  if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
+let opFocusEl=null, opKeyEl=null, opKeyTimer=0;
+let opTargetEl=null, opTargetKey=null, opFrameDeadline=0, opRafId=0, opLastRect=null;
+function opIsGrey(el){
+  return !!(el&&(el.disabled||el.getAttribute&&el.getAttribute("aria-disabled")==="true"));
+}
+function opRowTarget(el){
+  if(!el||!el.closest) return el;
+  // 曲・セクション・セットリストの行は、名前だけでなく行全体に枠を出す
+  if(el.matches&&el.matches("#trackList li,#markerList li,#setlistDropdownList li")) return el;
+  const nameEl=el.closest(".tname,.markerNameInput,.ddName");
+  if(nameEl) return nameEl.closest("li")||el;
+  if(el.classList&&el.classList.contains("markerDeleteRowBtn")) return el.closest("li")||el;
+  if(el.id==="waveMarkerDeleteBtn"){
+    const li=document.querySelector('#markerList li[data-marker-id="'+(waveDeleteForId??selectedMarkerId)+'"]');
+    if(li) return li;
+  }
+  return el;
+}
+function opRectVisible(r,el){
+  if(!(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth)) return false;
+  const bar=$("bottomBar");
+  if(bar&&el&&!bar.contains(el)&&getComputedStyle(bar).display!=="none"){
+    if(r.top>=bar.getBoundingClientRect().top) return false; // 下部バーの裏に隠れている
+  }
+  return true;
+}
+function opPositionFrame(r){
   const pad=6;
   const left=Math.max(2,r.left-pad), top=Math.max(2,r.top-pad);
   const right=Math.min(innerWidth-2,r.right+pad), bottom=Math.min(innerHeight-2,r.bottom+pad);
+  // 並び替えのような大きな移動だけ滑らかに追い、スクロール等の小さな移動は即座に合わせる
+  const jump=opLastRect?Math.max(Math.abs(r.left-opLastRect.left),Math.abs(r.top-opLastRect.top)):0;
+  opFocusEl.classList.toggle("follow",jump>40);
   opFocusEl.style.left=left+"px"; opFocusEl.style.top=top+"px";
   opFocusEl.style.width=Math.max(0,right-left)+"px"; opFocusEl.style.height=Math.max(0,bottom-top)+"px";
+  opLastRect={left:r.left,top:r.top,width:r.width,height:r.height};
+}
+function opHideFocus(){
+  opTargetEl=null; opTargetKey=null; opLastRect=null;
+  if(opRafId) cancelAnimationFrame(opRafId);
+  opRafId=0;
+  if(opFocusEl) opFocusEl.classList.remove("show");
+}
+function opFrameLoop(){
+  opRafId=0;
+  if(!opTargetEl) return;
+  if(Date.now()>=opFrameDeadline){ opHideFocus(); return; }
+  let el=opTargetEl;
+  if(!el.isConnected||!opRectVisible(el.getBoundingClientRect(),el)){
+    // 一覧の再描画で要素が作り直された場合は、同じ行の新しい要素へ付け替える
+    const next=opTargetKey?document.querySelector('[data-op-key="'+opTargetKey+'"]'):null;
+    if(next&&next!==el&&opRectVisible(next.getBoundingClientRect(),next)){ el=next; opTargetEl=next; }
+    else{ opHideFocus(); return; } // 対象が消えた・画面外に出たら枠も消す（戻っても復活しない）
+  }
+  opPositionFrame(el.getBoundingClientRect());
+  opRafId=requestAnimationFrame(opFrameLoop);
+}
+function opShowFocus(el){
+  if(!opShowEnabled||!el||opIsGrey(el)) return false;
+  const target=opRowTarget(el);
+  if(!target) return false;
+  const r=target.getBoundingClientRect();
+  if(!opRectVisible(r,target)) return false;
+  if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
+  opTargetEl=target;
+  opTargetKey=target.dataset&&target.dataset.opKey?target.dataset.opKey:null;
+  opFrameDeadline=Date.now()+OP_FRAME_MS;
+  opLastRect=null;
+  opPositionFrame(r);
   opFocusEl.classList.add("show");
-  clearTimeout(opFocusTimer);
-  opFocusTimer=setTimeout(()=>{ if(opFocusEl) opFocusEl.classList.remove("show"); },900);
+  if(!opRafId) opRafId=requestAnimationFrame(opFrameLoop);
+  return true;
+}
+/* 押した瞬間に消えるボタンは、枠と同じタイミングまで残して一緒に消す。その間は押せない */
+function opHoldVanishing(el,hideFn){
+  if(!opShowEnabled||!el){ hideFn(); return false; }
+  if(el.dataset.opHolding) return true;
+  el.dataset.opHolding="1";
+  el.classList.add("opHold");
+  el._opHoldTimers=[
+    setTimeout(()=>{ el.style.transition="opacity "+(OP_FADE_MS/1000)+"s ease"; el.style.opacity="0"; },OP_FRAME_MS),
+    setTimeout(()=>{ delete el.dataset.opHolding; el.classList.remove("opHold");
+      el.style.transition=""; el.style.opacity=""; hideFn(); },OP_FRAME_MS+OP_FADE_MS)
+  ];
+  return true;
+}
+function opCancelHold(el){
+  if(!el||!el.dataset.opHolding) return;
+  (el._opHoldTimers||[]).forEach(clearTimeout);
+  delete el.dataset.opHolding;
+  el.classList.remove("opHold"); el.style.transition=""; el.style.opacity="";
 }
 function opShowRipple(x,y){
   if(!opShowEnabled) return;
@@ -3888,17 +3988,24 @@ function opShowInit(){
     cb.addEventListener("change",()=>{
       opShowEnabled=!!cb.checked;
       try{ localStorage.setItem(OP_SHOW_KEY,opShowEnabled?"on":"off"); }catch(e){}
-      if(!opShowEnabled){ if(opFocusEl)opFocusEl.classList.remove("show"); if(opKeyEl)opKeyEl.classList.remove("show"); }
+      if(!opShowEnabled){ opHideFocus(); if(opKeyEl)opKeyEl.classList.remove("show");
+        if(typeof finalizeAllPendingMarkerDeletes==="function") finalizeAllPendingMarkerDeletes(); }
     });
   }
   document.addEventListener("pointerdown",e=>{
     if(!opShowEnabled) return;
+    if(typeof setlistOutsideCloseEvent==="function"&&setlistOutsideCloseEvent(e)) return; // 閉じるだけのタップには枠を出さない
+    const el=e.target&&e.target.closest
+      ?e.target.closest("button,select,input,label,summary,[data-tab-btn],#trackList li,#markerList li,#setlistDropdownList li"):null;
+    if(el&&opIsGrey(el)){ opHideFocus(); return; } // グレーアウトのボタンには点かない
     opShowRipple(e.clientX,e.clientY);
-    const el=e.target&&e.target.closest?e.target.closest("button,select,input,label,summary,[data-tab-btn]"):null;
     if(el) opShowFocus(el);
   },true);
   document.addEventListener("keydown",e=>{
     if(!opShowEnabled||e.repeat) return;
+    const tag=(e.target&&e.target.tagName)||"", inputType=(e.target&&e.target.type)||"";
+    if(tag==="TEXTAREA"||tag==="SELECT"||(e.target&&e.target.isContentEditable)
+      ||(tag==="INPUT"&&!["checkbox","radio","button","submit","range"].includes(inputType))) return; // 文字入力中は出さない
     const k=e.key===" "?"Space":e.key;
     if(k&&k.length<=12) opShowKey((e.metaKey||e.ctrlKey?"⌘":"")+(e.shiftKey&&k.length>1?"⇧":"")+k);
     const mod=e.metaKey||e.ctrlKey;
@@ -3916,8 +4023,23 @@ function opShowInit(){
       :(e.key==="o"||e.key==="O")?"markerEndNowBtn"
       :(e.key==="Delete"||e.key==="Backspace")?"waveMarkerDeleteBtn":null;
     const btn=id?$(id):null;
-    if(btn){ const r=btn.getBoundingClientRect();
-      if(r.width&&r.height){ opShowRipple(r.left+r.width/2,r.top+r.height/2); opShowFocus(btn); } }
+    if(btn&&!opIsGrey(btn)){ const r=btn.getBoundingClientRect();
+      if(opRectVisible(r,btn)&&opShowFocus(btn)) opShowRipple(r.left+r.width/2,r.top+r.height/2); }
+    // 選択の移動は、移動後の行全体に枠を出す
+    if(!mod&&!e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){
+      requestAnimationFrame(()=>{
+        const li=e.shiftKey
+          ?document.querySelector("#trackList li.selected")
+          :document.querySelector("#markerList li.selected");
+        if(li&&opShowFocus(li)){ const r=li.getBoundingClientRect(); opShowRipple(r.left+r.width/2,r.top+r.height/2); }
+      });
+    }
+    if(!mod&&!e.altKey&&(e.key==="l"||e.key==="L")&&!e.shiftKey){
+      requestAnimationFrame(()=>{
+        const li=document.querySelector("#markerList li.selected");
+        if(li) opShowFocus(li);
+      });
+    }
   },true);
   const ok=$("confirmDialogOk"), cancel=$("confirmDialogCancel"), dlg=$("confirmDialog");
   if(ok) ok.addEventListener("click",()=>settleConfirmDialog(true));
@@ -3934,17 +4056,30 @@ function opShowInit(){
   }
 }
 
-function setProgress(frac){ // nullで隠す
-  const w=$("progressWrap");
-  if(frac===null){ w.style.display="none"; $("progressBar").style.width="0"; }
-  else{ w.style.display="block"; $("progressBar").style.width=Math.round(clamp(frac,0,1)*100)+"%"; }
+function setProgress(frac,source){ // nullで隠す。報告行の中にバーだけを出す
+  const w=$("progressWrap"), row=$("waveTopInfo");
+  const key=source||"default";
+  if(frac===null){
+    progressSources.delete(key);
+    if(progressSources.size) return;
+    w.style.display="none"; $("progressBar").style.width="0"; w.setAttribute("aria-valuenow","0");
+    if(row) row.classList.remove("loading");
+    if(progressHasPendingStatus){ $("status").textContent=progressPendingStatus; }
+    progressPendingStatus=null; progressHasPendingStatus=false;
+  }else{
+    progressSources.add(key);
+    w.style.display="block";
+    const pct=Math.round(clamp(frac,0,1)*100);
+    $("progressBar").style.width=pct+"%"; w.setAttribute("aria-valuenow",String(pct));
+    if(row) row.classList.add("loading");
+  }
 }
 let selectPromise=null, selectPromiseId=null; // 進行中の曲選択・読み込み
 async function withLoadProgress(promise){ // 読み込み中はプログレスバーを出し、完了後に次へ進む
-  let frac=0.1; setProgress(frac);
-  const iv=setInterval(()=>{ frac=Math.min(0.9,frac+0.08); setProgress(frac); },150);
+  const source={}; let frac=0.1; setProgress(frac,source);
+  const iv=setInterval(()=>{ frac=Math.min(0.9,frac+0.08); setProgress(frac,source); },150);
   try{ return await promise; }
-  finally{ clearInterval(iv); setProgress(null); }
+  finally{ clearInterval(iv); setProgress(null,source); }
 }
 function showEngineNotice(){
   const notes=[];
@@ -4919,6 +5054,8 @@ function renderTrackList(){
   const ol=$("trackList"); if(!ol) return; ol.innerHTML="";
   tracks.forEach((tr,i)=>{
     const li=document.createElement("li");
+    li.dataset.opKey="track:"+tr.id;
+    li.dataset.trackId=tr.id;
     if(tr.id===selectedId) li.className="selected";
     li.title=txt(isIOSDevice()?59:58);
     li.draggable=true;
@@ -5119,6 +5256,7 @@ function zoomToMarkers(ms){ // 複数選択の全体が波形表示に収まる�
   zoomWave(a-pad,b+pad);
 }
 async function selectTrack(id,autoplay,opts={}){
+  if(id!==selectedId) finalizeAllPendingMarkerDeletes();
   const p=selectTrackInner(id,autoplay,opts);
   selectPromise=p; selectPromiseId=id;
   try{ await p; }
@@ -5517,15 +5655,17 @@ function positionWaveDeleteBtn(){
   const [va,vb]=waveRangeOf(t);
   if(m.time<va||m.time>vb){ btn.style.display="none"; return; }
   btn.style.display="inline-flex";
+  btn.disabled=pendingMarkerDeletes.has(m.id);
   btn.style.left="clamp(64px,"+((m.time-va)/(vb-va)*100)+"%,calc(100% - 64px))";
   btn.innerHTML=TRASH_SVG;
   btn.setAttribute("aria-label",txt(239,m.name));
   btn.title=txt(239,m.name);
 }
-function deleteMarkerById(id){
-  const t=selected(); if(!t) return;
+let pendingMarkerDeletes=new Map(); // id -> {trackId,phase,timers}
+function deleteMarkerActual(t,id){
   const m=t.settings.markers.find(x=>x.id===id); if(!m) return;
-  pushUndo(396);
+  if(t===selected()) pushUndo(396);
+  else pushUndoEntry(Object.assign(markerSnapshot(t),{labelId:396}));
   if(waveDeleteForId===id) waveDeleteForId=null;
   const wasLoop=t.settings.loopId===id;
   t.settings.markers=t.settings.markers.filter(x=>x.id!==id);
@@ -5533,6 +5673,43 @@ function deleteMarkerById(id){
   if(selectedMarkerId===id) selectedMarkerId=null;
   persist(); applyEngineParams(); renderMarkers(); renderTrackList(); drawWave();
   setStatus(txt(240,m.name));
+}
+function finalizePendingMarkerDelete(id){
+  const pend=pendingMarkerDeletes.get(id); if(!pend) return;
+  pend.timers.forEach(clearTimeout);
+  pendingMarkerDeletes.delete(id);
+  const t=tracks.find(x=>x.id===pend.trackId);
+  if(t) deleteMarkerActual(t,id);
+}
+function finalizeAllPendingMarkerDeletes(){
+  for(const id of [...pendingMarkerDeletes.keys()]) finalizePendingMarkerDelete(id);
+}
+function deleteMarkerById(id){
+  const t=selected(); if(!t) return;
+  const m=t.settings.markers.find(x=>x.id===id); if(!m) return;
+  if(pendingMarkerDeletes.has(id)) return; // 削除待ちは選び直し・再削除できない
+  if(!opShowEnabled){ deleteMarkerActual(t,id); return; }
+  // 連続で消すときは、前の待ちをやめてすぐ詰める
+  finalizeAllPendingMarkerDeletes();
+  const pend={trackId:t.id,phase:"wait",timers:[]};
+  pendingMarkerDeletes.set(id,pend);
+  renderMarkers(); // 削除待ちの行を選び直せない形にする（枠は同じ行へ付け替わる）
+  const li=document.querySelector('#markerList li[data-marker-id="'+id+'"]');
+  if(li) opShowFocus(li);
+  // 枠が消えてからセクションを消し、0.3秒で間を詰める
+  pend.timers.push(setTimeout(()=>{
+    pend.phase="collapse";
+    const row=document.querySelector('#markerList li[data-marker-id="'+id+'"]');
+    if(row){
+      row.classList.add("opCollapsing");
+      row.style.height=row.offsetHeight+"px";
+      requestAnimationFrame(()=>{
+        row.style.height="0px"; row.style.opacity="0";
+        row.style.paddingTop="0px"; row.style.paddingBottom="0px"; row.style.marginBottom="-3px";
+      });
+    }
+    pend.timers.push(setTimeout(()=>finalizePendingMarkerDelete(id),300));
+  },OP_FRAME_MS+OP_FADE_MS));
 }
 let drawWaveQueued=false,lastDrawWaveAt=0;
 function scheduleDrawWave(){ // 位置通知（約47回/秒）ごとの全描画を間引く
@@ -5688,7 +5865,7 @@ function zoomToSection(m){
   zoomWave(center-span/2,center+span/2);
 }
 function selectMarker(m){
-  const t=selected(); if(!t||!m) return;
+  const t=selected(); if(!t||!m||pendingMarkerDeletes.has(m.id)) return;
   // シングルタップは選択のみ。再生位置もループ対象も動かさない
   selectedMarkerId=m.id; selectionAnchorId=m.id;
   renderMarkers(); drawWave();
@@ -5838,6 +6015,7 @@ function positionNameCandidates(){
 function showNameCandidates(markerId){
   const cand=document.querySelector(".sectionNameCandidates");
   if(!cand) return;
+  opCancelHold(cand);
   // 候補はbody直下に置く。詳細欄やタブの表示切替に巻き込まれて消えないようにする
   if(cand.parentNode!==document.body) document.body.appendChild(cand);
   nameCandidatesMarkerId=markerId;
@@ -5847,6 +6025,7 @@ function showNameCandidates(markerId){
 }
 function hideNameCandidates(){
   const cand=document.querySelector(".sectionNameCandidates");
+  if(cand&&cand.dataset.opHolding) return; // 枠と同じタイミングまで残す
   if(cand) cand.classList.remove("show");
   nameCandidatesMarkerId=null;
 }
@@ -5870,10 +6049,14 @@ function renderMarkers(){
   ms.forEach((m,i)=>{
     const li=document.createElement("li");
     li.dataset.markerId=m.id;
+    li.dataset.opKey="marker:"+m.id;
+    const deleting=pendingMarkerDeletes.has(m.id);
+    if(deleting) li.classList.add("opDeleting");
     if(lr&&lr.id===m.id) li.classList.add("looping");
     if(m.id===selectedMarkerId) li.classList.add("selected");
     li.title=txt(isIOSDevice()?332:331);
     li.addEventListener("click",()=>{
+      if(pendingMarkerDeletes.has(m.id)) return;
       const now=Date.now();
       if(lastMarkerTapAt.has(m.id)&&now-lastMarkerTapAt.get(m.id)<450){
         lastMarkerTapAt.delete(m.id); playMarker(m); return;
@@ -5881,20 +6064,21 @@ function renderMarkers(){
       lastMarkerTapAt.set(m.id,now);
       selectMarker(m);
     });
-    li.addEventListener("dblclick",(e)=>{ e.preventDefault(); playMarker(m); });
+    li.addEventListener("dblclick",(e)=>{ e.preventDefault(); if(!pendingMarkerDeletes.has(m.id)) playMarker(m); });
     const loopBtn=document.createElement("button");
     loopBtn.type="button";
     const isLoop=!!(lr&&lr.id===m.id);
     loopBtn.className="loopIconBtn"+(isLoop?(held?" loop-held":" loop-on"):"");
     loopBtn.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     loopBtn.setAttribute("aria-pressed",isLoop&&!held?"true":"false");
+    loopBtn.disabled=deleting;
     loopBtn.setAttribute("aria-label",txt(isLoop?(held?382:381):383,m.name));
     const tapWord=isIOSDevice()?(currentLanguage==="en"?"Tap":"タップ"):(currentLanguage==="en"?"Click":"クリック"); loopBtn.title=txt(isLoop?(held?385:384):386,tapWord);
     loopBtn.addEventListener("click",(e)=>{ e.stopPropagation(); const wasLoop=selected()&&selected().settings.loopId===m.id; toggleMarkerLoop(m); showFloatLabel(loopBtn,txt(wasLoop?555:554)); });
     const dot=document.createElement("span"); dot.className="dot"; dot.style.background=markerColor(m.name);
     const num=document.createElement("span"); num.textContent=txt(333,i+1);
     const nameInp=document.createElement("input"); nameInp.type="text"; nameInp.className="markerNameInput";
-    nameInp.value=m.name; nameInp.setAttribute("aria-label",txt(334));
+    nameInp.value=m.name; nameInp.disabled=deleting; nameInp.setAttribute("aria-label",txt(334));
     nameInp.title=txt(335);
     const showCands=()=>{ selectedMarkerId=m.id;
       document.querySelectorAll("#markerList li").forEach(el=>el.classList.toggle("selected",el===li));
@@ -5916,7 +6100,7 @@ function renderMarkers(){
     const label=document.createElement("span"); label.className="markerTime";
     label.textContent=txt(336,fmtTimeInput(m.time),fmtTimeInput(markerEnd(t,m)));
     const del=document.createElement("button");
-    del.type="button"; del.className="markerDeleteRowBtn trashBtn"; del.innerHTML=TRASH_SVG; del.title=txt(337);
+    del.type="button"; del.className="markerDeleteRowBtn trashBtn"; del.innerHTML=TRASH_SVG; del.title=txt(337); del.disabled=deleting;
     del.setAttribute("aria-label",txt(338,m.name));
     del.addEventListener("click",(e)=>{ e.stopPropagation(); deleteMarkerById(m.id); });
     li.append(loopBtn,dot,num,nameInp,label,del);
@@ -5966,9 +6150,9 @@ function updateSectionCreateButtons(){
   const t=selected();
   const range=!!(rangeSelection&&t&&rangeSelection.trackId===t.id);
   const show=(id,on)=>{ const el=$(id); if(el) el.style.display=on?"":"none"; };
-  show("addMarkerBtn",!range);
+  show("addMarkerBtn",!range&&!rangeConfirmHolding);
   show("finishLoopBtn",true); // 常時同じ場所。範囲選択中はグレーで押せない
-  show("rangeConfirmBtn",range);
+  show("rangeConfirmBtn",range||rangeConfirmHolding);
   const ms=t?sortedMarkers(t):[];
   // 無料2個でも、最後のセクションが曲末まで開いている間は旗ボタンで終了を確定できる
   const canCloseLast=!!openSectionOf(t);
@@ -5986,7 +6170,7 @@ function updateSectionCreateButtons(){
   const rangeLimit=range&&!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT;
   const rc=$("rangeConfirmBtn");
   if(rc){
-    rc.disabled=!t||!!t.error||!!t.loading||!!rangeLimit;
+    rc.disabled=rangeConfirmHolding||!t||!!t.error||!!t.loading||!!rangeLimit;
     rc.classList.toggle("limit-reached",!!rangeLimit);
     rc.title=rangeLimit?txt(345):"";
     rc.innerHTML=rangeLimit?escapeHtml(txt(344)).replace('(Pro)','<span class="proBadge" style="display:inline-block">(Pro)</span>'):escapeHtml(txt(343));
@@ -6090,6 +6274,7 @@ function cancelPendingSection(){
   pendingSection=null; rangeSelection=null;
   updateSectionCreateButtons(); drawWave();
 }
+let rangeConfirmHolding=false;
 function confirmRangeSection(){
   const t=selected(); if(!t||!rangeSelection||rangeSelection.trackId!==t.id) return;
   if(!hasPaidAccess()&&t.settings.markers.length>=FREE_SECTION_LIMIT){
@@ -6097,9 +6282,14 @@ function confirmRangeSection(){
   }
   const {start,end}=rangeSelection;
   rangeSelection=null;
+  if(opShowEnabled) rangeConfirmHolding=true;
   const m=createSection(t,start,end);
   updateSectionCreateButtons();
   setStatus(txt(353,m.name));
+  if(rangeConfirmHolding){
+    // 押した「範囲を追加」は枠と同じタイミングまで残して一緒に消す。その間は押せない
+    opHoldVanishing($("rangeConfirmBtn"),()=>{ rangeConfirmHolding=false; updateSectionCreateButtons(); });
+  }
 }
 function addManualMarker(){
   // Mキー／旗ボタン。範囲選択中は「範囲を追加」と同じ。
@@ -6148,6 +6338,7 @@ function restoreDeletedTrack(entry){
   return true;
 }
 function undoMarkers(){
+  finalizeAllPendingMarkerDeletes();
   const snap=undoStack.pop(); if(!snap) return;
   if(snap.type==="track-delete"){
     redoStack.push(snap);
@@ -6160,6 +6351,7 @@ function undoMarkers(){
   updateUndoButton();
 }
 function redoMarkers(){
+  finalizeAllPendingMarkerDeletes();
   const snap=redoStack.pop(); if(!snap) return;
   if(snap.type==="track-delete"){
     undoStack.push(snap);
@@ -6248,8 +6440,19 @@ function setSpeed(v){
 /* ---------- エリアタブ（iPhone）・下部固定バー・再生まわりの配置 ---------- */
 let areaTab="setlist";
 let tabBeforeSettings="setlist";
+function positionSettingsDrawer(){
+  const panel=$("settingsPanel"); if(!panel) return;
+  if(!document.body.classList.contains("settings-drawer-open")){ panel.style.top=""; return; }
+  const header=document.querySelector("header");
+  const tabs=$("areaTabs");
+  let top=header?header.getBoundingClientRect().bottom:0;
+  if(tabs&&getComputedStyle(tabs).display!=="none") top=Math.max(top,tabs.getBoundingClientRect().bottom);
+  panel.style.top=top+"px";
+}
 function openSettingsDrawer(){
+  closeSetlistDropdown();
   document.body.classList.add("settings-drawer-open");
+  positionSettingsDrawer();
   for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const b=$(id); if(b) b.setAttribute("aria-selected","true"); }
   if(window.innerWidth<=860){ if(areaTab!=="settings") tabBeforeSettings=areaTab; areaTab="settings"; document.body.dataset.tab="settings";
     document.querySelectorAll("[data-tab-btn]").forEach(x=>
@@ -6259,6 +6462,7 @@ function openSettingsDrawer(){
 }
 function closeSettingsDrawer(){
   document.body.classList.remove("settings-drawer-open");
+  positionSettingsDrawer();
   document.body.classList.remove("settings-open");
   for(const id of ["settingsTabBtn","settingsTabBtnMobile"]){ const b=$(id); if(b) b.setAttribute("aria-selected","false"); }
   if(window.innerWidth<=860&&areaTab==="settings") setAreaTab(tabBeforeSettings||"setlist");
@@ -6270,6 +6474,7 @@ function toggleSettingsDrawer(){
 }
 function setAreaTab(name){
   if(name==="player") name="section";
+  closeSetlistDropdown();
   if(name==="settings"){ openSettingsDrawer(); return; }
   areaTab=name;
   document.body.dataset.tab=name;
@@ -6415,6 +6620,7 @@ function renderSetlistDropdown(){
   if(note) note.textContent=storageBackend==="none"?txt(130):paid?"":txt(131);
   for(const meta of libraryEntries){
     const li=document.createElement("li");
+    li.dataset.opKey="setlist:"+meta.id;
     if(meta.id===currentLibraryId) li.className="current";
     const nameBtn=document.createElement("button"); nameBtn.type="button"; nameBtn.className="ddName";
     nameBtn.textContent=meta.id===currentLibraryId
@@ -6444,16 +6650,48 @@ function renderSetlistDropdown(){
   }
   const btn=$("setlistListBtn");
   const dd=$("setlistDropdown");
-  if(btn&&dd) btn.textContent=dd.hidden?txt(18):txt(142);
+  if(btn&&dd){
+    // 🔽と🔼は同じ場所。開いている間は🔼になり、押すと閉じる
+    btn.textContent=dd.hidden?txt(18):txt(142);
+    btn.setAttribute("aria-expanded",dd.hidden?"false":"true");
+    btn.setAttribute("aria-label",dd.hidden?txt(19):txt(573));
+    btn.title=dd.hidden?txt(20):txt(573);
+  }
   updateStorageUsage();
+  if(dd&&!dd.hidden) positionSetlistDropdown();
+}
+function positionSetlistDropdown(){
+  const dd=$("setlistDropdown"), row=$("setlistNameRow"), scroll=$("setlistScroll");
+  if(!dd||dd.hidden||!row) return;
+  const rowRect=row.getBoundingClientRect();
+  if(!rowRect.width) return; // セットリスト画面が見えていないときは動かさない
+  const baseRect=(scroll&&scroll.getBoundingClientRect().width)?scroll.getBoundingClientRect():rowRect;
+  const top=rowRect.bottom+6;
+  dd.style.top=top+"px";
+  dd.style.maxHeight=Math.max(120,innerHeight-top-8)+"px";
+  // 幅は曲名リストと同じを基本に、1行に収まらないときだけ広げる。画面幅は超えない
+  dd.style.minWidth=Math.min(baseRect.width,innerWidth-16)+"px";
+  dd.style.width="max-content";
+  dd.style.maxWidth=(innerWidth-16)+"px";
+  const w=dd.offsetWidth;
+  dd.style.left=clamp(baseRect.left,8,Math.max(8,innerWidth-w-8))+"px";
+}
+function setlistOutsideCloseEvent(e){
+  // iPad・Macでは外側タップ／クリックで閉じる（閉じるだけで下のボタンは押されない）。
+  // iPhone幅ではほぼ全画面になるため、閉じるのは🔼のみ
+  const dd=$("setlistDropdown");
+  if(!dd||dd.hidden||innerWidth<=600) return false;
+  if(document.querySelector("dialog[open]")) return false;
+  const t=e.target;
+  if(t&&t.closest&&(dd.contains(t)||t.closest("#setlistNameRow"))) return false;
+  return true;
 }
 function toggleSetlistDropdown(force){
   const dd=$("setlistDropdown"); if(!dd) return;
   const show=force!==undefined?force:dd.hidden;
   dd.hidden=!show;
-  const b=$("setlistListBtn");
-  if(b){ b.setAttribute("aria-expanded",show?"true":"false"); b.textContent=show?txt(142):txt(143); }
   if(show) renderSetlistDropdown();
+  else renderSetlistDropdown(); // 🔼→🔽とaria表示を戻す
 }
 function closeSetlistDropdown(){ toggleSetlistDropdown(false); }
 let dropdownAutoOpened=false;
@@ -6692,6 +6930,7 @@ function scheduleLibrarySave(){
   librarySaveTimer=setTimeout(()=>{ saveCurrentSetlist({auto:true,prompt:false}).catch(()=>{}); },400);
 }
 function clearTracksForReplace(){
+  finalizeAllPendingMarkerDeletes();
   if(engine) engine.pause();
   releaseWakeLock(); activeLoopRange=null; pendingLoopRange=null;
   for(const tr of tracks) releaseTrackBuffer(tr);
@@ -7554,6 +7793,10 @@ setStatus(txt(360,dragMarker.name,dragMarkerEdge==="start"?"IN":"OUT",fmtTimeInp
   window.addEventListener("resize",()=>{ updateStickyOffsets(); drawWave(); });
   updateStickyOffsets();
   document.addEventListener("keydown",(e)=>{
+    if(e.key==="Escape"&&!document.querySelector("dialog[open]")){
+      const dd=$("setlistDropdown");
+      if(dd&&!dd.hidden){ e.preventDefault(); closeSetlistDropdown(); return; }
+    }
     const el=e.target, tag=(el&&el.tagName)||"";
     const inputType=(el&&el.type)||"";
     const textLike=tag==="TEXTAREA"||tag==="SELECT"||(el&&el.isContentEditable)
@@ -7645,13 +7888,18 @@ setStatus(txt(360,dragMarker.name,dragMarkerEdge==="start"?"IN":"OUT",fmtTimeInp
       const m=(nameCandidatesMarkerId&&t.settings.markers.find(x=>x.id===nameCandidatesMarkerId))
         ||selectedMarker();
       if(!m) return;
-      hideNameCandidates();
-      if(m.name===btn.dataset.sectionName) return;
-      pushUndo(398);
-      m.name=btn.dataset.sectionName; m.renamed=true;
-      selectedMarkerId=m.id;
-      persist(); renderMarkers(); drawWave();
-      setStatus(txt(365,m.name));
+      const cand=document.querySelector(".sectionNameCandidates");
+      if(cand&&cand.dataset.opHolding) return; // 残している間は押せない
+      if(m.name!==btn.dataset.sectionName){
+        pushUndo(398);
+        m.name=btn.dataset.sectionName; m.renamed=true;
+        selectedMarkerId=m.id;
+        persist(); renderMarkers(); drawWave();
+        setStatus(txt(365,m.name));
+      }
+      // 押したプリセットは枠と同じタイミングまで残して一緒に消す
+      if(cand) opHoldVanishing(cand,()=>{ cand.classList.remove("show"); nameCandidatesMarkerId=null; });
+      else hideNameCandidates();
     };
     // pointerdownで確定する。フォーカス外れの判定で候補が先に消えて
     // clickが届かない、という出たり出なかったりを防ぐ
@@ -7701,9 +7949,20 @@ setStatus(txt(360,dragMarker.name,dragMarkerEdge==="start"?"IN":"OUT",fmtTimeInp
     if(document.visibilityState==="visible"&&engine&&engine.playing) requestWakeLock();
   });
   $("setlistListBtn").addEventListener("click",(e)=>{ e.stopPropagation(); dropdownAutoOpened=false; toggleSetlistDropdown(); });
-  // セットリスト選択は全画面フローティング。閉じるのは∧のみ（外側クリック・Escでは閉じない）
-  const floatClose=$("setlistFloatCloseBtn");
-  if(floatClose) floatClose.addEventListener("click",()=>closeSetlistDropdown());
+  // 外側タップ／クリックは閉じるだけ。下のボタンは押されない
+  let swallowSetlistOutsideClickUntil=0;
+  document.addEventListener("pointerdown",e=>{
+    if(!setlistOutsideCloseEvent(e)) return;
+    e.preventDefault(); e.stopPropagation();
+    swallowSetlistOutsideClickUntil=Date.now()+600;
+    closeSetlistDropdown();
+  },true);
+  document.addEventListener("click",e=>{
+    if(Date.now()<swallowSetlistOutsideClickUntil){
+      e.preventDefault(); e.stopPropagation(); swallowSetlistOutsideClickUntil=0;
+    }
+  },true);
+  window.addEventListener("resize",()=>{ positionSetlistDropdown(); positionSettingsDrawer(); });
   $("importFailureCloseBtn").addEventListener("click",()=>$("importFailureDialog").close());
   $("importFailureRetryBtn").addEventListener("click",async()=>{
     const state=importFailureState;
@@ -7814,7 +8073,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   toggleAdjust,openReportBox,relocateBottomBar,
   get areaTab(){return areaTab;},
   get language(){return currentLanguage;},get languagePref(){return languagePref;},setLanguagePref,applyLanguage,txt,
-  renderSetlistDropdown,ensureFreeSetlistSlot,ensureFreeSetlistSlots,activationLabel,
+  renderSetlistDropdown,toggleSetlistDropdown,closeSetlistDropdown,setProgress,setStatus,get pendingMarkerDeleteCount(){return pendingMarkerDeletes.size;},ensureFreeSetlistSlot,ensureFreeSetlistSlots,activationLabel,
   makeZipBlob,readZipEntries,importLibraryFiles,importZipFile,importManifestZip,openLibrarySetlist,listLibraryEntries,trackKey,findSaved,createSection,setMarkerTime,setMarkerEnd,
   get libraryEntries(){return libraryEntries;},get currentLibraryId(){return currentLibraryId;},
   exportCurrentSetlist,backupAllSetlists,buildZipForSetlists,stepTrack,jumpMarker,playTrackById,saveCurrentSetlist,saveCurrentSetlistToOpfs,restoreLastSavedSetlist,
