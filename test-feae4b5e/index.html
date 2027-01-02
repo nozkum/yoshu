@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701021854 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701021959 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701021854">
+<meta name="yoshu-dev" content="2701021959">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -4117,16 +4117,39 @@ function opShowStart(el){
   if(!opShowEnabled||!el) return;
   if(opShowFocus(el)){ const r=el.getBoundingClientRect(); opShowRipple(r.left+r.width/2,r.top+r.height/2); }
 }
-function opWaveRangeRect(){
+function opWaveSpanRect(start,end){
   const wave=$("wave"), t=selected();
-  if(!wave||!t||!t.duration||!rangeSelection||rangeSelection.trackId!==t.id) return null;
+  if(!wave||!t||!t.duration) return null;
   const rect=wave.getBoundingClientRect();
   const [va,vb]=waveRangeOf(t);
   if(!(vb>va)) return null;
-  const x1=rect.left+clamp((rangeSelection.start-va)/(vb-va),0,1)*rect.width;
-  const x2=rect.left+clamp((rangeSelection.end-va)/(vb-va),0,1)*rect.width;
+  const x1=rect.left+clamp((start-va)/(vb-va),0,1)*rect.width;
+  const x2=rect.left+clamp((end-va)/(vb-va),0,1)*rect.width;
   return {left:Math.min(x1,x2),right:Math.max(x1,x2),top:rect.top,bottom:rect.bottom,
     width:Math.abs(x2-x1),height:rect.height};
+}
+function opWaveRangeRect(){
+  const t=selected();
+  if(!t||!rangeSelection||rangeSelection.trackId!==t.id) return null;
+  return opWaveSpanRect(rangeSelection.start,rangeSelection.end);
+}
+function opWaveSectionRect(markerId){
+  const t=selected(); if(!t) return null;
+  const m=t.settings.markers.find(x=>x.id===markerId); if(!m) return null;
+  return opWaveSpanRect(m.time,markerEnd(t,m));
+}
+function opShowWaveSection(markerId){
+  // IN/OUTドラッグ中は波形全体ではなく、そのセクション部分（IN〜OUT）を囲み追随する
+  if(!opShowEnabled) return;
+  const rectFn=()=>opWaveSectionRect(markerId);
+  const r=rectFn(); if(!r) return;
+  if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
+  opTargetEl=$("wave"); opTargetKey=null; opCustomRectFn=rectFn;
+  opFrameDeadline=Date.now()+OP_FRAME_MS; opLastRect=null;
+  opPositionFrame(r);
+  opFocusEl.classList.add("show");
+  opShowRipple(r.left+r.width/2,r.top+r.height/2);
+  if(!opRafId) opRafId=requestAnimationFrame(opFrameLoop);
 }
 function opShowWaveRange(){
   if(!opShowEnabled) return;
@@ -4353,11 +4376,15 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
   constructor(ctx,node){ this.ctx=ctx; this.node=node; this.pos=0; this.playing=false;
     this.pitch=0; this.speed=1; this.loopStart=null; this.loopEnd=null; this.duration=0;
     this.onPosition=null; this.onEnded=null; this.loadedBuffer=null;
+    this.loadGen=0;
     node.port.onmessage=(e)=>{
       const d=e.data;
-      if(d.type==="position"){ this.pos=d.report.position/ctx.sampleRate; this.playing=d.report.playing;
+      // 前の曲の位置・終了通知が曲移動後に届いても、新しい曲へ適用しない
+      if(d.type==="position"){ if(d.generation!==undefined&&d.generation!==this.loadGen) return;
+        this.pos=d.report.position/ctx.sampleRate; this.playing=d.report.playing;
         if(this.onPosition)this.onPosition(this.pos); }
-      else if(d.type==="ended"){ this.playing=false; this.pos=this.duration; if(this.onEnded)this.onEnded(); }
+      else if(d.type==="ended"){ if(d.generation!==undefined&&d.generation!==this.loadGen) return;
+        this.playing=false; this.pos=this.duration; if(this.onEnded)this.onEnded(); }
       else if(d.type==="error") console.warn("Bungee error",d.message);
     };
   }
@@ -4380,7 +4407,7 @@ class BungeeEngine{ // bungee-web 0.1.2 (MIT) + Bungee Basic (MPL-2.0)。下層s
     // 転送した側はdetachされるので、以後メインスレッドでは触らない。
     // seek/loop/pitch/speedはworklet内で完結する。
     let chans=bufferChannels(buffer);
-    const cmd={type:"load",generation:1,frameCount:buffer.length,
+    const cmd={type:"load",generation:++this.loadGen,frameCount:buffer.length,
       sources:[{id:"main",left:chans[0],right:chans[1],gain:1,pan:0}]};
     try{
       this.node.port.postMessage(cmd,[chans[0].buffer,chans[1].buffer]);
@@ -4505,7 +4532,7 @@ async function recoverAudio(forceRecreate){
 }
 /* ---------- MediaSession（ロック画面・コントロールセンター） ---------- */
 let mediaSessionHandlersRegistered=false;
-let silentAudio=null, silentAudioIntentionalStop=false, silentAudioStoppedAt=0;
+let silentAudio=null, silentAudioIntentionalStop=false, silentAudioStoppedAt=0, silentAudioPlayingSeen=false;
 function silentWavUrl(sec=2,rate=8000){
   const n=sec*rate, v=new DataView(new ArrayBuffer(44+n*2));
   const str=(o,t)=>{ for(let i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); };
@@ -4522,14 +4549,18 @@ function ensureSilentAudio(){
   silentAudio.loop=true;
   silentAudio.setAttribute("playsinline","");
   // ハンドラは無音audioが実際に再生し始めてから登録する（iOS対策）
-  silentAudio.addEventListener("playing",()=>{ registerMediaSessionHandlers(); updateMediaSession(); });
+  silentAudio.addEventListener("playing",()=>{ silentAudioPlayingSeen=true; registerMediaSessionHandlers(); updateMediaSession(); });
   // OS側で止められたら（ロック画面の停止等）エンジンも止める
   // 自分で止めた直後のpause/playイベントは、再開後に遅れて届いても外部操作と誤認しない
   silentAudio.addEventListener("pause",()=>{
+    if(!silentAudioPlayingSeen) return; // 自分で止めた直後のpauseを外部操作と誤認しない
+    silentAudioPlayingSeen=false;
+    if(!silentAudio.paused) return; // 再開後に遅れて届いた古いpauseは外部操作ではない
     if(Date.now()-silentAudioStoppedAt<1000) return;
     if(!silentAudioIntentionalStop&&wantPlaying&&engine&&engine.playing) pause();
   });
   silentAudio.addEventListener("play",()=>{
+    if(silentAudio.paused) return; // 停止後に遅れて届いた古いplayは外部操作ではない
     if(Date.now()-silentAudioStoppedAt<1000) return;
     if(!silentAudioIntentionalStop&&!wantPlaying&&selected()&&!selected().error) play();
   });
@@ -4544,7 +4575,7 @@ function startSilentAudio(){
 }
 function stopSilentAudio(){
   if(!silentAudio) return;
-  silentAudioIntentionalStop=true; silentAudioStoppedAt=Date.now();
+  silentAudioIntentionalStop=true; silentAudioStoppedAt=Date.now(); silentAudioPlayingSeen=false;
   try{ silentAudio.pause(); }catch(e){}
 }
 function registerMediaSessionHandlers(){
@@ -4697,8 +4728,9 @@ function prepareDecodeBudget(job){
   evictCacheForBudget(targetMB,t.id);
   return true;
 }
-const HEAD_SECONDS=6; // 他曲は頭6秒だけをブラウザ内保存領域に置き、曲移動時は頭から即再生して全体と差し替える。今の曲だけ全体をメモリに持つ
+const HEAD_SECONDS=6; // 頭6秒は自動次曲用。手動移動は全体展開後に鳴らす。今の曲だけ全体をメモリに持ち、次曲の頭だけメモリに用意する
 let headPlayingTrackId=null;
+let preparedNextHeadId=null; // 自動で次に進む曲の頭（メモリ保持はこの1曲分だけ）
 let headSwapGen=0; // 速い曲送りで古い差し替えを捨てるための世代番号
 let headSwapPendingSeek=null; // 頭の先へ跳んで全体展開中。その間に頭が終わっても跳び先を上書きしない
 const headStoredKeys=new Set(); // 保存領域にある頭のキー（読み込まずに有無を知る）
@@ -4723,18 +4755,43 @@ function encodeHeadWav(buffer){
   return new Blob([ab],{type:"audio/wav"});
 }
 function releaseOtherHeadBuffers(keepId){
-  // 頭PCMをメモリに持つのは今の曲だけ。他曲の頭は保存領域から読み直す
-  for(const tr of tracks) if(tr.id!==keepId) tr.headBuffer=null;
+  // 頭PCMをメモリに持つのは今の曲と、自動で次に進む曲の頭だけ
+  for(const tr of tracks) if(tr.id!==keepId&&tr.id!==preparedNextHeadId) tr.headBuffer=null;
+}
+function nextAutoTrack(){
+  // 曲終わりで自動で進む先（onEngineEndedと同じ判定）。1曲ループ・末尾停止では次曲なし
+  if(setlistLoopMode==="one") return null;
+  const i=tracks.findIndex(x=>x.id===selectedId); if(i<0) return null;
+  let nxt=tracks[i+1]||null;
+  if(!nxt&&setlistLoopMode==="list") nxt=tracks[0]||null;
+  if(!nxt||nxt.id===selectedId||nxt.error||nxt.loading) return null;
+  return nxt;
+}
+let prepareNextHeadGen=0;
+async function prepareNextHead(){
+  const nxt=nextAutoTrack();
+  if(!nxt){ preparedNextHeadId=null; releaseOtherHeadBuffers(selectedId); return; }
+  if(preparedNextHeadId===nxt.id&&nxt.headBuffer) return;
+  const gen=++prepareNextHeadGen;
+  preparedNextHeadId=nxt.id;
+  releaseOtherHeadBuffers(selectedId);
+  if(nxt.headBuffer) return;
+  if(await hasStoredHead(nxt)){
+    if(gen!==prepareNextHeadGen||nextAutoTrack()!==nxt) return;
+    await loadHeadBuffer(nxt); // 保存領域から頭だけメモリへ（全体は展開しない）
+  }else{
+    scheduleHeadBuild(); // 頭が未作成なら落ち着いてから作り、作成後に用意し直す
+  }
 }
 async function storeHeadFromBuffer(t,buffer){
   const key=headKeyOf(t); if(!key||!buffer||!audioCtx) return false;
   if(headStoredKeys.has(key)){ t.headStored=true;
-    if(headPlayingTrackId!==t.id) t.headBuffer=null; // 保存済みでも他曲の頭はメモリに残さない
+    if(headPlayingTrackId!==t.id&&preparedNextHeadId!==t.id) t.headBuffer=null;
     return true; }
   try{
     await audioPut(key,encodeHeadWav(sliceHeadBuffer(buffer)),{});
     headStoredKeys.add(key); t.headStored=true;
-    if(headPlayingTrackId!==t.id) t.headBuffer=null; // 他曲の頭はメモリに残さない
+    if(headPlayingTrackId!==t.id&&preparedNextHeadId!==t.id) t.headBuffer=null;
     return true;
   }catch(e){ return false; } // 保存できなければメモリ側の頭を残し、次回また試す
 }
@@ -4793,7 +4850,8 @@ async function buildHeadsInBackground(){
       try{ await ensureTrackBuffer(t,"head-build"); }catch(e){}
       await new Promise(r=>setTimeout(r,1500)); // 1曲ずつ間隔を空ける
     }
-  }finally{ headBuildRunning=false; }
+  }finally{ headBuildRunning=false;
+    if(engine&&engine.playing) prepareNextHead().catch(()=>{}); }
 }
 function headDecodeEstimateSec(t){
   // ログ実測: 5〜8分の曲で全体展開0.6〜1.1秒。曲長から少し余裕を持って見積もる
@@ -4834,9 +4892,9 @@ async function swapHeadToFull(t,seekPos,immediate){
     const wasPlaying=!!(engine&&engine.playing);
     engine.load(buffer); engineLoadedTrackId=t.id; engineLoadedIsFull=true; headPlayingTrackId=null;
     releaseTrackBuffer(t); // エンジンへ渡した現曲の全体バッファは解放し、二重に持たない
-    t.headBuffer=null; releaseOtherHeadBuffers(t.id); // 全体を持ったら頭PCMもメモリに残さない
+    t.headBuffer=null; releaseOtherHeadBuffers(t.id); // 全体を持ったら自曲の頭は消す。次曲の頭だけ残す
     applyEngineParams(); engine.seek(Math.min(pos,Math.max(0,t.duration-0.05)));
-    currentPos=pos;
+    currentPos=pos; seekGuardUntil=Date.now()+400; seekGuardTarget=pos;
     if(wasPlaying||wantPlaying) engine.play();
     updatePlayButton(); drawWave();
   }catch(e){ if(gen===headSwapGen){ headSwapPendingSeek=null;
@@ -5021,13 +5079,12 @@ async function ensureTrackBuffer(t,reason){
 let preloadTimer=null;
 function preloadNextTrack(){
   clearTimeout(preloadTimer);
-  // 止まっている時・画面を離れている後は先読み展開をしない（保持量を増やさない）
-  if(document.visibilityState!=="visible"||!(engine&&engine.playing)) return;
+  // 画面を離れている後は先読みしない。再生中（再生意図あり）の間だけ次曲の頭を用意する
+  if(document.visibilityState!=="visible"||!(engine&&(engine.playing||wantPlaying))) return;
   crashLogRecord("preload-scheduled");
   scheduleHeadBuild();
-  // 再生・seek直後のデコード競合を避け、少し置いてから次曲を読む
-  // 全体をメモリに持つのは今の曲だけ。前後の曲は頭6秒（保存領域）で繋ぐので全体先読みはしない
-  preloadTimer=setTimeout(()=>{ scheduleHeadBuild(); },1000);
+  // 自動次曲の展開時間0のため、次曲の頭6秒だけをメモリに用意しておく（全体は展開しない）
+  preloadTimer=setTimeout(()=>{ prepareNextHead().catch(()=>{}); },300);
 }
 
 /* ---------- 異常終了の記録（落ちた記録） ---------- */
@@ -5237,10 +5294,20 @@ function crashLogInit(){
     },15000);
   }catch(e){}
 }
+function unloadEngineBuffer(){
+  // 移動先を展開する前に前曲の全体をエンジンから外し、全体2曲分を重ねない
+  if(!engine||!audioCtx||engineLoadedTrackId===null) return;
+  try{
+    const silence=audioCtx.createBuffer(2,Math.floor(audioCtx.sampleRate*0.1),audioCtx.sampleRate);
+    engine.load(silence);
+  }catch(e){}
+  engineLoadedTrackId=null; engineLoadedIsFull=false; headPlayingTrackId=null;
+}
 async function loadSelectedIntoEngine(){
   const t=selected(); if(!t||t.error) return false;
   await ensureEngine();
   if(engineLoadedTrackId===t.id&&engineLoadedIsFull){ applyEngineParams(); return true; }
+  if(engineLoadedTrackId!==t.id) unloadEngineBuffer();
   const buffer=await ensureTrackBuffer(t);
   if(!buffer||selectedId!==t.id) return false; // 捨てられた要求・移動済み
   engine.load(buffer);
@@ -5389,7 +5456,7 @@ function renderTrackList(){
         lastTrackTapAt.delete(tr.id); playTrackById(tr.id); return;
       }
       lastTrackTapAt.set(tr.id,now);
-      if(tr.id!==selectedId){ if(engine&&engine.playing) playTrackById(tr.id); else selectTrack(tr.id,false); }
+      if(tr.id!==selectedId){ if(wantPlaying) playTrackById(tr.id); else selectTrack(tr.id,false); }
     });
     li.addEventListener("dblclick",e=>{ e.preventDefault(); playTrackById(tr.id); });
     li.addEventListener("dragstart",e=>{
@@ -5429,7 +5496,7 @@ function renderTrackList(){
         lastTrackTapAt.delete(tr.id); playTrackById(tr.id); return;
       }
       lastTrackTapAt.set(tr.id,now);
-      if(tr.id!==selectedId&&engine&&engine.playing) playTrackById(tr.id);
+      if(tr.id!==selectedId&&wantPlaying) playTrackById(tr.id);
       else selectTrack(tr.id,false); });
     li.appendChild(nameBtn);
     const meta=document.createElement("div"); meta.className="meta";
@@ -5587,12 +5654,20 @@ async function selectTrack(id,autoplay,opts={}){
   try{ await p; }
   finally{ if(selectPromise===p){ selectPromise=null; selectPromiseId=null; } }
 }
+let selectGen=0;
 async function selectTrackInner(id,autoplay,opts={}){
   const t=tracks.find(x=>x.id===id); if(!t) return;
+  const mySelectGen=++selectGen;
   const genAtStart=playGeneration;
   const prev=selected();
-  const keepPlaying=!!(opts.keepPlayingUntilReady&&prev&&prev.id!==id&&engine&&engine.playing);
-  if(prev && engine){ prev.settings.position=currentPos; if(prev.id!==id&&engine.playing&&!keepPlaying){ engine.pause(); releaseWakeLock(); } }
+  const manualMove=!!(prev&&prev.id!==id&&!opts.fromAutoplay);
+  if(prev && engine){ prev.settings.position=currentPos;
+    if(prev.id!==id&&engine.playing){
+      // 手動移動は押した瞬間に短くフェードして止める。前曲の残りを鳴らさない
+      if(manualMove&&audioCtx) fadeOutput(audioCtx,0,0.03);
+      engine.pause(); if(!autoplay) releaseWakeLock();
+    } }
+  if(manualMove){ preparedNextHeadId=null; releaseOtherHeadBuffers(id); }
   // 自動再生で進んだ曲は曲頭から開始し、セクションループは適用しない（設定は保持）。
   // 手動で選んだ曲はその曲の設定（保存位置・セクションループ）に従う。
   sectionLoopSuppressed=!!opts.fromAutoplay;
@@ -5603,7 +5678,6 @@ async function selectTrackInner(id,autoplay,opts={}){
   if(autoplay) trackSwitchInProgress=true; // 準備できるまで前の曲の位置通知で上書きしない
   selectedId=id; selectedMarkerId=null; waveView=null; resetWaveFollow(); loopCurrentId=null; activeLoopRange=null; pendingLoopRange=null;
   currentPos=(opts.fromAutoplay||opts.startAtZero)?0:(t.settings.position||0);
-  const selectStartPos=currentPos;
   seekGuardUntil=Date.now()+400; seekGuardTarget=currentPos;
   renderTrackList(); scrollSelectedTrackIntoView(); refreshPlayer();
   crashLogRecord(autoplay?"select-play":"select");
@@ -5611,35 +5685,47 @@ async function selectTrackInner(id,autoplay,opts={}){
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
   headPlayingTrackId=null;
-  if(autoplay&&!t.buffer&&currentPos<HEAD_SECONDS-1&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
-    // 頭6秒があれば全体読み込みを待たず頭から即再生し、全体が用意できたら同じ位置で差し替える
+  if(opts.fromAutoplay&&autoplay&&!t.buffer&&currentPos<HEAD_SECONDS-1&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
+    // 自動次曲だけ頭6秒で即再生し、全体展開は頭が鳴っている間に終える（曲間の展開時間0）
     try{
       await ensureEngine();
-      const head=await loadHeadBuffer(t);
-      if(selectedId!==id) return;
+      const head=await loadHeadBuffer(t); // 次曲の頭は再生中にメモリへ用意済み
+      if(selectedId!==id||mySelectGen!==selectGen) return;
       if(!head){ crashLogRecord("head-load-failed"); throw new Error("no head"); }
-      currentPos=selectStartPos; // 読み込み中に前の曲の位置通知で上書きされた分を戻す
       seekGuardUntil=Date.now()+400; seekGuardTarget=currentPos;
       engine.load(head); engineLoadedTrackId=id; engineLoadedIsFull=false; headPlayingTrackId=id;
+      if(preparedNextHeadId===id) preparedNextHeadId=null;
       releaseOtherBuffers(id);
-      applyEngineParams(); engine.seek(currentPos);
+      applyEngineParams();
       drawWave(); preloadNextTrack();
       trackSwitchInProgress=false;
-      play(!!opts.fromAutoplay);
-      swapHeadToFull(t);
+      if(currentPos>=HEAD_SECONDS-0.3){
+        // 読み込み中に波形タップで頭の先へ移っていたら、その位置で全体へ差し替える
+        swapHeadToFull(t,currentPos,true);
+      }else{
+        engine.seek(currentPos);
+        swapHeadToFull(t,null,true); // 遅らせず全体展開を始め、頭の間に差し替える
+      }
+      if(wantPlaying) play(true);
       scheduleHeadBuild();
       return;
     }catch(e){ headPlayingTrackId=null; crashLogRecord("head-branch-error"); }
   }
-  try{
-    if(keepPlaying){
-      // 移動先のデコードが終わるまで今の曲を鳴らし続ける
-      trackSwitchInProgress=true;
-      try{ await ensureTrackBuffer(t); }
-      finally{ trackSwitchInProgress=false; }
-      if(selectedId!==id) return;
+  const destinationReady=(engineLoadedTrackId===id&&engineLoadedIsFull)||!!t.buffer;
+  const loadDestination=async()=>{
+    if(manualMove&&!destinationReady){
+      // 連打時は最後に止まった曲だけを展開する。通り過ぎる曲は展開しない
+      await new Promise(r=>setTimeout(r,600));
+      if(selectedId!==id||mySelectGen!==selectGen) return false;
     }
-    if(!await loadSelectedIntoEngine()) return;
+    return loadSelectedIntoEngine();
+  };
+  try{
+    // 手動移動は全体展開が終わってから鳴らす。読み込み中はバーを出す
+    const loaded=(manualMove&&!destinationReady)
+      ?await withLoadProgress(loadDestination())
+      :await loadDestination();
+    if(!loaded) return;
   }catch(e){
     trackSwitchInProgress=false;
     t.error=txt(77);
@@ -5650,8 +5736,9 @@ async function selectTrackInner(id,autoplay,opts={}){
   }
   drawWave();
   preloadNextTrack();
+  seekGuardUntil=Date.now()+400; seekGuardTarget=currentPos; // 読み込み中の操作位置を古い通知で戻さない
   trackSwitchInProgress=false;
-  if(autoplay){ currentPos=selectStartPos; play(!!opts.fromAutoplay); }
+  if(autoplay&&wantPlaying){ play(!!opts.fromAutoplay); } // 読み込み中の波形タップ位置・停止意図を上書きしない
   else if(playGeneration!==genAtStart&&wantPlaying){
     // 読み込み中に再生が始まっていたら、選択完了処理で再生位置・状態を上書きしない
   }else{
@@ -5765,6 +5852,19 @@ async function play(fromAutoplay,opts={}){
   }
   wantPlaying=true;
   const gen=++playGeneration;
+  // 全体が用意できている曲は、awaitを挟まず即再生する（再生ボタン最優先）
+  if(engine&&engineLoadedTrackId===t.id&&(engineLoadedIsFull||headPlayingTrackId===t.id)
+     &&headSwapPendingSeek==null&&!(atTrackEnd(t)&&headPlayingTrackId!==t.id)){
+    if(!fromAutoplay){ sectionLoopSuppressed=false; updateLoopApplyForPosition(t,currentPos); resumeWaveFollow(); }
+    else updateLoopApplyForPosition(t,currentPos);
+    applyEngineParams();
+    if(Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos);
+    engine.play();
+    updatePlayButton(); updateMediaSession(); requestWakeLock(); preloadNextTrack();
+    crashLogRecord("play"); analyticsFirst("play","yoshu-first-play");
+    if(audioCtx&&audioCtx.state!=="running") recoverAudio(false).catch(()=>{});
+    return;
+  }
   if(audioCtx&&audioCtx.state!=="running") await recoverAudio(false);
   if(gen!==playGeneration||!wantPlaying) return; // 待っている間に止められたら再生しない
   if(headPlayingTrackId!==t.id){
@@ -5815,8 +5915,8 @@ function pause(){
   }else stopNow();
 }
 function togglePlay(){
-  // 割り込みで止まっているのに playing のままなら、停止ではなく復帰再生にする
-  if(engine&&engine.playing) pause();
+  // 読み込み中（再生意図あり・まだ鳴っていない）でも停止として受け付ける
+  if(wantPlaying) pause();
   else play();
 }
 function seekTo(sec,keepLoopState,opts){
@@ -5828,6 +5928,17 @@ function seekTo(sec,keepLoopState,opts){
   applyEngineParams();
   lastEnginePos=currentPos;
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
+  if(engine&&engine.playing&&audioCtx&&!waveScrubbing
+     &&((opts&&opts.fromWaveTap)||Math.abs(currentPos-oldPos)>2)){
+    // 出力側に残った前の音を短いフェードで消してから跳び先を鳴らす
+    try{
+      const g=outputNode(audioCtx).gain, now=audioCtx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(g.value,now);
+      g.linearRampToValueAtTime(0,now+0.02);
+      g.setValueAtTime(0,now+0.07);
+      g.linearRampToValueAtTime(1,now+0.09);
+    }catch(e){}
+  }
   if(headPlayingTrackId===t.id&&currentPos>=HEAD_SECONDS-0.3){
     // 全体が用意できるまで頭の音を鳴らし続けない。差し替え完了時に跳び先から鳴る
     if(engine&&engine.playing) engine.pause();
@@ -7079,10 +7190,9 @@ function stepTrack(dir){
   // 最後の曲で>||なら最初の曲へ、最初の曲の頭で||<なら最後の曲へ。
   // 自動で曲が終わった時の動きは再生モードに従い、ここでは変えない。
   const j=i<0?0:(i+dir+tracks.length)%tracks.length;
-  const wasPlaying=!!(engine&&engine.playing);
+  const wasPlaying=!!wantPlaying; // 読み込み中の連打でも再生意図を引き継ぐ
   const target=tracks[j];
-  // >>|／||< は保存位置によらず常に曲頭から。頭6秒で即再生し、
-  // 前曲全体を鳴らしたまま次曲全体を展開する経路（全体2曲分）を作らない
+  // >>|／||< は保存位置によらず常に曲頭から。手動移動は全体展開後に鳴らす（読み込み表示あり）
   selectTrack(target.id,wasPlaying,{startAtZero:true});
 }
 function jumpMarker(dir){
@@ -7114,10 +7224,8 @@ async function playTrackById(id){
   unlockAudioSync();
   const t=tracks.find(x=>x.id===id); if(!t) return;
   if(id!==selectedId){
-    // 頭6秒があれば全体読み込みを待たず即再生。読み込みバーは頭がなく全体を待つときだけ
-    const headReady=!t.buffer&&await hasStoredHead(t);
-    const p=selectTrack(id,true,{startAtZero:true});
-    if(headReady||engineLoadedTrackId===id) await p; else await withLoadProgress(p.catch(()=>{}));
+    // 手動移動は全体展開後に鳴らす。読み込み中はバーを出す（selectTrack側でも出す）
+    await selectTrack(id,true,{startAtZero:true});
   }else if(selectPromise&&selectPromiseId===id&&engineLoadedTrackId!==id){
     // 1回目タップの選択・読み込み中。プログレスを出して完了後に再生へ移行する
     await withLoadProgress(selectPromise.catch(()=>{}));
@@ -7125,10 +7233,12 @@ async function playTrackById(id){
   if(selectedId!==id) return;
   if(t.error){ setStatus(txt(94,t.name)); return; }
   sectionLoopSuppressed=false;
-  updateLoopApplyForPosition(t,0);
-  seekTo(0,true);
+  if(currentPos<0.5){ // 読み込み中に波形タップで移っていたら、その位置を上書きしない
+    updateLoopApplyForPosition(t,0);
+    seekTo(0,true);
+  }
   applyEngineParams(true);
-  await play();
+  if(wantPlaying||currentPos<0.5) await play();
 }
 /* ---------- 再生モード（次へ／全曲ループ／1曲ループ） ---------- */
 function setlistLoopLabel(mode){ return txt(mode==="list"?273:mode==="one"?274:272); }
@@ -8311,7 +8421,8 @@ function init(){
     if(dragMarker){
       dragLastClientX=e.clientX;
       if(!dragMoved&&Math.abs(e.clientX-dragStartX)<3) return;
-      if(!dragMoved){ dragMoved=true; pushUndo(402); opShowStart(wave); }
+      if(!dragMoved){ dragMoved=true; pushUndo(402); opShowWaveSection(dragMarker.id); }
+      opExtendWaveRangeFrame(); // ドラッグ中は枠を消さず、IN〜OUTに追随させる
       applyMarkerDrag(e.clientX);
       kickMarkerEdgeFollow();
       return;
@@ -8435,7 +8546,7 @@ function init(){
         if(!tracks.length) return;
         const i=tracks.findIndex(t=>t.id===selectedId);
         const j=clamp(i+dir,0,tracks.length-1);
-        if(tracks[j]&&tracks[j].id!==selectedId) selectTrack(tracks[j].id,!!(engine&&engine.playing));
+        if(tracks[j]&&tracks[j].id!==selectedId) selectTrack(tracks[j].id,!!wantPlaying);
       }else{ // セクション選択＋再生位置も開始へ（再生状態は変えない）
         const t=selected(); if(!t) return;
         const ms=sortedMarkers(t); if(!ms.length) return;
@@ -8695,7 +8806,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   deleteLibrarySetlist,migrateLegacyStorage,computePeaks,computeDetailPeaks,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
   get bufferCacheSize(){return bufferCache.size;},
   get bufferBudgetMB(){return BUFFER_BUDGET_MB;},
-  get retainedBufferMB(){return Math.round(retainedBufferMB()*10)/10;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,hasStoredHead,loadHeadBuffer,catchWaveToSpl,updateWaveCatchBtn,get waveDrift(){return !!waveDrift;},headSwapDelayMs,headDecodeEstimateSec,releaseOtherHeadBuffers,opShowWaveRange,opWaveRangeRect,get opCustomFrame(){return !!opCustomRectFn;},
+  get retainedBufferMB(){return Math.round(retainedBufferMB()*10)/10;},get headPlayingTrackId(){return headPlayingTrackId;},get preparedNextHeadId(){return preparedNextHeadId;},prepareNextHead,nextAutoTrack,buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,hasStoredHead,loadHeadBuffer,catchWaveToSpl,updateWaveCatchBtn,get waveDrift(){return !!waveDrift;},headSwapDelayMs,headDecodeEstimateSec,releaseOtherHeadBuffers,opShowWaveRange,opWaveRangeRect,opShowWaveSection,opWaveSectionRect,get opCustomFrame(){return !!opCustomRectFn;},
   get engineLoadedTrackId(){return engineLoadedTrackId;},
   get decodeQueueState(){return {running:decodeRunningJob?{id:decodeRunningJob.track.id,reason:decodeRunningJob.reason}:null,
     pending:decodePendingJobs.filter(j=>!j.settled).map(j=>({id:j.track.id,reason:j.reason}))};},
