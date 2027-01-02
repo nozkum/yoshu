@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701022121 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701022152 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701022121">
+<meta name="yoshu-dev" content="2701022152">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -4768,7 +4768,7 @@ function prepareDecodeBudget(job){
   evictCacheForBudget(targetMB,t.id);
   return true;
 }
-const HEAD_SECONDS=6; // 頭6秒は自動次曲用。手動移動は全体展開後に鳴らす。今の曲だけ全体をメモリに持ち、次曲の頭だけメモリに用意する
+const HEAD_SECONDS=6; // 頭6秒は自動次曲と手動>>|／||<の即再生用。今の曲だけ全体をメモリに持ち、次曲の頭だけメモリに用意する
 let headPlayingTrackId=null;
 let preparedNextHeadId=null; // 自動で次に進む曲の頭（メモリ保持はこの1曲分だけ）
 let headSwapGen=0; // 速い曲送りで古い差し替えを捨てるための世代番号
@@ -5735,8 +5735,8 @@ async function selectTrackInner(id,autoplay,opts={}){
   pendingSection=null; rangeSelection=null; updateSectionCreateButtons();
   loopApplySuspended=false;
   headPlayingTrackId=null;
-  if(opts.fromAutoplay&&autoplay&&!t.buffer&&currentPos<HEAD_SECONDS-1&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
-    // 自動次曲だけ頭6秒で即再生し、全体展開は頭が鳴っている間に終える（曲間の展開時間0）
+  if((opts.fromAutoplay||opts.manualStep)&&autoplay&&!t.buffer&&currentPos<HEAD_SECONDS-1&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
+    // 自動次曲と手動>>|／||<は頭6秒で即再生し、全体展開は頭が鳴っている間に終える
     try{
       await ensureEngine();
       const head=await loadHeadBuffer(t); // 次曲の頭は再生中にメモリへ用意済み
@@ -5754,9 +5754,12 @@ async function selectTrackInner(id,autoplay,opts={}){
         swapHeadToFull(t,currentPos,true);
       }else{
         engine.seek(currentPos);
-        swapHeadToFull(t,null,true); // 遅らせず全体展開を始め、頭の間に差し替える
+        // 自動次曲はすぐ全体展開を始める。手動送りは頭が尽きる直前まで遅らせ、
+        // 連打で通り過ぎた曲を全体展開しない
+        swapHeadToFull(t,null,!!opts.fromAutoplay);
       }
-      if(wantPlaying) play(true);
+      if(wantPlaying) play(!!opts.fromAutoplay);
+      else updatePlayButton(); // 読み込み中に止められたら鳴らさない
       scheduleHeadBuild();
       return;
     }catch(e){ headPlayingTrackId=null; crashLogRecord("head-branch-error"); }
@@ -5771,7 +5774,7 @@ async function selectTrackInner(id,autoplay,opts={}){
     return loadSelectedIntoEngine();
   };
   try{
-    // 手動移動は全体展開が終わってから鳴らす。読み込み中はバーを出す
+    // 頭が使えない手動移動は全体展開が終わってから鳴らす。読み込み中はバーを出す
     const loaded=(manualMove&&!destinationReady)
       ?await withLoadProgress(loadDestination())
       :await loadDestination();
@@ -7248,8 +7251,8 @@ function stepTrack(dir){
   const j=i<0?0:(i+dir+tracks.length)%tracks.length;
   const wasPlaying=!!wantPlaying; // 読み込み中の連打でも再生意図を引き継ぐ
   const target=tracks[j];
-  // >>|／||< は保存位置によらず常に曲頭から。手動移動は全体展開後に鳴らす（読み込み表示あり）
-  selectTrack(target.id,wasPlaying,{startAtZero:true});
+  // >>|／||< は保存位置によらず常に曲頭から。再生中は頭6秒で即鳴らす
+  selectTrack(target.id,wasPlaying,{startAtZero:true,manualStep:true});
 }
 function jumpMarker(dir){
   crashLogRecord("jump-marker:"+(dir<0?"prev":"next"));
