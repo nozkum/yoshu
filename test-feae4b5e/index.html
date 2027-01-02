@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701021424 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701021854 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701021424">
+<meta name="yoshu-dev" content="2701021854">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -928,6 +928,71 @@ body.settings-shown #settingsPanel{opacity:1;transform:none}
 #waveCatchBtn[hidden]{display:none}
 #waveCatchBtn.catchLeft{left:6px}
 #waveCatchBtn.catchRight{right:6px}
+
+/* 270102: ⋯の幅域・閉じ方／低さ画面の部分圧縮／画面全体を引っ張らない */
+html,body{overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+#setlistScroll,.sectionListCol,#setlistDropdownList,#settingsPanel,#bottomBar,#backupImportList,#importFailureList{overscroll-behavior:contain}
+/* 601〜860pxのタブ用 display:none が後勝ちして⋯パネルだけ消える幅域があったため、開いている間は必ず出す */
+body.settings-drawer-open #settingsPanel{display:block}
+@media (max-width:860px){
+  /* 裏のタブ・下部バーは消さずに隠すだけにして配置を保つ。
+     閉じ始め（settings-shownが外れた時点）から裏が見え、メニューだけが外れる */
+  body.settings-drawer-open.settings-shown #areaTabs{visibility:hidden}
+  body.settings-drawer-open.settings-shown #bottomBar{visibility:hidden}
+  body.settings-drawer-open #areaTabs{display:flex}
+  body.settings-drawer-open #bottomBar{display:block}
+}
+/* 低さ画面（iPhone横など）: 高さで判定し、セクションと波形を同時に出す。
+   タブで隠さず全体縮小もしない。タイトル行を細くし副題・Pro表示を隠し、
+   一覧の行を詰め、波形と再生ボタンは押せる大きさのまま。入る分だけ出して残りは一覧内スクロール */
+@media (max-height:520px){
+  header{padding:1px 8px;gap:6px}
+  header h1{font-size:15px}
+  header .badge[data-i18n="4"],header #planBadge{display:none!important}
+  .moreBtn{width:38px;height:26px;min-height:26px}
+  #areaTabs{display:none!important}
+  main{grid-template-columns:minmax(200px,min(var(--setlistW,320px),40vw)) 8px minmax(0,1fr);grid-template-areas:"setlist splitter player";gap:0 2px;padding:6px}
+  #setlistPanel{grid-area:setlist}
+  #playerPanel{grid-area:player}
+  #panelSplitter{display:block;grid-area:splitter}
+  body[data-tab="setlist"] #playerPanel,body[data-tab="section"] #setlistPanel{display:flex}
+  body[data-tab="setlist"] #settingsPanel,body[data-tab="section"] #settingsPanel{display:none}
+  body.settings-drawer-open #settingsPanel{display:block}
+  .panel{padding:6px}
+  #setlistPanel h2{font-size:13px}
+  .switchRow{margin-top:2px}
+  #setlistScroll{padding-right:0}
+  #trackList{gap:2px;margin-top:3px}
+  #trackList li{padding:1px 6px}
+  #trackList .tname{font-size:13px}
+  #trackList .ops button,#markerList button{min-height:32px}
+  #dropZone{padding:3px 6px;margin-top:4px}
+  body.ios #addBtn{padding:6px;font-size:14px}
+  #sectionBox{margin-top:2px}
+  .sectionHead{padding:0 0 3px}
+  .sectionHead h3{font-size:13px}
+  #markerList{gap:2px}
+  #markerList li{padding:1px 5px}
+  #markerPanel{margin-top:3px;padding:4px 6px;overflow-y:auto;min-height:0}
+  .sectionListCol{min-height:38px}
+  #markerPanel .editRow{margin:2px 0}
+  #bottomBar{padding:1px 8px calc(4px + env(safe-area-inset-bottom))}
+  #bottomBar canvas#wave{height:56px}
+  #adjustToggleBtn{min-height:28px;padding:1px 12px}
+  .waveMetaRow{margin-top:0}
+  .waveMetaRow .zoomCtl button{height:28px;min-height:28px}
+  .transport{margin:1px 0 0}
+  #setlistNameRow input,#setlistNameRow button{min-height:32px;height:32px}
+  .switchRow button{min-height:28px}
+  #setlistLoopBtn{height:28px;min-height:28px}
+  #homeGuideBanner{padding:4px 6px;font-size:12px;margin-top:3px}
+  .sectionHeadRow button{min-height:32px}
+  #markerPanel .editRow button{height:28px;min-height:28px}
+  .transport button{height:40px;min-height:40px}
+  #waveTopInfo{height:15px}
+  #status{height:15px;line-height:15px;font-size:12px}
+}
 </style>
 </head>
 <body data-tab="setlist">
@@ -3935,6 +4000,7 @@ let opShowEnabled=false;
 try{ opShowEnabled=localStorage.getItem(OP_SHOW_KEY)==="on"; }catch(e){}
 let opFocusEl=null, opKeyEl=null, opKeyTimer=0;
 let opTargetEl=null, opTargetKey=null, opFrameDeadline=0, opRafId=0, opLastRect=null;
+let opCustomRectFn=null; // 波形長押し範囲選択: 要素ではなく選択範囲そのものに枠を出す
 function opIsGrey(el){
   return !!(el&&(el.disabled||el.getAttribute&&el.getAttribute("aria-disabled")==="true"));
 }
@@ -3967,7 +4033,7 @@ function opPositionFrame(r){
   opLastRect={left:r.left,top:r.top,width:r.width,height:r.height};
 }
 function opHideFocus(){
-  opTargetEl=null; opTargetKey=null; opLastRect=null;
+  opTargetEl=null; opTargetKey=null; opLastRect=null; opCustomRectFn=null;
   if(opRafId) cancelAnimationFrame(opRafId);
   opRafId=0;
   if(opFocusEl) opFocusEl.classList.remove("show");
@@ -3976,8 +4042,18 @@ function opFrameLoop(){
   opRafId=0;
   if(!opTargetEl) return;
   if(Date.now()>=opFrameDeadline){ opHideFocus(); return; }
+  if(opCustomRectFn){
+    const r=opCustomRectFn();
+    if(!r){ opHideFocus(); return; }
+    opPositionFrame(r);
+    opRafId=requestAnimationFrame(opFrameLoop);
+    return;
+  }
   let el=opTargetEl;
-  if(!el.isConnected||!opRectVisible(el.getBoundingClientRect(),el)){
+  const rect0=el.getBoundingClientRect();
+  const visH=Math.min(rect0.bottom,innerHeight)-Math.max(rect0.top,0);
+  if(rect0.height>0&&visH<rect0.height*0.6){ opHideFocus(); return; } // 画面外へ出かけたら枠も消す（端に張り付いて飛ばない）
+  if(!el.isConnected||!opRectVisible(rect0,el)){
     // 一覧の再描画で要素が作り直された場合は、同じ行の新しい要素へ付け替える
     const next=opTargetKey?document.querySelector('[data-op-key="'+opTargetKey+'"]'):null;
     if(next&&next!==el&&opRectVisible(next.getBoundingClientRect(),next)){ el=next; opTargetEl=next; }
@@ -3993,7 +4069,7 @@ function opShowFocus(el,frameMs,force){
   const r=target.getBoundingClientRect();
   if(!opRectVisible(r,target)) return false;
   if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
-  opTargetEl=target;
+  opTargetEl=target; opCustomRectFn=null;
   opTargetKey=target.dataset&&target.dataset.opKey?target.dataset.opKey:null;
   opFrameDeadline=Date.now()+(frameMs||OP_FRAME_MS);
   opLastRect=null;
@@ -4041,6 +4117,32 @@ function opShowStart(el){
   if(!opShowEnabled||!el) return;
   if(opShowFocus(el)){ const r=el.getBoundingClientRect(); opShowRipple(r.left+r.width/2,r.top+r.height/2); }
 }
+function opWaveRangeRect(){
+  const wave=$("wave"), t=selected();
+  if(!wave||!t||!t.duration||!rangeSelection||rangeSelection.trackId!==t.id) return null;
+  const rect=wave.getBoundingClientRect();
+  const [va,vb]=waveRangeOf(t);
+  if(!(vb>va)) return null;
+  const x1=rect.left+clamp((rangeSelection.start-va)/(vb-va),0,1)*rect.width;
+  const x2=rect.left+clamp((rangeSelection.end-va)/(vb-va),0,1)*rect.width;
+  return {left:Math.min(x1,x2),right:Math.max(x1,x2),top:rect.top,bottom:rect.bottom,
+    width:Math.abs(x2-x1),height:rect.height};
+}
+function opShowWaveRange(){
+  if(!opShowEnabled) return;
+  const r=opWaveRangeRect(); if(!r) return;
+  if(!opFocusEl){ opFocusEl=document.createElement("div"); opFocusEl.className="opFocus"; document.body.appendChild(opFocusEl); }
+  opTargetEl=$("wave"); opTargetKey=null; opCustomRectFn=opWaveRangeRect;
+  opFrameDeadline=Date.now()+OP_FRAME_MS; opLastRect=null;
+  opPositionFrame(r);
+  opFocusEl.classList.add("show");
+  opShowRipple(r.left+r.width/2,r.top+r.height/2);
+  if(!opRafId) opRafId=requestAnimationFrame(opFrameLoop);
+}
+function opExtendWaveRangeFrame(){
+  // なぞっている間は枠を消さず、離してから通常の表示時間で消す
+  if(opCustomRectFn) opFrameDeadline=Date.now()+OP_FRAME_MS;
+}
 function floatLabelInit(){ /* 1.2: グレー時の理由表示は出さない */ }
 function opShowInit(){
   const cb=$("opShowEnabled");
@@ -4065,10 +4167,20 @@ function opShowInit(){
     if(el&&opIsGrey(el)){ opHideFocus(); return; } // グレーアウトのボタンには点かない
     if(el) opPending={id:e.pointerId,el,x:e.clientX,y:e.clientY};
   },true);
+  let opSwipe=null; // タップ後にスワイプしたら枠を消す（表示外へ飛ばさない）
+  document.addEventListener("pointerdown",e=>{
+    opSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+  },true);
   document.addEventListener("pointermove",e=>{
     if(opPending&&e.pointerId===opPending.id&&
        Math.hypot(e.clientX-opPending.x,e.clientY-opPending.y)>10) opPending=null; // スクロール・ドラッグ
+    if(opSwipe&&e.pointerId===opSwipe.id&&opTargetEl&&!opCustomRectFn&&
+       opTargetEl.id!=="wave"&&!opTargetEl.classList.contains("dragging")&&
+       Math.hypot(e.clientX-opSwipe.x,e.clientY-opSwipe.y)>12) opHideFocus();
   },true);
+  document.addEventListener("wheel",()=>{
+    if(opTargetEl&&!opCustomRectFn&&opTargetEl.id!=="wave") opHideFocus();
+  },{capture:true,passive:true});
   document.addEventListener("pointerup",e=>{
     if(!opPending||e.pointerId!==opPending.id) return;
     const p=opPending; opPending=null;
@@ -4588,6 +4700,7 @@ function prepareDecodeBudget(job){
 const HEAD_SECONDS=6; // 他曲は頭6秒だけをブラウザ内保存領域に置き、曲移動時は頭から即再生して全体と差し替える。今の曲だけ全体をメモリに持つ
 let headPlayingTrackId=null;
 let headSwapGen=0; // 速い曲送りで古い差し替えを捨てるための世代番号
+let headSwapPendingSeek=null; // 頭の先へ跳んで全体展開中。その間に頭が終わっても跳び先を上書きしない
 const headStoredKeys=new Set(); // 保存領域にある頭のキー（読み込まずに有無を知る）
 function headKeyOf(t){ return t&&t.key?"head-"+t.key:null; }
 async function refreshHeadStoredKeys(){
@@ -4609,9 +4722,15 @@ function encodeHeadWav(buffer){
   }
   return new Blob([ab],{type:"audio/wav"});
 }
+function releaseOtherHeadBuffers(keepId){
+  // 頭PCMをメモリに持つのは今の曲だけ。他曲の頭は保存領域から読み直す
+  for(const tr of tracks) if(tr.id!==keepId) tr.headBuffer=null;
+}
 async function storeHeadFromBuffer(t,buffer){
   const key=headKeyOf(t); if(!key||!buffer||!audioCtx) return false;
-  if(headStoredKeys.has(key)){ t.headStored=true; return true; }
+  if(headStoredKeys.has(key)){ t.headStored=true;
+    if(headPlayingTrackId!==t.id) t.headBuffer=null; // 保存済みでも他曲の頭はメモリに残さない
+    return true; }
   try{
     await audioPut(key,encodeHeadWav(sliceHeadBuffer(buffer)),{});
     headStoredKeys.add(key); t.headStored=true;
@@ -4636,6 +4755,7 @@ async function loadHeadBuffer(t){
     const blob=await audioGetBlob(key); if(!blob) return null;
     await ensureEngine();
     const buf=await audioCtx.decodeAudioData(await blob.arrayBuffer());
+    releaseOtherHeadBuffers(t.id);
     t.headBuffer=buf; t.headStored=true; headStoredKeys.add(key);
     return buf;
   }catch(e){
@@ -4675,30 +4795,58 @@ async function buildHeadsInBackground(){
     }
   }finally{ headBuildRunning=false; }
 }
+function headDecodeEstimateSec(t){
+  // ログ実測: 5〜8分の曲で全体展開0.6〜1.1秒。曲長から少し余裕を持って見積もる
+  const dur=(t&&t.duration)||0;
+  if(dur>0) return clamp(0.25+dur*0.0022,0.4,2.5);
+  const size=(t&&t.file&&t.file.size)||0;
+  return size?clamp(0.25+size/1048576*0.02,0.4,2.5):1;
+}
+function headSwapDelayMs(t,pos,speed,playing){
+  // 頭6秒が尽きる時刻から、展開見積もりと安全余裕1.5秒を引いた時刻に展開を始める。
+  // 速い再生では早く、遅い再生では遅く始める。止まっている間は始めない。
+  if(!playing) return Infinity;
+  const sp=clamp(speed||1,0.25,4);
+  const remainSec=Math.max(0,HEAD_SECONDS-(pos||0))/sp;
+  return Math.max(0,(remainSec-headDecodeEstimateSec(t)-1.5)*1000);
+}
+function cancelHeadSwap(){ headSwapGen++; headSwapPendingSeek=null; }
 async function swapHeadToFull(t,seekPos,immediate){
   const gen=++headSwapGen;
+  headSwapPendingSeek=(immediate&&seekPos!=null)?seekPos:null;
   try{
     if(!immediate){
-      // 切り替えが落ち着くまで全体展開を待つ。通り過ぎた曲は展開しない
-      await new Promise(r=>setTimeout(r,700));
+      // 頭が尽きる直前まで全体展開を待つ。1〜1.5秒間隔の曲送りでは
+      // 通過曲の展開が始まらず、止まった曲だけが展開される。
+      // 速度変更・一時停止・頭の中での移動があれば、起きた時点で計算し直す。
+      for(;;){
+        if(gen!==headSwapGen||selectedId!==t.id||headPlayingTrackId!==t.id) return;
+        const delay=headSwapDelayMs(t,currentPos,t.settings&&t.settings.speed,!!(engine&&engine.playing));
+        if(delay<=120) break;
+        await new Promise(r=>setTimeout(r,Math.min(delay,250)));
+      }
       if(gen!==headSwapGen||selectedId!==t.id||headPlayingTrackId!==t.id) return;
     }
     const buffer=await ensureTrackBuffer(t,"head-swap");
+    if(gen===headSwapGen) headSwapPendingSeek=null;
     if(!buffer||gen!==headSwapGen||selectedId!==t.id||headPlayingTrackId!==t.id) return; // 捨てられた要求・移動済み
     const pos=(seekPos!=null?seekPos:Math.min(currentPos,HEAD_SECONDS-0.05));
     const wasPlaying=!!(engine&&engine.playing);
     engine.load(buffer); engineLoadedTrackId=t.id; engineLoadedIsFull=true; headPlayingTrackId=null;
     releaseTrackBuffer(t); // エンジンへ渡した現曲の全体バッファは解放し、二重に持たない
+    t.headBuffer=null; releaseOtherHeadBuffers(t.id); // 全体を持ったら頭PCMもメモリに残さない
     applyEngineParams(); engine.seek(Math.min(pos,Math.max(0,t.duration-0.05)));
     currentPos=pos;
     if(wasPlaying||wantPlaying) engine.play();
     updatePlayButton(); drawWave();
-  }catch(e){ /* 頭のまま。終わったら通常の曲終わり扱い */ }
+  }catch(e){ if(gen===headSwapGen){ headSwapPendingSeek=null;
+    if(wantPlaying&&engine&&headPlayingTrackId===t.id) engine.play(); } /* 頭のまま続ける */ }
 }
 let engineLoadedTrackId=null;
 let engineLoadedIsFull=false; // エンジン側が全体バッファか頭だけか
 function releaseOtherBuffers(keepId){
   // 全体をメモリに持つのは今の曲だけ。他曲は頭6秒（保存領域）で繋ぐ
+  releaseOtherHeadBuffers(keepId);
   for(const id of [...bufferCache.keys()]){
     if(id===keepId) continue;
     bufferCache.delete(id);
@@ -5624,14 +5772,14 @@ async function play(fromAutoplay,opts={}){
     catch(e){ setStatus(txt(95,t.name)); return; }
   }
   if(gen!==playGeneration||!wantPlaying) return;
-  if(engine&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開
+  if(engine&&headSwapPendingSeek==null&&Math.abs((engine.pos||0)-currentPos)>0.3) engine.seek(currentPos); // 止めた位置から再開（頭の先へ跳んで展開中は全体側で合わせる）
   // 一時停止→再生ではセクションループを適用に戻す。自動再生で移った曲だけ無効のまま。
   if(!fromAutoplay){ sectionLoopSuppressed=false; updateLoopApplyForPosition(t,currentPos); resumeWaveFollow(); }
   else updateLoopApplyForPosition(t,currentPos);
   applyEngineParams();
   if(!fromAutoplay&&!opts.skipLoopFit) fitWaveToLoop(currentPos);
   preloadNextTrack();
-  engine.play();
+  if(headSwapPendingSeek==null) engine.play(); // 頭の先へ跳んで展開中は、差し替え完了時に鳴らす
   crashLogRecord("play");
   analyticsFirst("play","yoshu-first-play");
   requestWakeLock();
@@ -5680,8 +5828,14 @@ function seekTo(sec,keepLoopState,opts){
   applyEngineParams();
   lastEnginePos=currentPos;
   seekGuardUntil=Date.now()+150; seekGuardTarget=currentPos;
-  if(headPlayingTrackId===t.id&&currentPos>=HEAD_SECONDS-0.3){ swapHeadToFull(t,currentPos,true); }
-  else if(engine) engine.seek(currentPos);
+  if(headPlayingTrackId===t.id&&currentPos>=HEAD_SECONDS-0.3){
+    // 全体が用意できるまで頭の音を鳴らし続けない。差し替え完了時に跳び先から鳴る
+    if(engine&&engine.playing) engine.pause();
+    swapHeadToFull(t,currentPos,true);
+  }else{
+    if(headPlayingTrackId===t.id&&headSwapPendingSeek!=null){ cancelHeadSwap(); }
+    if(engine){ engine.seek(currentPos); if(wantPlaying&&!engine.playing) engine.play(); }
+  }
   t.settings.position=currentPos; persist({positionOnly:true});
   resumeWaveFollow();
   if(opts&&opts.fromWaveTap&&waveView&&Math.abs(currentPos-oldPos)>0.001){
@@ -5748,8 +5902,11 @@ function onEnginePosition(pos){
 function onEngineEnded(){
   const t=selected();
   if(t&&headPlayingTrackId===t.id&&currentPos<t.duration-0.5){
-    // 頭バッファが終わっただけ。全体へ差し替えて続ける
-    wantPlaying=true; swapHeadToFull(t,Math.min(currentPos,HEAD_SECONDS-0.05),true); return;
+    // 頭バッファが終わっただけ。全体へ差し替えて続ける。
+    // 頭の先への移動で展開中なら、その差し替えに任せて跳び先を上書きしない
+    wantPlaying=true;
+    if(headSwapPendingSeek==null) swapHeadToFull(t,Math.min(currentPos,HEAD_SECONDS-0.05),true);
+    return;
   }
   wantPlaying=false;
   releaseWakeLock();
@@ -5861,6 +6018,7 @@ function followWaveToSpl(){
   const t=selected();
   if(!t||!t.duration||!waveView) return false;
   if(waveAnim) return false; // アニメーションが表示を運ぶ
+  if(waveDrift) return false; // 未来タップの戻り中はdriftだけが表示を運ぶ（位置通知で即中央にしない）
   if(waveMarkerDragging) return false;
   const span=waveView[1]-waveView[0];
   if(span>=t.duration){ waveView=null; return false; }
@@ -6783,7 +6941,8 @@ function positionSettingsDrawer(){
   const header=document.querySelector("header");
   const tabs=$("areaTabs");
   let top=header?header.getBoundingClientRect().bottom:0;
-  if(tabs&&getComputedStyle(tabs).display!=="none") top=Math.max(top,tabs.getBoundingClientRect().bottom);
+  // 860px以下はパネルがタブの場所まで覆う。タブは裏で配置だけ保つので上端に数えない
+  if(window.innerWidth>860&&tabs&&getComputedStyle(tabs).display!=="none") top=Math.max(top,tabs.getBoundingClientRect().bottom);
   panel.style.top=(window.innerWidth>860?top+6:top)+"px";
   panel.style.maxHeight=window.innerWidth>860?Math.max(160,innerHeight-top-18)+"px":"";
 }
@@ -6922,7 +7081,9 @@ function stepTrack(dir){
   const j=i<0?0:(i+dir+tracks.length)%tracks.length;
   const wasPlaying=!!(engine&&engine.playing);
   const target=tracks[j];
-  selectTrack(target.id,wasPlaying,{keepPlayingUntilReady:wasPlaying}).then(()=>{ seekTo(0,true); if(wasPlaying) play(); });
+  // >>|／||< は保存位置によらず常に曲頭から。頭6秒で即再生し、
+  // 前曲全体を鳴らしたまま次曲全体を展開する経路（全体2曲分）を作らない
+  selectTrack(target.id,wasPlaying,{startAtZero:true});
 }
 function jumpMarker(dir){
   crashLogRecord("jump-marker:"+(dir<0?"prev":"next"));
@@ -7492,7 +7653,7 @@ async function exportCurrentSetlist(){
       return false;
     }
     const savedOk=await saveBlobToUser(result.blob,txt(179,sanitizeFileName(displaySetlistName(meta),"Untitled")));
-    if(!savedOk) return false;
+    if(!savedOk){ setStatus(""); return false; } // 保存しなかったら「zipを作成しています…」を残さない
     setStatus(txt(564));
     return true;
   }catch(e){
@@ -7518,7 +7679,7 @@ async function backupAllSetlists(){
     const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")
       +"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
     const savedOk=await saveBlobToUser(result.blob,"Yoshu-backup-"+stamp+".zip");
-    if(!savedOk) return false;
+    if(!savedOk){ setStatus(""); return false; } // 保存しなかったら「zipを作成しています…」を残さない
     setStatus(txt(564));
     return true;
   }catch(e){
@@ -8042,6 +8203,12 @@ function init(){
     let dir=0;
     if(x<rect.left+zone) dir=-1; else if(x>rect.right-zone) dir=1;
     if(!dir) return;
+    // 相手（IN/OUT）や曲の端で止まってそれ以上動けない方向へは、指が端にあっても表示を送らない
+    const m=dragMarker;
+    const blocked=dir>0
+      ?(dragMarkerEdge==="start"?m.time>=markerEnd(t,m)-0.1-0.001:(m.end||markerEnd(t,m))>=t.duration-0.001)
+      :(dragMarkerEdge==="start"?m.time<=0.001:(m.end||markerEnd(t,m))<=m.time+0.1+0.001);
+    if(blocked){ dragEdgeRaf=requestAnimationFrame(markerEdgeStep); return; }
     const now=performance.now(), dt=Math.min(0.1,(now-dragEdgeLast)/1000); dragEdgeLast=now;
     const span=waveView[1]-waveView[0];
     // 端では表示範囲を普通の速さ（表示幅の30%/秒）で追随させ、範囲外へドラッグできる
@@ -8117,12 +8284,13 @@ function init(){
     wavePress={x:e.clientX,startTime:time,mode:"wait",hadRange:!!rangeSelection,
       viewStart:pva,viewSpan:pvb-pva,zoomed:!!waveView,timer:setTimeout(()=>{
       if(!wavePress) return;
-      wavePress.mode="range"; opShowStart(wave);
+      wavePress.mode="range";
       const t=selected(); if(!t) return;
       pendingSection=null;
       rangeSelection={trackId:t.id,start:Math.round(wavePress.startTime*100)/100,
         end:Math.round(wavePress.startTime*100)/100};
       updateSectionCreateButtons(); drawWave();
+      opShowWaveRange(); // 波形全体ではなく、選択範囲と同じ範囲に細く出す
       setStatus(txt(359).split("／")[isIOSDevice()?0:1].replace(/^[^:：]+[:：]/,"").replace(/[「」]/g,""));
     },450)};
     e.preventDefault();
@@ -8173,6 +8341,7 @@ function init(){
         rangeSelection.start=Math.round(a*100)/100;
         rangeSelection.end=Math.round(b*100)/100;
         updateSectionCreateButtons(); drawWave();
+        opExtendWaveRangeFrame(); // なぞるにつれて枠も広がり、途中で消えない
         return;
       }
       return;
@@ -8199,6 +8368,7 @@ function init(){
         waveSeekEvent(e);
       }
       else if(wavePress.mode==="range"&&rangeSelection){
+        opExtendWaveRangeFrame();
         if(rangeSelection.end-rangeSelection.start<0.1){
           rangeSelection=null; updateSectionCreateButtons();
           setStatus(txt(361));
@@ -8489,7 +8659,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   get playing(){return !!(engine&&engine.playing);},get selectedMarkerId(){return selectedMarkerId;},
   get pitchEngineKind(){return pitchEngineKind;},get engineRoute(){return engine?(engineKind==="worklet"?"bungee":"fallback"):null;},get waveView(){return waveView;},
   get waveFollowState(){return {enabled:waveFollowEnabled,endLockedTrackId:waveEndLockedTrackId,loopAlignKey:waveLoopAlignKey};},
-  followWaveToSpl,resumeWaveFollow,suspendWaveFollow,resetWaveFollow,fitWaveToLoop,waveZoomAll,
+  followWaveToSpl,resumeWaveFollow,suspendWaveFollow,resetWaveFollow,fitWaveToLoop,waveZoomAll,setWaveViewForTest(v){waveView=v;drawWave();},
   get waveAnim(){return waveAnim?{dur:waveAnim.dur}:null;},
   finishWaveAnimForTest(){ if(waveAnim){ const to=waveAnim.dynamicTo?waveAnim.dynamicTo():waveAnim.to; waveAnim=null;
     const t=selected(); waveView=(!to||(t&&to[1]-to[0]>=t.duration))?null:to; drawWave(); } },
@@ -8525,7 +8695,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   deleteLibrarySetlist,migrateLegacyStorage,computePeaks,computeDetailPeaks,sanitizeFileName,naturalCompare,ensureTrackBuffer,gcAudio,audioListIds,audioInfo,
   get bufferCacheSize(){return bufferCache.size;},
   get bufferBudgetMB(){return BUFFER_BUDGET_MB;},
-  get retainedBufferMB(){return Math.round(retainedBufferMB()*10)/10;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,hasStoredHead,loadHeadBuffer,catchWaveToSpl,updateWaveCatchBtn,get waveDrift(){return !!waveDrift;},
+  get retainedBufferMB(){return Math.round(retainedBufferMB()*10)/10;},get headPlayingTrackId(){return headPlayingTrackId;},buildHeadsInBackground,scheduleHeadBuild,preloadNextTrack,hasStoredHead,loadHeadBuffer,catchWaveToSpl,updateWaveCatchBtn,get waveDrift(){return !!waveDrift;},headSwapDelayMs,headDecodeEstimateSec,releaseOtherHeadBuffers,opShowWaveRange,opWaveRangeRect,get opCustomFrame(){return !!opCustomRectFn;},
   get engineLoadedTrackId(){return engineLoadedTrackId;},
   get decodeQueueState(){return {running:decodeRunningJob?{id:decodeRunningJob.track.id,reason:decodeRunningJob.reason}:null,
     pending:decodePendingJobs.filter(j=>!j.settled).map(j=>({id:j.track.id,reason:j.reason}))};},
