@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701022100 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701022121 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701022100">
+<meta name="yoshu-dev" content="2701022121">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -6525,9 +6525,11 @@ function selectMarker(m){
 }
 async function playMarker(m){
   const t=selected(); if(!t||!m) return;
+  const genAtTap=playGeneration;
   if(selectPromise&&selectPromiseId===t.id&&engineLoadedTrackId!==t.id)
     await withLoadProgress(selectPromise.catch(()=>{})); // 選択・読み込み完了後に再生へ移行
   if(selectedId!==t.id||t.error) return;
+  if(playGeneration!==genAtTap&&!wantPlaying) return; // 読み込み中に止められたら戻さない
   selectedMarkerId=m.id; selectionAnchorId=m.id;
   sectionLoopSuppressed=false;
   const lr=loopRange(t);
@@ -7274,10 +7276,15 @@ function jumpMarker(dir){
     seekTo(next);
   }
 }
-async function playTrackById(id){
+async function playTrackById(id){ // 曲一覧ダブルタップ・再生中シングルタップ
   markAudioGesture();
   unlockAudioSync();
   const t=tracks.find(x=>x.id===id); if(!t) return;
+  // 1回目タップで選択済みの場合は、その曲の保存位置が入っている。
+  // ダブルタップは保存位置によらず曲頭から再生する。読み込み中に
+  // 波形タップで移った場合だけ、その位置を上書きしない。
+  const posAtTap=currentPos, genAtTap=playGeneration;
+  const alreadySelected=id===selectedId;
   if(id!==selectedId){
     // 手動移動は全体展開後に鳴らす。読み込み中はバーを出す（selectTrack側でも出す）
     await selectTrack(id,true,{startAtZero:true});
@@ -7287,13 +7294,18 @@ async function playTrackById(id){
   }
   if(selectedId!==id) return;
   if(t.error){ setStatus(txt(94,t.name)); return; }
+  // 読み込み中に止められたら、完了後に再生へ戻さない
+  if(playGeneration!==genAtTap&&!wantPlaying) return;
   sectionLoopSuppressed=false;
-  if(currentPos<0.5){ // 読み込み中に波形タップで移っていたら、その位置を上書きしない
+  const movedDuringLoad=alreadySelected
+    ?Math.abs(currentPos-posAtTap)>0.5
+    :currentPos>=0.5; // 別曲は曲頭開始なので、進んでいれば読み込み中の波形タップ
+  if(!movedDuringLoad){
     updateLoopApplyForPosition(t,0);
     seekTo(0,true);
   }
   applyEngineParams(true);
-  if(wantPlaying||currentPos<0.5) await play();
+  await play();
 }
 /* ---------- 再生モード（次へ／全曲ループ／1曲ループ） ---------- */
 function setlistLoopLabel(mode){ return txt(mode==="list"?273:mode==="one"?274:272); }
