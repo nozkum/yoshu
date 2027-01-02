@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701022152 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701022207 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701022152">
+<meta name="yoshu-dev" content="2701022207">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -4768,7 +4768,7 @@ function prepareDecodeBudget(job){
   evictCacheForBudget(targetMB,t.id);
   return true;
 }
-const HEAD_SECONDS=6; // 頭6秒は自動次曲と手動>>|／||<の即再生用。今の曲だけ全体をメモリに持ち、次曲の頭だけメモリに用意する
+const HEAD_SECONDS=6; // 頭6秒は自動次曲・手動>>|／||<・曲一覧ダブルタップの即再生用。今の曲だけ全体をメモリに持ち、次曲の頭だけメモリに用意する
 let headPlayingTrackId=null;
 let preparedNextHeadId=null; // 自動で次に進む曲の頭（メモリ保持はこの1曲分だけ）
 let headSwapGen=0; // 速い曲送りで古い差し替えを捨てるための世代番号
@@ -5736,7 +5736,7 @@ async function selectTrackInner(id,autoplay,opts={}){
   loopApplySuspended=false;
   headPlayingTrackId=null;
   if((opts.fromAutoplay||opts.manualStep)&&autoplay&&!t.buffer&&currentPos<HEAD_SECONDS-1&&!(engineLoadedTrackId===id&&engineLoadedIsFull)){
-    // 自動次曲と手動>>|／||<は頭6秒で即再生し、全体展開は頭が鳴っている間に終える
+    // 自動次曲・手動>>|／||<・曲一覧ダブルタップは頭6秒で即再生し、全体展開は頭が鳴っている間に終える
     try{
       await ensureEngine();
       const head=await loadHeadBuffer(t); // 次曲の頭は再生中にメモリへ用意済み
@@ -5767,8 +5767,14 @@ async function selectTrackInner(id,autoplay,opts={}){
   const destinationReady=(engineLoadedTrackId===id&&engineLoadedIsFull)||!!t.buffer;
   const loadDestination=async()=>{
     if(manualMove&&!destinationReady){
-      // 連打時は最後に止まった曲だけを展開する。通り過ぎる曲は展開しない
-      await new Promise(r=>setTimeout(r,600));
+      // 連打時は最後に止まった曲だけを展開する。通り過ぎる曲は展開しない。
+      // 1回目タップの選択待ち中にダブルタップで頭再生へ切り替わったら、
+      // 読み込み表示も含めてすぐ捨てる。
+      const waitUntil=Date.now()+600;
+      while(Date.now()<waitUntil){
+        if(selectedId!==id||mySelectGen!==selectGen) return false;
+        await new Promise(r=>setTimeout(r,Math.min(50,waitUntil-Date.now())));
+      }
       if(selectedId!==id||mySelectGen!==selectGen) return false;
     }
     return loadSelectedIntoEngine();
@@ -7288,11 +7294,13 @@ async function playTrackById(id){ // 曲一覧ダブルタップ・再生中シ�
   // 波形タップで移った場合だけ、その位置を上書きしない。
   const posAtTap=currentPos, genAtTap=playGeneration;
   const alreadySelected=id===selectedId;
-  if(id!==selectedId){
-    // 手動移動は全体展開後に鳴らす。読み込み中はバーを出す（selectTrack側でも出す）
-    await selectTrack(id,true,{startAtZero:true});
-  }else if(selectPromise&&selectPromiseId===id&&engineLoadedTrackId!==id){
-    // 1回目タップの選択・読み込み中。プログレスを出して完了後に再生へ移行する
+  // >>|／||<と同じ頭6秒経路で即鳴らす。1回目タップで選択済みでも、
+  // 全体読み込み待ちの途中ならその選択を上書きして頭再生へ切り替える。
+  // すでに全体／頭がエンジンに入っている曲は、読み直さず曲頭から再生する。
+  const needsHeadSelect=id!==selectedId||engineLoadedTrackId!==id;
+  if(needsHeadSelect){
+    await selectTrack(id,true,{startAtZero:true,manualStep:true});
+  }else if(selectPromise&&selectPromiseId===id&&headPlayingTrackId!==id){
     await withLoadProgress(selectPromise.catch(()=>{}));
   }
   if(selectedId!==id) return;
