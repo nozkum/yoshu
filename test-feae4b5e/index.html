@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- 夜愁 Yoshu 1.2 / dev 2701021959 -->
+<!-- 夜愁 Yoshu 1.2 / dev 2701022100 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="yoshu-dev" content="2701021959">
+<meta name="yoshu-dev" content="2701022100">
 <title>夜愁 Yoshu - ライブ資料予習プレイヤー</title>
 <meta name="description" content="夜愁 Yoshu は、ライブのセットリストに音源を並べ、曲ごとにピッチ・再生速度・再生位置・セクションを記憶するWebプレイヤーです。動画ファイルは音だけ取り込みます。">
 <meta property="og:type" content="website">
@@ -3137,7 +3137,7 @@ async function decodeArrayBuffer(ab){
     return await ctx.decodeAudioData(ab.slice(0));
   }catch(e){ lastErr=e; }
   try{
-    await ensureEngine();
+    ensureDecodeContext();
     return await audioCtx.decodeAudioData(ab.slice(0));
   }catch(e){ throw lastErr||e; }
 }
@@ -4434,6 +4434,39 @@ function setAudioSessionPlayback(){
   try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
 }
 let audioUnlocked=false;
+/* AudioWorkletの生成は、AudioContextがrunningになってから行う。
+   WebKitでは、止まった状態のコンテキストへWASMメモリを確保するプロセッサを
+   追加し、数秒後に初めて再生すると約1秒止まり、その遅れが以後ずっと
+   出力遅延として残る（WebKit bug 332975 / 293296）。起動時の復元で
+   操作なしにエンジンを作るとこの形になるため、生成は操作後まで遅らせる。
+   デコードだけなら止まったコンテキストでもできるので分ける。 */
+let audioGestureSeen=false;
+const audioGestureWaiters=[];
+function markAudioGesture(){
+  if(audioGestureSeen) return;
+  audioGestureSeen=true;
+  for(const resolve of audioGestureWaiters.splice(0)) resolve();
+}
+function waitAudioGesture(){
+  if(audioGestureSeen) return Promise.resolve();
+  return new Promise(resolve=>audioGestureWaiters.push(resolve));
+}
+function ensureDecodeContext(){
+  // デコード専用。AudioWorkletノードは作らないので、止まった状態でもよい
+  if(!audioCtx) unlockAudioSync();
+  return audioCtx;
+}
+async function waitContextRunning(ctx){
+  while(ctx&&ctx.state!=="running"&&ctx.state!=="closed"){
+    if(!audioGestureSeen) await waitAudioGesture();
+    if(ctx!==audioCtx) return;
+    try{ await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,900))]); }catch(e){}
+    if(ctx.state==="running") break;
+    // 割り込み中などは、次の操作でresumeを試し直す
+    audioGestureSeen=false;
+    await waitAudioGesture();
+  }
+}
 function unlockAudioSync(){
   // ユーザー操作の同期処理の中で呼ぶこと。awaitを挟むとiOSではジェスチャ連鎖が切れて
   // AudioContextがsuspendedのままになり、位置だけ進んで音が出ないことがある。
@@ -4623,6 +4656,13 @@ async function ensureEngine(){
   enginePromise=(async()=>{
     if(!audioCtx) unlockAudioSync(); // 事前に作られたctxがあれば再利用する
     if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    // Worklet生成はrunningになってから（止まった状態で作ると約1秒の遅れが残る）
+    if(audioCtx.audioWorklet&&audioCtx.state!=="running"){
+      crashLogRecord("engine-create-wait");
+      await waitContextRunning(audioCtx);
+      if(engine) return engine;
+      if(!audioCtx) unlockAudioSync();
+    }
     if(audioCtx.audioWorklet){
       const ctxAtStart=audioCtx;
       try{
@@ -4810,7 +4850,7 @@ async function loadHeadBuffer(t){
   const key=headKeyOf(t); if(!key) return null;
   try{
     const blob=await audioGetBlob(key); if(!blob) return null;
-    await ensureEngine();
+    ensureDecodeContext();
     const buf=await audioCtx.decodeAudioData(await blob.arrayBuffer());
     releaseOtherHeadBuffers(t.id);
     t.headBuffer=buf; t.headStored=true; headStoredKeys.add(key);
@@ -4845,6 +4885,9 @@ async function buildHeadsInBackground(){
       if(t.error||t.loading||t.buffer||!t.file||!t.file.arrayBuffer) continue;
       if(t.headStored||headStoredKeys.has(headKeyOf(t))){ t.headStored=true; continue; }
       if(document.visibilityState!=="visible") break; // 画面を離れた後は展開しない
+      // 再生中に全体デコードを重ねない。出力側の詰まりが遅れとして残る
+      // 可能性があるため、頭作成は止めている間だけ行う
+      if((engine&&engine.playing)||wantPlaying) break;
       if(decodeRunningJob) break; // 今の曲の展開中は重ねない。落ち着いたら再開する
       // デコードは直列キュー経由（優先度は最低）。全体を展開して頭だけ保存し、全体は残さない
       try{ await ensureTrackBuffer(t,"head-build"); }catch(e){}
@@ -5021,7 +5064,7 @@ async function runDecodeJob(job){
     dur:Math.round((t.duration||0)*10)/10,ext:crashLogExt(t)});
   crashLogRecord(job.reason==="head-build"?"head-build-start":"decode-start:"+job.reason,logExtra());
   try{
-    await ensureEngine();
+    ensureDecodeContext();
     const buf=await t.file.arrayBuffer();
     const buffer=await audioCtx.decodeAudioData(buf);
     if(job.reason==="head-build"){
@@ -5145,7 +5188,11 @@ function crashLogSnapshot(){
   return {idx:t?tracks.indexOf(t):-1,name:t?t.name:"",
     dur:t?Math.round((t.duration||0)*10)/10:0,ext:t?crashLogExt(t):"",
     pos:Math.round((currentPos||0)*10)/10,playing:!!(engine&&engine.playing),
-    bufN,bufMB:Math.round(bufMB*10)/10,headN,headMB:Math.round(headMB*10)/10,decoding};
+    bufN,bufMB:Math.round(bufMB*10)/10,headN,headMB:Math.round(headMB*10)/10,decoding,
+    // 再生遅延の切り分け用（実機の値を見る）
+    ctx:audioCtx?audioCtx.state:"none",sr:audioCtx?audioCtx.sampleRate:0,
+    outMs:audioCtx?Math.round((audioCtx.outputLatency||0)*1000):0,
+    baseMs:audioCtx?Math.round((audioCtx.baseLatency||0)*1000):0};
 }
 function crashLogSaveCurrent(){
   try{ if(crashLogSession) localStorage.setItem(CRASH_LOG_CURRENT_KEY,JSON.stringify(crashLogSession)); }catch(e){}
@@ -5189,7 +5236,8 @@ function crashLogAnonymize(report){
     detectedAt:report?report.detectedAt:0,elapsedSinceLastOpSec:s.elapsedSinceLastOpSec||0,
     events:(s.events||[]).map(ev=>({dt:start?Math.round((ev.t-start)/100)/10:0,
       op:ev.op,idx:ev.idx,dur:ev.dur,ext:ev.ext,pos:ev.pos,playing:!!ev.playing,
-      bufN:ev.bufN,bufMB:ev.bufMB,headN:ev.headN,headMB:ev.headMB,decoding:ev.decoding,missing:ev.missing||0,total:ev.total||0}))};
+      bufN:ev.bufN,bufMB:ev.bufMB,headN:ev.headN,headMB:ev.headMB,decoding:ev.decoding,missing:ev.missing||0,total:ev.total||0,
+      ctx:ev.ctx||"",sr:ev.sr||0,outMs:ev.outMs||0,baseMs:ev.baseMs||0}))};
 }
 async function crashLogMaybeSend(){
   try{
@@ -5305,11 +5353,13 @@ function unloadEngineBuffer(){
 }
 async function loadSelectedIntoEngine(){
   const t=selected(); if(!t||t.error) return false;
-  await ensureEngine();
-  if(engineLoadedTrackId===t.id&&engineLoadedIsFull){ applyEngineParams(); return true; }
+  if(engine&&engineLoadedTrackId===t.id&&engineLoadedIsFull){ applyEngineParams(); return true; }
   if(engineLoadedTrackId!==t.id) unloadEngineBuffer();
+  // 全体展開は先に済ませる。エンジン生成は操作後・running後まで遅らせる
   const buffer=await ensureTrackBuffer(t);
   if(!buffer||selectedId!==t.id) return false; // 捨てられた要求・移動済み
+  await ensureEngine();
+  if(selectedId!==t.id) return false;
   engine.load(buffer);
   engineLoadedTrackId=t.id; engineLoadedIsFull=true; headPlayingTrackId=null;
   releaseOtherBuffers(t.id);
@@ -5843,6 +5893,7 @@ function seekOrStopAtEnd(sec,opts){
   seekTo(sec,false,opts);
 }
 async function play(fromAutoplay,opts={}){
+  markAudioGesture();
   unlockAudioSync(); // awaitの前に、ジェスチャの同期処理内でアンロックする
   setupMediaSession();
   const t=selected(); if(!t||t.error) return;
@@ -6011,7 +6062,10 @@ function onEnginePosition(pos){
   if(typeof updateFinishLoopButton==="function") updateFinishLoopButton();
 }
 function onEngineEnded(){
+  crashLogRecord("engine-ended");
   const t=selected();
+  // 曲移動中に届いた前曲の終了通知を移動先の終了と誤認しない
+  if(!t||(wantPlaying&&engineLoadedTrackId!==t.id)) return;
   if(t&&headPlayingTrackId===t.id&&currentPos<t.duration-0.5){
     // 頭バッファが終わっただけ。全体へ差し替えて続ける。
     // 頭の先への移動で展開中なら、その差し替えに任せて跳び先を上書きしない
@@ -7221,6 +7275,7 @@ function jumpMarker(dir){
   }
 }
 async function playTrackById(id){
+  markAudioGesture();
   unlockAudioSync();
   const t=tracks.find(x=>x.id===id); if(!t) return;
   if(id!==selectedId){
@@ -8191,8 +8246,12 @@ function init(){
   document.addEventListener("dragover",(e)=>e.preventDefault());
   document.addEventListener("drop",(e)=>e.preventDefault());
   $("playBtn").addEventListener("click",togglePlay);
-  document.addEventListener("pointerdown",()=>{ unlockAudioSync(); if(wantPlaying&&audioCtx&&audioCtx.state!=="running") recoverAudio(false).catch(()=>{}); },{passive:true});
-  document.addEventListener("keydown",()=>unlockAudioSync());
+  document.addEventListener("pointerdown",()=>{ markAudioGesture();
+    // 止めている間はタップでコンテキストを再開しない。再開すると出力側に
+    // 残っていた前の音が押し出されて少し鳴る（波形タップで確認済み）
+    if(!audioCtx||wantPlaying) unlockAudioSync();
+    if(wantPlaying&&audioCtx&&audioCtx.state!=="running") recoverAudio(false).catch(()=>{}); },{passive:true});
+  document.addEventListener("keydown",()=>{ markAudioGesture(); if(!audioCtx||wantPlaying) unlockAudioSync(); });
   document.addEventListener("keyup",(e)=>{
     const el=e.target, tag=(el&&el.tagName)||"";
     if(e.key===" "&&tag!=="TEXTAREA"&&tag!=="SELECT"&&!(el&&el.isContentEditable)
@@ -8783,6 +8842,7 @@ if(new URLSearchParams(location.search).has("test")) window.__rp={get tracks(){r
   startTrial,campaignActive,campaignEndsAt,keyEffectiveExpiresAt,licenseActive,recordCampaignUseIfNeeded,activateLicense,revalidateLicense,renderLicense,applyExtensionKey,buildReportPayload,sendReport,computeExtensionEnd,proEndsAt,unlockAudioSync,
   get audioCtxState(){return audioCtx?audioCtx.state:"none";},
   get audioLatency(){return audioCtx?{output:audioCtx.outputLatency||0,base:audioCtx.baseLatency||0}:null;},
+  get audioCtxState(){return audioCtx?audioCtx.state:"none";},get engineReady(){return !!engine;},markAudioGesture,
   get engineLoopState(){return engine?{route:engineKind==="worklet"?"bungee":"fallback",loopStart:engine.loopStart,loopEnd:engine.loopEnd,
     sourceLoop:!!(engine.source&&engine.source.loop),
     sourceLoopStart:engine.source?engine.source.loopStart:null,
